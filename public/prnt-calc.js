@@ -77,6 +77,11 @@ export function detectColorBlobs(pixels, w, h, opts = {}) {
     }
     const bw = maxX - minX + 1, bh = maxY - minY + 1, aspect = bw / bh;
     if (area < minAreaFrac * gw * gh || aspect < aspectMin || aspect > aspectMax) continue;
+    // 원형성 검사: 웰은 둥글어서 area ≈ π·(bw/2)·(bh/2)(채움비 ≈ 1에 가까움). 스티커 메모·라벨 같은 각진 덩어리는
+    // 가로세로 비율은 웰과 비슷해도(정사각형) 꽉 채워진 사각형이라 이 비율이 뚜렷이 커진다(사각형 ≈ 1.27, 원 ≈ 0.8~1.0).
+    // 크기가 웰과 비슷한 각진 물체(라벨 등)가 크기 필터를 통과해 그리드를 망가뜨리는 걸 막는다.
+    const fillRatio = area / (Math.PI * (bw / 2) * (bh / 2));
+    if (fillRatio > 1.18) continue;
     blobs.push({ cx: ((sumX / area + 0.5) / gw) * w, cy: ((sumY / area + 0.5) / gh) * h, area, bw, bh });
   }
   return blobs;
@@ -109,6 +114,21 @@ export function inferWellGrid(blobs, rows, cols, opts = {}) {
     median = a2[Math.floor(a2.length / 2)] || median;
     kept = kept.filter((b) => b.area >= median * sizeTolLow && b.area <= median * sizeTolHigh);
   }
+  // 고립점 제거: 진짜 웰들은 서로 그리드 간격(피치)만큼 촘촘히 붙어 있어서 "가장 가까운 이웃까지 거리"가 다들 비슷하다.
+  // 크기만 웰과 비슷할 뿐 그리드에서 뚝 떨어진 잡음(눈금자 표시, 반사광 점 등) 하나가 섞이면, 그 점이 만드는 유난히 큰
+  // 간격이 "가장 큰 (k-1)개 간격"을 기준으로 나누는 clusterInto를 교란해 진짜 행/열 하나를 엉뚱하게 합쳐 버린다
+  // (실사용 사진에서 확인된 버그: 점 하나 때문에 전체 그리드가 틀어짐). 이웃 거리가 중앙값의 몇 배를 넘는 점은 미리 뺀다.
+  if (kept.length > rows + cols) {
+    const nnDist = kept.map((b, i) => {
+      let best = Infinity;
+      for (let j = 0; j < kept.length; j++) { if (j === i) continue; const o = kept[j], d = Math.hypot(b.cx - o.cx, b.cy - o.cy); if (d < best) best = d; }
+      return best;
+    });
+    const sortedNn = nnDist.slice().sort((a, b) => a - b);
+    const nnMedian = sortedNn[Math.floor(sortedNn.length / 2)] || 1;
+    kept = kept.filter((_, i) => nnDist[i] <= nnMedian * 2.5);
+  }
+
   const expected = rows * cols;
   if (kept.length < Math.max(2, expected * minMatchFrac)) return null;
 

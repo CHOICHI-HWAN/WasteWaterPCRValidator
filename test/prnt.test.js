@@ -221,6 +221,50 @@ const orMask = (a, b) => { const o = new Uint8Array(a.length); for (let i = 0; i
   const sparse = detectColorBlobs(px, w, h, { gridMax: 200, satThr: 0.4, erode: 0, minAreaFrac: 0.0005 }).slice(0, 1);
   assert.equal(inferWellGrid(sparse, rows, cols), null);
   console.log('inferWellGrid (low-confidence → null) tests passed');
+
+  // 실사용 문제: 웰과 크기는 비슷하지만 각진(둥글지 않은) 스티커 라벨 — 크기 필터는 통과하지만 둥글지 않아서
+  // 걸러져야 한다(실제로 두 장짜리 플레이트 사진에서 라벨이 섞여 '웰 사이 빈 틈'에 원이 찍히는 버그가 있었다).
+  // 아래쪽에 라벨 전용 여백을 따로 두어(웰과 안 겹치게) 두 장짜리 플레이트 사진의 "빈 틈에 놓인 라벨" 상황을 흉내낸다.
+  const w2 = 300, h2 = 240, px2 = new Uint8ClampedArray(w2 * h2 * 4).fill(255);
+  for (let i = 0; i < w2 * h2; i++) px2[i * 4 + 3] = 255;
+  const setPx2 = (x, y, r, g, b) => { const i = (y * w2 + x) * 4; px2[i] = r; px2[i + 1] = g; px2[i + 2] = b; px2[i + 3] = 255; };
+  const fillCircle2 = (cx, cy, r, c) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) setPx2(cx + x, cy + y, ...c); };
+  const wellAreaH = 200, r2 = Math.round(Math.min(w2 / cols, wellAreaH / rows) * 0.35);
+  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) fillCircle2(Math.round((w2 / cols) * (col + 0.5)), Math.round((wellAreaH / rows) * (row + 0.5)), r2, [80, 40, 150]);
+  // 웰과 거의 같은 크기(그래서 크기 필터는 못 거름)에, 웰과 안 겹치는 아래쪽 여백에 놓인 "정사각형" 라벨
+  const labelCx = Math.round(w2 / 2), labelCy = h2 - r2 - 4, half = r2;
+  for (let y = labelCy - half; y <= labelCy + half; y++) for (let x = labelCx - half; x <= labelCx + half; x++) setPx2(x, y, 210, 200, 40);
+
+  const blobsWithLabel = detectColorBlobs(px2, w2, h2, { gridMax: 200, satThr: 0.4, erode: 0, minAreaFrac: 0.0005 });
+  const resWithLabel = inferWellGrid(blobsWithLabel, rows, cols);
+  assert.ok(resWithLabel, '사각형 라벨 때문에 정상 그리드를 아예 못 찾음');
+  for (const well of resWithLabel.wells) {
+    const ecx = (w2 / cols) * (well.col + 0.5), ecy = (wellAreaH / rows) * (well.row + 0.5);
+    assert.ok(Math.abs(well.cx - ecx) < (w2 / cols) * 0.25, `라벨 때문에 col 틀어짐: ${well.row},${well.col} cx=${well.cx} vs ${ecx}`);
+    assert.ok(Math.abs(well.cy - ecy) < (wellAreaH / rows) * 0.25, `라벨 때문에 row 틀어짐: ${well.row},${well.col} cy=${well.cy} vs ${ecy}`);
+  }
+  console.log('inferWellGrid (크기는 비슷하지만 각진 라벨 제외) tests passed');
+
+  // 실사용 문제 2: 크기·모양 모두 웰과 비슷하지만 그리드에서 뚝 떨어진 점 하나(눈금자 표시 등)가 섞이면
+  // clusterInto가 그 점이 만드는 유난히 큰 간격을 기준 삼아 진짜 행 하나를 엉뚱하게 합쳐버리는 버그가 있었다.
+  const w3 = 300, h3 = 200, px3 = new Uint8ClampedArray(w3 * h3 * 4).fill(255);
+  for (let i = 0; i < w3 * h3; i++) px3[i * 4 + 3] = 255;
+  const setPx3 = (x, y, r, g, b) => { const i = (y * w3 + x) * 4; px3[i] = r; px3[i + 1] = g; px3[i + 2] = b; px3[i + 3] = 255; };
+  const fillCircle3 = (cx, cy, r, c) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) setPx3(cx + x, cy + y, ...c); };
+  const r3 = Math.round(Math.min(w3 / cols, h3 / rows) * 0.35);
+  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) fillCircle3(Math.round((w3 / cols) * (col + 0.5)), Math.round((h3 / rows) * (row + 0.5)), r3, [80, 40, 150]);
+  fillCircle3(8, 8, Math.round(r3 * 0.6), [160, 60, 170]); // 모서리에 동떨어진 작은 원형 잡음 — 크기·채도는 비슷하지만 그리드에서 완전히 벗어남
+
+  const blobsWithStray = detectColorBlobs(px3, w3, h3, { gridMax: 200, satThr: 0.4, erode: 0, minAreaFrac: 0.0005 });
+  const resWithStray = inferWellGrid(blobsWithStray, rows, cols);
+  assert.ok(resWithStray, '동떨어진 점 하나 때문에 그리드를 아예 못 찾음');
+  assert.equal(resWithStray.matchedCount, rows * cols, `동떨어진 점 때문에 매칭 수가 줄어듦: ${resWithStray.matchedCount}`);
+  for (const well of resWithStray.wells) {
+    const ecx = (w3 / cols) * (well.col + 0.5), ecy = (h3 / rows) * (well.row + 0.5);
+    assert.ok(Math.abs(well.cx - ecx) < (w3 / cols) * 0.25, `동떨어진 점 때문에 col 틀어짐: ${well.row},${well.col}`);
+    assert.ok(Math.abs(well.cy - ecy) < (h3 / rows) * 0.25, `동떨어진 점 때문에 row 틀어짐: ${well.row},${well.col}`);
+  }
+  console.log('inferWellGrid (동떨어진 고립점 제외) tests passed');
 }
 
 console.log('prnt tests passed');
