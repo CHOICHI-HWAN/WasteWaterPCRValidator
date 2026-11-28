@@ -182,6 +182,9 @@
   body.prnttheme .step, body.prnttheme button.primary { box-shadow:0 3px 8px rgba(47,158,68,.35); }
   .prntwrap { position:relative; border:1px solid var(--line); border-radius:14px; overflow:auto; background:#fff; }
   .prntwrap canvas { display:block; max-width:100%; height:auto; cursor:crosshair; touch-action:none; }
+  /* 작은 화면에서 손가락으로 정밀하게 맞추기 어려우니, 드래그 중(또는 "돋보기로 보기" 켰을 때) 손가락 바로 위에 확대경을 띄운다 */
+  .prnt-magnifier { position:absolute; width:150px; height:150px; border-radius:50%; border:3px solid #39ff6a; box-shadow:0 2px 14px rgba(0,0,0,.45); overflow:hidden; pointer-events:none; display:none; z-index:50; background:#000; }
+  .prnt-magnifier canvas { width:100%; height:100%; display:block; }
   .dlitem[hidden] { display:none !important; }
   .paper table.apv th, .paper table.apv td { font-size:11px; }
   .fxbar { flex:1 1 320px; font-family:ui-monospace,Consolas,monospace; font-size:12px; color:var(--mut); border:1px solid var(--line); border-radius:8px; padding:6px 10px; background:var(--card); min-height:20px; word-break:break-all; }
@@ -550,8 +553,12 @@
         <label>플레이트<select id="prntWellType" class="txt"><option value="6">6웰</option><option value="12" selected>12웰</option><option value="24">24웰</option></select></label>
         <label class="chk" title="사진이 세로(portrait)로 찍혀 행·열이 바뀌어 보이면 체크하세요"><input type="checkbox" id="prntSwapRC"> 행↔열 바꾸기(세로 사진)</label>
         <button id="prntDetectWells" type="button">🔍 웰 자동 검출</button>
+        <label class="chk" title="켜면 사진 위를 누르고 있을 때마다(드래그로 옮기지 않아도) 돋보기가 떠서 확대해서 볼 수 있어요"><input type="checkbox" id="prntMagnifyMode"> 🔎 돋보기로 보기</label>
       </div>
-      <div class="prntwrap"><canvas id="prntCanvas"></canvas></div>
+      <div class="prntwrap">
+        <canvas id="prntCanvas"></canvas>
+        <div id="prntMagnifier" class="prnt-magnifier"><canvas id="prntMagnifierCanvas"></canvas></div>
+      </div>
     </section>
     <section class="card">
       <div class="chead"><h2>2) 플라크 검출</h2><span class="hint">여러 채널 × 여러 문턱값으로 반복 검출한 뒤 다수결로 플라크를 확정해요(동의 비율이 낮으면 눈으로 확인).</span></div>

@@ -28,7 +28,7 @@ export function initPrnt({ $, saveBlob }) {
     meta: new Map(), // key -> { dilution: number|null, isControl: bool }
     correctMode: false, dragWell: null,
     channels: ['green', 'invSat'], minDiamMm: '', pxPerMm: null, worker: null, lastTotalRuns: 0, swapRC: false, useAi: false,
-    prnt: null, controlMean: null,
+    prnt: null, controlMean: null, magnifyMode: false, magnifyLook: false,
   };
   const key = (row, col) => `${row},${col}`;
   const canvas = $('prntCanvas'), ctx = canvas.getContext('2d');
@@ -168,22 +168,52 @@ export function initPrnt({ $, saveBlob }) {
   const touchRadiusPx = (cssPx) => { const b = canvas.getBoundingClientRect(); return cssPx * ((S.w / b.width + S.h / b.height) / 2); };
   const DRAG_HANDLE_CSS_PX = 20;
 
+  // ---------- 돋보기(확대경) ----------
+  // 작은 화면에서는 손가락이 터치 지점을 가려서 웰 중심을 정밀하게 맞추기 어렵다 — 드래그 중엔 터치 지점 바로
+  // 위(손가락에 안 가리는 쪽)에 확대한 모습 + 십자선을 띄운다. "돋보기로 보기"를 켜면 아무것도 옮기지 않고
+  // 그냥 눌러서 자세히 들여다볼 수도 있다.
+  const magEl = $('prntMagnifier'), magCanvas = $('prntMagnifierCanvas'), magCtx = magCanvas.getContext('2d');
+  const MAG_SIZE = 150, MAG_ZOOM = 3;
+  magCanvas.width = MAG_SIZE; magCanvas.height = MAG_SIZE;
+  function showMagnifier(p, clientX, clientY) {
+    const wrapRect = canvas.parentElement.getBoundingClientRect();
+    const srcSize = MAG_SIZE / MAG_ZOOM;
+    const sx = Math.max(0, Math.min(S.w - srcSize, p.x - srcSize / 2)), sy = Math.max(0, Math.min(S.h - srcSize, p.y - srcSize / 2));
+    magCtx.imageSmoothingEnabled = false;
+    magCtx.clearRect(0, 0, MAG_SIZE, MAG_SIZE);
+    magCtx.drawImage(canvas, sx, sy, srcSize, srcSize, 0, 0, MAG_SIZE, MAG_SIZE); // canvas(화면용, 오버레이 포함)를 그대로 확대
+    const cx = ((p.x - sx) / srcSize) * MAG_SIZE, cy = ((p.y - sy) / srcSize) * MAG_SIZE; // 정확히 가리키는 지점 십자선
+    magCtx.strokeStyle = 'rgba(57,255,106,0.9)'; magCtx.lineWidth = 1;
+    magCtx.beginPath(); magCtx.moveTo(cx - 8, cy); magCtx.lineTo(cx + 8, cy); magCtx.moveTo(cx, cy - 8); magCtx.lineTo(cx, cy + 8); magCtx.stroke();
+    // 손가락 위쪽에 띄운다(위쪽 공간이 모자라면 아래쪽으로 뒤집는다)
+    const left = clientX - wrapRect.left - MAG_SIZE / 2;
+    const aboveTop = clientY - wrapRect.top - MAG_SIZE - 28;
+    const top = aboveTop >= 0 ? aboveTop : clientY - wrapRect.top + 28;
+    magEl.style.left = `${Math.max(0, Math.min(wrapRect.width - MAG_SIZE, left))}px`;
+    magEl.style.top = `${top}px`;
+    magEl.style.display = 'block';
+  }
+  function hideMagnifier() { magEl.style.display = 'none'; }
+  $('prntMagnifyMode').addEventListener('change', () => { S.magnifyMode = $('prntMagnifyMode').checked; });
+
   // ---------- 플레이트 범위 드래그 지정 (마우스 + 터치 공용) ----------
   function dragStart(e) {
     if (!S.img) return;
     e.preventDefault(); // 터치에서 페이지 스크롤·확대 대신 캔버스 드래그로 쓴다
-    const p = pt(e);
+    const p = pt(e), c = clientXY(e);
     if (S.correctMode && S.wells.length) { correctClick(p); return; }
     if (S.wells.length) { // 웰 중심 드래그로 위치 수정
       const handle = touchRadiusPx(DRAG_HANDLE_CSS_PX);
       const w = S.wells.find((w0) => { const dx = p.x - w0.cx, dy = p.y - w0.cy; return Math.sqrt(dx * dx + dy * dy) < handle; });
-      if (w) { S.dragWell = w; return; }
+      if (w) { S.dragWell = w; showMagnifier(p, c.clientX, c.clientY); return; }
     }
+    if (S.magnifyMode) { S.magnifyLook = true; showMagnifier(p, c.clientX, c.clientY); return; } // 그냥 둘러보기 — 아무것도 옮기지 않는다
     S.dragBbox = { a: p, b: p };
   }
   function dragMove(e) {
     if (!S.img) return;
-    if (S.dragWell) { e.preventDefault(); const p = pt(e); S.dragWell.cx = p.x; S.dragWell.cy = p.y; drawOverlay(); return; }
+    if (S.dragWell) { e.preventDefault(); const p = pt(e), c = clientXY(e); S.dragWell.cx = p.x; S.dragWell.cy = p.y; drawOverlay(); showMagnifier(p, c.clientX, c.clientY); return; }
+    if (S.magnifyLook) { e.preventDefault(); const p = pt(e), c = clientXY(e); showMagnifier(p, c.clientX, c.clientY); return; }
     if (!S.dragBbox) return;
     e.preventDefault();
     S.dragBbox.b = pt(e);
@@ -193,6 +223,8 @@ export function initPrnt({ $, saveBlob }) {
   function dragEnd() {
     if (S.dragWell) { S.dragWell = null; recountAfterMove(); }
     S.dragBbox = null;
+    S.magnifyLook = false;
+    hideMagnifier();
   }
   canvas.addEventListener('mousedown', dragStart);
   window.addEventListener('mousemove', dragMove);
