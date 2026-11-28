@@ -46,8 +46,11 @@ export function preloadPlaqueModel() {
 // pixels: RGBA Uint8ClampedArray(toChannel과 같은 형식), w/h: 분석 해상도.
 // 반환: Float32Array(w*h), 0~255 스케일의 "확률 채널" — detectBlobs(channel, w, h, well, threshold, opts)에 그대로 넣을 수 있다.
 export async function runPlaqueProbability(pixels, w, h) {
-  const tf = window.tf;
+  // window.tf는 ensureModel()이 끝난 "뒤"에 읽어야 한다 — 처음 켜자마자(아직 스크립트가 안 불러진 상태) 바로 호출하면
+  // window.tf가 아직 undefined일 때 그 값을 변수에 미리 담아버려서, 로딩이 끝난 뒤에도 undefined인 채로 남아
+  // "Cannot read properties of undefined (reading 'tidy')"가 났다(실측으로 재현된 버그).
   const model = await ensureModel();
+  const tf = window.tf;
   const PAD = 4; // U-Net 다운샘플 2번(깊이 3) → 높이·너비가 4의 배수가 아니면 skip-connection 크기가 안 맞는다.
   const ph = (PAD - (h % PAD)) % PAD, pw = (PAD - (w % PAD)) % PAD;
 

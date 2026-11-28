@@ -42,6 +42,15 @@
             "value": "no-cache"
           }
         ]
+      },
+      {
+        "source": "/ml/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       }
     ]
   }

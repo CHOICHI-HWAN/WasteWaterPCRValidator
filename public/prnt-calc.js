@@ -305,8 +305,11 @@ export function ensembleDetect(variants, w, h, well, opts = {}) {
     if (hit) { hit.runs.add(b.ri); hit.sumX += b.cx; hit.sumY += b.cy; hit.n++; hit.areaSum += b.area; hit.areaMax = Math.max(hit.areaMax, b.area); hit.members.push(b); }
     else clusters.push({ sumX: b.cx, sumY: b.cy, n: 1, runs: new Set([b.ri]), areaSum: b.area, areaMax: b.area, members: [b] });
   }
-  const half = total / 2;
-  const accepted = clusters.filter((c) => c.n >= Math.max(1, Math.ceil(half * 0.5))) // 최소 절반 가까이 동의해야 채택 (키스터닝 억제)
+  // "다수결"이라 부르지만 실제로는 과반이 아니라 total의 1/4 가까이만 동의해도 채택한다(회수율을 포기하지 않으려고
+  // 일부러 느슨하게 잡음 — 놓치는 것보다 애매한 걸 "동의율 낮음"으로 표시해 사람이 보게 하는 쪽을 택했다. 각 실행은
+  // 같은 사진에 임계값만 바꾼 거라 서로 독립적이지 않다 — "동의율 %"는 통계적 확률이 아니라 상대적 안정성 지표다).
+  const quarter = total / 4;
+  const accepted = clusters.filter((c) => c.n >= Math.max(1, Math.ceil(quarter)))
     .map((c) => {
       // 모양으로 개수를 셀 때 쓸 "대표 마스크": 여러 실행 중 면적이 중앙값에 가장 가까운 것의 모양을 쓴다(극단값 피하기).
       const byArea = c.members.slice().sort((a, b) => a.area - b.area), rep = byArea[Math.floor(byArea.length / 2)];
