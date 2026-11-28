@@ -138,10 +138,15 @@ export function initPrnt({ $, saveBlob }) {
     for (const w of S.wells) {
       const r = S.results.get(key(w.row, w.col));
       const ok = !r ? null : r.judge;
-      ctx.save(); ctx.strokeStyle = ok === 'tntc' ? '#c0362c' : ok === 'too_few' ? '#8a7366' : '#2f80ed'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(w.cx, w.cy, w.r, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(w.cx, w.cy, 4, 0, Math.PI * 2); ctx.fill(); // 중심 손잡이
-      ctx.font = '13px sans-serif'; ctx.fillText(wellName(w.row, w.col) + (r ? ` · ${r.count}` : ''), w.cx - w.r, w.cy - w.r - 4);
+      // 형광색 + 바깥쪽 어두운 테두리(halo) + 은은한 발광(glow) — 보라색 염색이든 흰 배경이든 상관없이 잘 보이게 한다.
+      const neon = ok === 'tntc' ? '#ff3b6b' : ok === 'too_few' ? '#ffd400' : '#39ff6a';
+      ctx.save();
+      ctx.beginPath(); ctx.arc(w.cx, w.cy, w.r, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(w.cx, w.cy, w.r, 0, Math.PI * 2); ctx.lineWidth = 2.2; ctx.strokeStyle = neon; ctx.shadowColor = neon; ctx.shadowBlur = 8; ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.fillStyle = neon; ctx.beginPath(); ctx.arc(w.cx, w.cy, 4, 0, Math.PI * 2); ctx.fill(); // 중심 손잡이
+      const label = wellName(w.row, w.col) + (r ? ` · ${r.count}` : '');
+      ctx.font = 'bold 13px sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.strokeText(label, w.cx - w.r, w.cy - w.r - 4);
+      ctx.fillStyle = neon; ctx.fillText(label, w.cx - w.r, w.cy - w.r - 4);
       ctx.restore();
       if (r) for (const b of r.blobs) {
         const conf = b.confidence ?? 1;
@@ -214,24 +219,43 @@ export function initPrnt({ $, saveBlob }) {
   }
   // 사진을 올리자마자 범위를 직접 그리지 않아도 되도록, 염색된 웰(채도 높은 원형 얼룩)을 바로 찾아본다.
   // 자신 없으면(크기가 들쭉날쭉하거나 절반 넘게 못 찾으면) 조용히 포기하고 기존 방식(범위 드래그)으로 넘어간다 — 틀린 추측을 자신 있게 보여주는 것보다 낫다.
-  function tryAutoDetectWells() {
+  // pickType: true면 6/12/24웰을 다 시도해 "몇 웰 플레이트인지"까지 자동으로 판단한다(사진을 새로 올렸을 때).
+  // false면 사용자가 지금 고른 웰 수(+행↔열 바꾸기)만 쓴다 — 사용자가 드롭다운을 직접 바꾼 경우, 그 선택을 존중한다.
+  function tryAutoDetectWells(pickType = true) {
     const imgData = baseCtx.getImageData(0, 0, S.w, S.h).data;
     const blobs = detectColorBlobs(imgData, S.w, S.h);
-    const { rows, cols } = WELL_LAYOUT[S.wellType];
-    const normal = inferWellGrid(blobs, rows, cols), swapped = inferWellGrid(blobs, cols, rows);
-    let res = normal, swap = false;
-    if (swapped && (!normal || swapped.matchedCount > normal.matchedCount)) { res = swapped; swap = true; }
-    if (!res) { $('prntMsg').className = 'note'; $('prntMsg').textContent += ' 플레이트 범위를 자동으로 찾지 못했어요 — 사진 위를 드래그해서 범위를 표시한 뒤 "웰 자동 검출"을 눌러 주세요.'; return false; }
-    S.swapRC = swap; $('prntSwapRC').checked = swap;
-    const missing = res.wells.filter((w) => !w.matched).length;
-    finalizeWells(res.wells, `사진에서 웰 ${res.matchedCount}/${rows * cols}개를 자동으로 찾았어요${missing ? ` (${missing}개는 추정 위치 — 원 가운데 점을 드래그해 옮겨 주세요)` : ''}. 다르면 드래그로 옮기고 "검출 실행"을 눌러 주세요.`);
+    const types = pickType ? Object.keys(WELL_LAYOUT).map(Number) : [S.wellType];
+    let best = null;
+    for (const type of types) {
+      const base = WELL_LAYOUT[type];
+      for (const swap of [false, true]) {
+        const rows = swap ? base.cols : base.rows, cols = swap ? base.rows : base.cols;
+        const res = inferWellGrid(blobs, rows, cols);
+        if (!res) continue;
+        const frac = res.matchedCount / (rows * cols);
+        // 더 많이 맞춘(matchedCount가 큰) 쪽을 우선한다 — 더 적은 웰 수로 "다 맞았다"고 쉽게 우기는 걸 막는다.
+        if (!best || res.matchedCount > best.res.matchedCount || (res.matchedCount === best.res.matchedCount && frac > best.frac)) {
+          best = { type, rows, cols, swap, res, frac };
+        }
+      }
+    }
+    if (!best) { $('prntMsg').className = 'note'; $('prntMsg').textContent += ' 플레이트 범위를 자동으로 찾지 못했어요 — 사진 위를 드래그해서 범위를 표시한 뒤 "웰 자동 검출"을 눌러 주세요.'; return false; }
+    if (pickType) { S.wellType = best.type; $('prntWellType').value = String(best.type); }
+    S.swapRC = best.swap; $('prntSwapRC').checked = best.swap;
+    const missing = best.res.wells.filter((w) => !w.matched).length;
+    const typeNote = pickType ? `${best.type}웰 플레이트로 보여요. ` : '';
+    finalizeWells(best.res.wells, `${typeNote}사진에서 웰 ${best.res.matchedCount}/${best.rows * best.cols}개를 자동으로 찾았어요${missing ? ` (${missing}개는 추정 위치 — 원 가운데 점을 드래그해 옮겨 주세요)` : ''}. 다르면 드래그로 옮기고 "검출 실행"을 눌러 주세요.`);
     return true;
   }
-  $('prntWellType').addEventListener('change', () => { S.wellType = +$('prntWellType').value; if (S.img) tryAutoDetectWells(); });
+  // 사용자가 드롭다운에서 직접 웰 수를 고른 경우엔 그 선택을 존중한다(자동으로 다른 웰 수를 다시 우기지 않는다).
+  $('prntWellType').addEventListener('change', () => { S.wellType = +$('prntWellType').value; if (S.img) tryAutoDetectWells(false); });
   $('prntSwapRC').addEventListener('change', () => { S.swapRC = $('prntSwapRC').checked; });
   $('prntDetectWells').addEventListener('click', () => {
     const msg = $('prntMsg');
     if (!S.img) { msg.className = 'pberr'; msg.textContent = '먼저 사진을 올려 주세요.'; return; }
+    // 먼저 색 기반 자동 검출을 다시 시도한다(사진은 그대로라 몇 번을 눌러도 같은 결과 — 드래그한 범위에 그냥 고르게
+    // 배치하는 방식보다 훨씬 정확하다). 그래도 못 찾을 때만 드래그한 범위 안에 고르게 배치하는 최후 수단으로 넘어간다.
+    if (tryAutoDetectWells(false)) return;
     if (!S.bbox || S.bbox.x1 - S.bbox.x0 < 20 || S.bbox.y1 - S.bbox.y0 < 20) { msg.className = 'pberr'; msg.textContent = '캔버스 위에서 드래그해 플레이트 범위를 먼저 표시해 주세요.'; return; }
     let { rows, cols } = WELL_LAYOUT[S.wellType]; if (S.swapRC) [rows, cols] = [cols, rows];
     const wells = fitWellGrid(S.bbox, rows, cols, 0.42);
