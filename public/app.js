@@ -8,6 +8,7 @@ import { parseStrict, explainInvalid, fixed } from './num.js';
 import { curvePng, drawStandardCurve } from './chart.js';
 import { buildWorkbook } from './xlsx-export.js';
 import { initSidePanel } from './releases.js';
+import { initReorder } from './reorder.js';
 import { probitFit } from './probit.js';
 import { plotSvg, fmtC, doseTable } from './probit-ui.js';
 import { initEds } from './eds-ui.js';
@@ -952,6 +953,24 @@ if (!LOCAL) import("./firebase.js").catch(() => {});
 const openChangelog = () => { $('about').showModal(); showDoc('CHANGELOG.md'); };
 initSidePanel({ local: location.hostname === '127.0.0.1', openChangelog }).catch(() => {});   // 127.0.0.1 = exe 실행
 $('sideChangelog').addEventListener('click', openChangelog);
+
+// "정보 패널 보기" — About·Releases 사이드바를 통째로 숨길 수 있게(안 보면 본문이 한 칸 전체를 씀). 브라우저에 저장.
+{
+  const SIDE_KEY = 'hl_side_hidden';
+  const sideToggle = $('sideToggle');
+  const hidden = localStorage.getItem(SIDE_KEY) === '1';
+  sideToggle.checked = !hidden;
+  document.body.classList.toggle('sideHidden', hidden);
+  sideToggle.addEventListener('change', () => {
+    document.body.classList.toggle('sideHidden', !sideToggle.checked);
+    try { localStorage.setItem(SIDE_KEY, sideToggle.checked ? '0' : '1'); } catch { /* 무시 */ }
+  });
+}
+// "배치 바꾸기" — 켜면 각 카드에 드래그 손잡이(⠿)가 보이고 순서를 바꿀 수 있다(세션 동안만, 다시 열면 꺼진 채 시작).
+$('reorderToggle').addEventListener('change', () => { document.body.classList.toggle('reorderOn', $('reorderToggle').checked); });
+// 탭(패널)마다 카드 순서를 기억한다 — panelMain/panelProbit/panelPrnt는 탭 전체, 7500FAST는 결과 영역(edsBody)만
+// (그 위 업로드 칸은 고정), 오른쪽 사이드바는 sidecard 안의 박스들(About/Releases/다운로드/Contributors)끼리.
+initReorder(['panelMain', 'panelProbit', 'edsBody', 'panelPrnt', 'sidecard']);
 $('dlXlsx').addEventListener('click', () => $('btnXlsx').click());
 $('dlReport').addEventListener('click', () => $('btnPreview').click());
 $('dlCsv').addEventListener('click', downloadCsv);

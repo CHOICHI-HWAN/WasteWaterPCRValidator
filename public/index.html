@@ -216,6 +216,20 @@
   .edsres td, .edsres th { text-align:left; } .edsres tbody tr { cursor:pointer; } .edsres tbody tr:hover td { background:var(--accsoft); } .und { color:var(--mut); font-style:italic; } .ld { width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:6px; }
   .layout { display:grid; grid-template-columns:minmax(0,1fr); gap:22px; align-items:start; }
   @media (min-width:1040px) { .layout { grid-template-columns:minmax(0,1fr) 304px; } }
+  /* 7500FAST: 플레이트(왼쪽) · 증폭 곡선(오른쪽) — 화면이 넓을 때만 나란히, 좁으면 기존처럼 위아래로 */
+  .eds-cols { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+  .eds-cols > .card { margin-bottom:0; }
+  @media (min-width:980px) { .eds-cols { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } }
+  /* "정보 패널 보기"를 끄면 사이드바(About · Releases)를 통째로 숨기고 본문을 한 칸으로 */
+  body.sideHidden .layout { grid-template-columns:minmax(0,1fr) !important; }
+  body.sideHidden #releases { display:none; }
+  /* ---- 카드 드래그로 순서 바꾸기("배치 바꾸기" 켰을 때만) ---- */
+  .reorder-handle { display:none; position:absolute; top:10px; right:12px; width:30px; height:30px; border-radius:9px; cursor:grab; align-items:center; justify-content:center; font-size:17px; color:var(--mut); background:var(--accsoft); z-index:5; touch-action:none; user-select:none; }
+  body.reorderOn .reorder-host { position:relative; }
+  body.reorderOn .reorder-handle { display:flex; }
+  .reorder-host.dragging { opacity:.45; box-shadow:0 0 0 2px var(--acc) inset; }
+  .reorder-host.drag-over-before { box-shadow:0 -3px 0 0 var(--acc) inset; }
+  .reorder-host.drag-over-after { box-shadow:0 3px 0 0 var(--acc) inset; }
   .side { position:static; }
   @media (min-width:1040px) { .side { position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto; scrollbar-width:thin; } }
   .sidecard { background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); padding:4px 18px; }
@@ -294,6 +308,8 @@
           <span class="chip">🔒 브라우저 안에서만 처리 · 서버에 저장되지 않아요</span>
           <label class="chip sw" id="fxChip"><input type="checkbox" id="fxToggle" checked> 계산식 보기</label>
           <a class="chip" href="#releases" style="text-decoration:none;color:#fff">⬇ 다운로드 · Releases</a>
+          <label class="chip sw" id="sideChip"><input type="checkbox" id="sideToggle" checked> 🧩 정보 패널 보기</label>
+          <label class="chip sw" id="reorderChip"><input type="checkbox" id="reorderToggle"> ✥ 배치 바꾸기</label>
         </div>
       </div>
     </div>
@@ -484,6 +500,7 @@
       <h3 class="edsh">PCR 프로그램</h3>
       <div id="edsProto"></div>
     </section>
+    <div class="eds-cols">
     <section class="card">
       <div class="chead"><h2>🧪 플레이트</h2><span class="hint">웰을 드래그해 선택하면(Ctrl·Shift = 추가) 아래 곡선과 결과표에서 강조돼요. <span id="edsSel"></span></span></div>
       <div class="scroll" id="edsPlate"></div>
@@ -504,6 +521,7 @@
       <div class="pbplot" style="position:relative"><div id="edsPlot"></div><div id="edsTip" class="edstip" hidden></div></div>
       <p class="fx">ΔRn = Rn − 베이스라인 &nbsp;(Rn = 리포터 형광 ÷ 참조 형광)<br>Ct = ΔRn이 임계값 T를 처음 넘는 사이클<br>임계값을 직접 바꾸면: Ct = n + (ln T − ln ΔRn<sub>n</sub>) ÷ (ln ΔRn<sub>n+1</sub> − ln ΔRn<sub>n</sub>) &nbsp;(n = T 바로 아래 사이클)</p>
     </section>
+    </div>
     <section class="card">
       <div class="chead"><h2>🧮 시료 × 검출기 요약</h2><span class="hint">스프레드시트처럼 보여요 · 칸을 드래그해 선택하고 Ctrl+C 로 복사 · AVERAGE = 검출된 반복 Ct의 평균 (ND = Undetermined)</span></div>
       <div class="row" style="margin:0 0 8px"><button id="edsSheetCopy" type="button">📋 복사</button><span class="fxbar" id="edsSheetFx"></span></div>
@@ -595,7 +613,7 @@
   </div>
 
   <aside class="side" id="releases" aria-label="저장소 정보와 다운로드">
-    <div class="sidecard">
+    <div class="sidecard" id="sidecard">
       <section class="sbox">
         <h3>About</h3>
         <p id="aboutTxt"><b>Park&amp;Choi Heavenly Lab(LabPhobia)</b> — 하수 병원체 PCR 숙련도 평가용 <b>직선성 검증(표준곡선 · 증폭효율 · 회수율)</b>. Ct 값으로 결과서(HWPX)를 검증하고 내보내요.</p>
