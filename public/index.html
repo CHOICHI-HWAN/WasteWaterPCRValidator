@@ -67,6 +67,7 @@
   /* ===== 폼 ===== */
   .row { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px; }
   .row label { display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:600; color:var(--mut); flex:1 1 150px; }
+  .row label[hidden] { display:none; } /* [hidden]보다 .row label의 display:flex가 우선 적용돼 JS로 hidden을 줘도 계속 보이던 버그 수정 */
   input, select { width:100%; min-width:70px; padding:9px 12px; border:1.5px solid var(--inbd); border-radius:12px; background:var(--inbg); color:var(--fg); font:inherit; text-align:right; transition:border-color .15s, box-shadow .15s, background .15s; }
   input.txt { text-align:left; }
   select { background:var(--card); border-color:var(--line); text-align:left; cursor:pointer; }
@@ -534,7 +535,6 @@
     </section>
   </div>
   </div>
-  </div>
 
   <div id="panelPrnt" hidden>
   <section class="card">
@@ -590,6 +590,7 @@
       </div>
       <p class="note" id="prntExpMsg"></p>
     </section>
+  </div>
   </div>
   </div>
 
