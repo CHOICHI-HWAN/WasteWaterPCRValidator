@@ -917,6 +917,9 @@ $('pvExport').addEventListener('click', () => (pvMode === 'eds' ? edsExport() : 
 // 정보 창 (제작자 · 라이선스 · 서드파티 · 변경 이력)
 $('ver').textContent = `v${VERSION}`;
 $('aboutTitle').textContent = `Park&Choi Heavenly Lab(LabPhobia) v${VERSION} (베타)`;
+// PRNT 탭 배지: "베타 · v1"처럼 고정된 숫자 대신 지금 로딩된 실제 앱 버전을 보여준다 — 기기가 옛 버전을
+// 캐시해서 쓰고 있는지 사용자가 눈으로 바로 확인할 수 있게(사이트 배포 후 결과가 다르다는 혼란이 있었음).
+const prntVerTag = $('prntVerTag'); if (prntVerTag) prntVerTag.textContent = `베타 · v${VERSION}`;
 async function showDoc(name) {
   $('aboutDoc').textContent = '불러오는 중…';
   try { const r = await fetch(name, { cache: 'no-cache' }); $('aboutDoc').textContent = r.ok ? await r.text() : `${name}을 불러오지 못했습니다`; }
