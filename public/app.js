@@ -574,7 +574,7 @@ async function renderPreview() {
     <h2 style="margin-top:0">2. 유전자 증폭곡선 결과 그림 첨부</h2>
     <table class="form"><thead><tr><th colspan="2">유전자 증폭곡선 결과 그림</th></tr></thead><tbody><tr><th style="width:22%">구분</th><th>BCoV standard curve</th></tr><tr><th>BCoV standard curve(3반복)</th><td style="padding:6px">${img ? `<img class="curve" src="${img}" alt="BCoV standard curve">` : '(Ct 값을 입력하면 그래프가 표시됩니다)'}</td></tr></tbody></table>
   </div></div>`;
-  $('pvNote').innerHTML = `서식: ${templateName()} · 값은 이 앱의 계산값(재계산)입니다. <b style="color:var(--bad)">빨간 굵은 글씨</b> = 결과서 기재값과 불일치(허용오차 초과)한 값이며, HWPX로 내보낼 때도 같은 표시가 들어갑니다. (기재값이 비어 있으면 비교하지 않습니다)`;
+  $('pvNote').innerHTML = `서식: ${esc(templateName())} · 값은 이 앱의 계산값(재계산)입니다. <b style="color:var(--bad)">빨간 굵은 글씨</b> = 결과서 기재값과 불일치(허용오차 초과)한 값이며, HWPX로 내보낼 때도 같은 표시가 들어갑니다. (기재값이 비어 있으면 비교하지 않습니다)`;
   if (isDemo()) $('pvNote').innerHTML += `<br><b style="color:var(--bad)">${DEMO_WARN}</b>`;
   if (reqProblems.length) $('pvNote').innerHTML += `<br><b style="color:var(--bad)">필수 입력 ${reqProblems.length}건 남음: ${reqProblems.join(' · ')}</b>`;
 }

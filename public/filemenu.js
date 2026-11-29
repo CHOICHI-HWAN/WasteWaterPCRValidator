@@ -17,6 +17,7 @@ function inferKind(name) {
   return 'unknown';
 }
 const KIND_LABEL = { hwpx: '📄 HWPX', eds: '🧫 .eds', image: '📷 사진', unknown: '파일' };
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 function dbOpen() {
   return new Promise((resolve, reject) => {
@@ -101,7 +102,7 @@ export function initFileMenu({ $, onFile, onSave, onSaveAs, onHowTo, onAbout }) 
     const box = $('mbRecentMenu');
     const list = await listRecent();
     if (!list.length) { box.innerHTML = '<div class="mbar-empty">최근에 연 파일이 없어요</div>'; return; }
-    box.innerHTML = list.map((r) => `<button role="menuitem" class="mbar-recent-item" type="button" data-id="${r.id}">${KIND_LABEL[r.kind] || r.kind} · ${r.name}<small>${r.handle ? '바로 다시 열기' : '다시 선택 필요'} · ${relTime(r.addedAt)}</small></button>`).join('')
+    box.innerHTML = list.map((r) => `<button role="menuitem" class="mbar-recent-item" type="button" data-id="${r.id}">${esc(KIND_LABEL[r.kind] || r.kind)} · ${esc(r.name)}<small>${r.handle ? '바로 다시 열기' : '다시 선택 필요'} · ${esc(relTime(r.addedAt))}</small></button>`).join('')
       + '<div class="mbar-sep"></div><button role="menuitem" class="mbar-recent-clear" type="button" id="mbRecentClear">🧹 목록 지우기</button>';
     box.querySelectorAll('button[data-id]').forEach((b) => b.addEventListener('click', async () => {
       closeAll();
