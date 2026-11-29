@@ -496,5 +496,5 @@ export function initPrnt({ $, saveBlob }) {
     const blob = await buildHwpx(r.model, r.images, { JSZip: window.JSZip, program: APP_INFO.name });
     saveBlob(blob, `${r.name}_PRNT_결과서.hwpx`);
   }
-  return { report, exportHwpx, name: () => baseName(), has: () => S.wells.length > 0 && S.results.size > 0 };
+  return { report, exportHwpx, loadImage, name: () => baseName(), has: () => S.wells.length > 0 && S.results.size > 0 };
 }

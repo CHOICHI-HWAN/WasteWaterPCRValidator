@@ -10,6 +10,7 @@ import { buildWorkbook } from './xlsx-export.js';
 import { initSidePanel } from './releases.js';
 import { initReorder } from './reorder.js';
 import { initMinimize } from './minimize.js';
+import { initFileMenu } from './filemenu.js';
 import { probitFit } from './probit.js';
 import { plotSvg, fmtC, doseTable } from './probit-ui.js';
 import { initEds } from './eds-ui.js';
@@ -735,8 +736,10 @@ const MENUS = {
     beta: '<b>베타 · v1</b>입니다. 자동 검출은 아직 실제 사람이 센 값과 비교 검증하지 못했어요. 결과를 그대로 쓰지 말고 꼭 눈으로 확인·보정한 뒤 사용해 주세요.',
     about: '크리스탈 바이올렛으로 염색한 웰 플레이트 사진에서 <b>웰을 찾아 플라크를 세고</b>, 희석배수를 입력하면 <b>PRNT50 · PRNT80 · PRNT90</b>을 로그 보간으로 계산해요.', abeta: '베타 v1 · 사람이 센 값과 비교 검증 전' },
 };
+let currentTab = 'main';
 function showMenu(m) {
   const cfg = MENUS[m] ?? MENUS.main; m = MENUS[m] ? m : 'main';
+  currentTab = m;
   showMenu.base ??= { title: [$('heroTitle').textContent, $('heroSub').textContent], beta: $('betaTxt').innerHTML, about: $('aboutTxt').innerHTML, abeta: $('aboutBeta').textContent, chip: $('betaChip').textContent };
   const B = showMenu.base;
   for (const [k, c] of Object.entries(MENUS)) { $(c.panel).hidden = k !== m; $(c.btn).classList.toggle('on', k === m); if (c.theme) document.body.classList.toggle(c.theme, k === m); $(c.icon).style.display = k === m ? '' : 'none'; if ($(c.topics)) $(c.topics).style.display = k === m ? '' : 'none'; }
@@ -974,6 +977,50 @@ $('reorderToggle').addEventListener('change', () => { document.body.classList.to
 initReorder(['panelMain', 'panelProbit', 'edsBody', 'panelPrnt', 'sidecard']);
 // 모든 카드와 사이드바 상자 제목에 "─" 최소화 버튼을 단다 — 안 쓰는 카드는 제목만 남기고 접어 둘 수 있다.
 initMinimize();
+
+// ---- 메뉴바(파일 · 도움말): 확장자로 종류를 가늠해 맞는 탭으로 보내고, 그 탭의 기존 저장 버튼을 그대로 쓴다 ----
+function onMenuFile(file, kind) {
+  if (kind === 'hwpx') { showMenu('main'); handleFile(file); }
+  else if (kind === 'eds') { showMenu('eds'); eds.load(file); }
+  else if (kind === 'image') { showMenu('prnt'); prnt.loadImage(file); }
+  else alert(`지원하지 않는 파일 형식이에요: ${file.name}\n.hwpx(직선성 검증 결과서) · .eds(7500FAST) · 사진(PRNT)만 열 수 있어요.`);
+}
+const TAB_SAVE = {
+  main: { save: () => $('btnExport').click(), saveAs: () => $('btnPreview').click() },
+  probit: { save: () => $('pbHwpx').click(), saveAs: () => $('pbPreview').click() },
+  eds: { save: () => $('edsHwpx').click(), saveAs: () => $('edsPreview').click() },
+  prnt: { save: () => $('prntHwpx').click(), saveAs: () => $('prntPreview').click() },
+};
+function onMenuHowTo() {
+  const cfg = MENUS[currentTab] ?? MENUS.main;
+  $('howtoBody').innerHTML = `
+    <h3 style="margin:0 0 6px">지금 탭: ${cfg.title ?? '직선성 검증 (Linearity Test)'}</h3>
+    <p style="margin:0 0 14px">${cfg.sub ?? ''}</p>
+    <h3 style="margin:0 0 6px">공통 사용법</h3>
+    <ol style="margin:0 0 14px 18px;padding:0">
+      <li>위 탭(직선성 검증 · Probit · 7500FAST · PRNT) 중 하나를 골라요.</li>
+      <li>파일을 끌어다 놓거나, 메뉴 <b>파일 → 열기…</b>(Ctrl+O)로 불러와요. 샘플 데이터로 먼저 체험할 수도 있어요.</li>
+      <li>자동으로 계산된 결과를 확인하고, 필요하면 임계값·희석배수 등을 고쳐요.</li>
+      <li>메뉴 <b>파일 → 저장</b>(Ctrl+S, 바로 HWPX로 내보내기)이나 <b>다른 이름으로 저장…</b>(Ctrl+Shift+S, 미리보기에서 PDF·PNG·HWPX 선택)으로 내보내요.</li>
+    </ol>
+    <h3 style="margin:0 0 6px">파일 열기 자동 연결</h3>
+    <p style="margin:0 0 14px"><b>.hwpx</b> → 직선성 검증 탭 · <b>.eds</b> → 7500FAST 탭 · <b>사진</b>(png/jpg 등) → PRNT 탭으로 자동으로 바뀌며 불러와요. "최근 파일 목록"에서 다시 열 수도 있어요(브라우저에 따라 이름만 기억하고 다시 선택해야 할 수도 있어요).</p>
+    <h3 style="margin:0 0 6px">화면 다루기</h3>
+    <ul style="margin:0 0 0 18px;padding:0">
+      <li>카드 제목 옆 <b>─</b> 버튼 — 그 카드를 제목만 남기고 접어요.</li>
+      <li><b>Alt를 누른 채</b> 카드를 끌면 "배치 바꾸기"를 켜지 않아도 바로 순서를 바꿀 수 있어요.</li>
+      <li>About · Releases · 다운로드 패널은 화면 맨 아래에 있어요.</li>
+    </ul>`;
+  $('howto').showModal();
+}
+$('howtoClose').addEventListener('click', () => $('howto').close());
+initFileMenu({
+  $, onFile: onMenuFile,
+  onSave: () => TAB_SAVE[currentTab]?.save(),
+  onSaveAs: () => TAB_SAVE[currentTab]?.saveAs(),
+  onHowTo: onMenuHowTo,
+  onAbout: () => $('aboutOpen').click(),
+});
 $('dlXlsx').addEventListener('click', () => $('btnXlsx').click());
 $('dlReport').addEventListener('click', () => $('btnPreview').click());
 $('dlCsv').addEventListener('click', downloadCsv);
