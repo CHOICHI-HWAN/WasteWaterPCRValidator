@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "메인 창 권한: 저장 대화상자와, 사용자가 고른 경로에만 파일 쓰기",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:allow-save", "dialog:allow-open", "fs:allow-write-file"]
+  "permissions": ["core:default", "dialog:allow-save", "dialog:allow-open", "fs:allow-write-file", "core:webview:allow-set-webview-zoom"]
 }

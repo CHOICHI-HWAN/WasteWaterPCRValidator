@@ -2,6 +2,10 @@
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## [0.34.9] - 2026-11-29
+### 수정
+- **Windows 앱에서 Ctrl+휠 / Ctrl+-/+ 로 화면 확대·축소 가능** — Tauri 창에 `zoomHotkeysEnabled`를 켜서 WebView2의 확대·축소 단축키를 허용함. (웹사이트(wwpcr.web.app)는 브라우저 자체 기능이라 원래부터 Ctrl+휠·Ctrl+-/+ 로 확대·축소가 돼요 — 앱만 막혀 있었음.)
+
 ## [0.34.8] - 2026-11-29
 ### 수정
 - **정보 패널(About · Releases · 다운로드 · Contributors)을 본문 오른쪽이 아니라 아래로 이동** — 화면이 넓어도 더 이상 2단(본문+오른쪽 사이드바)으로 나뉘지 않고, 본문이 항상 전체 폭을 쓰고 정보 패널은 맨 아래에 와요. 콘텐츠에 더 집중할 수 있게 하기 위함.
