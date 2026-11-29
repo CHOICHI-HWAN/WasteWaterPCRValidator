@@ -45,7 +45,7 @@ jobs:
           java-version: '17'
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi
+          targets: aarch64-linux-android
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -57,11 +57,13 @@ jobs:
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2" --locked
       - name: Build the APK (debug-signed, installable)
+        # aarch64(64비트)만 빌드한다 — armv7(32비트 구형 폰)은 요즘 기기에서 사실상 안 쓰여서 뺐다.
+        # 유니버설(여러 아키텍처를 한 파일에) 빌드 대비 APK 용량이 대략 절반으로 줄어든다(228MB → ~115MB대 기대).
         working-directory: src-tauri
         run: |
           export NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973" ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973"
           cargo tauri android init
-          cargo tauri android build --apk --debug --target aarch64 --target armv7
+          cargo tauri android build --apk --debug --target aarch64
       - uses: actions/upload-artifact@v4
         with:
           name: HeavenlyLab-android
