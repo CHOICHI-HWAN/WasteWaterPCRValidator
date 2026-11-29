@@ -230,6 +230,9 @@
   .reorder-host.dragging { opacity:.45; box-shadow:0 0 0 2px var(--acc) inset; }
   .reorder-host.drag-over-before { box-shadow:0 -3px 0 0 var(--acc) inset; }
   .reorder-host.drag-over-after { box-shadow:0 3px 0 0 var(--acc) inset; }
+  /* Alt를 누르고 있으면 "배치 바꾸기"를 켜지 않아도 카드를 바로 끌 수 있다는 걸 커서로 알려 줌 */
+  body.altDragHint .reorder-host { cursor:grab; }
+  body.altDragHint .reorder-host :is(input, textarea, select, button, a, [contenteditable]) { cursor:auto; }
   /* ---- 카드/사이드바 상자 최소화(제목만 남기고 접기) ---- */
   .min-handle { margin-left:auto; flex:0 0 auto; width:26px; height:26px; border-radius:8px; border:1px solid var(--line); background:var(--accsoft); color:var(--mut); cursor:pointer; font-size:13px; line-height:1; }
   .min-handle:hover { color:var(--acc); }
@@ -316,7 +319,7 @@
           <label class="chip sw" id="fxChip"><input type="checkbox" id="fxToggle" checked> 계산식 보기</label>
           <a class="chip" href="#releases" style="text-decoration:none;color:#fff">⬇ 다운로드 · Releases</a>
           <label class="chip sw" id="sideChip"><input type="checkbox" id="sideToggle" checked> 🧩 정보 패널 보기</label>
-          <label class="chip sw" id="reorderChip"><input type="checkbox" id="reorderToggle"> ✥ 배치 바꾸기</label>
+          <label class="chip sw" id="reorderChip" title="켜면 모든 카드에 드래그 손잡이(⠿)가 생겨요. 끈 채로도 Alt를 누르고 카드를 바로 끌면 순서를 바꿀 수 있어요."><input type="checkbox" id="reorderToggle"> ✥ 배치 바꾸기 <small style="opacity:.75;font-weight:500">(Alt+드래그도 가능)</small></label>
         </div>
       </div>
     </div>
