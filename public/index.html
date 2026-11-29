@@ -214,8 +214,9 @@
   .edsres .srt { cursor:pointer; user-select:none; white-space:nowrap; } .edsres .arw { margin-left:5px; color:var(--mut); font-size:10px; } .edsres .srt:hover .arw { color:var(--acc); }
   .edsres tr.fr th { padding-top:0; } input.flt { text-align:left; width:100%; min-width:70px; padding:4px 8px; font-size:12px; border-radius:8px; }
   .edsres td, .edsres th { text-align:left; } .edsres tbody tr { cursor:pointer; } .edsres tbody tr:hover td { background:var(--accsoft); } .und { color:var(--mut); font-style:italic; } .ld { width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:6px; }
+  /* 오른쪽 정보 패널(About · Releases · 다운로드 · Contributors)은 본문 아래에 와요 — 화면 크기와 관계없이
+     본문(콘텐츠)에 먼저 집중할 수 있게. */
   .layout { display:grid; grid-template-columns:minmax(0,1fr); gap:22px; align-items:start; }
-  @media (min-width:1040px) { .layout { grid-template-columns:minmax(0,1fr) 304px; } }
   /* 7500FAST: 플레이트(왼쪽) · 증폭 곡선(오른쪽) — 화면이 넓을 때만 나란히, 좁으면 기존처럼 위아래로 */
   .eds-cols { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
   .eds-cols > .card { margin-bottom:0; }
@@ -241,7 +242,6 @@
   .card.mincard { margin-bottom:10px; }
   .card.mincard .chead, .sbox.mincard h3 { margin-bottom:0; }
   .side { position:static; }
-  @media (min-width:1040px) { .side { position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto; scrollbar-width:thin; } }
   .sidecard { background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); padding:4px 18px; }
   .sbox { padding:16px 0; border-bottom:1px solid var(--line); } .sbox:last-child { border-bottom:0; }
   .sbox h3 { font-size:14.5px; font-weight:800; display:flex; align-items:center; gap:8px; margin:0 0 10px; }

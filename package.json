@@ -1,6 +1,6 @@
 {
   "name": "wastewater-pcr-validator",
-  "version": "0.34.7",
+  "version": "0.34.8",
   "private": true,
   "type": "module",
   "scripts": {
