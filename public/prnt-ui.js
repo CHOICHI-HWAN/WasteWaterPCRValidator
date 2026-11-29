@@ -185,12 +185,13 @@ export function initPrnt({ $, saveBlob }) {
     const cx = ((p.x - sx) / srcSize) * MAG_SIZE, cy = ((p.y - sy) / srcSize) * MAG_SIZE; // 정확히 가리키는 지점 십자선
     magCtx.strokeStyle = 'rgba(57,255,106,0.9)'; magCtx.lineWidth = 1;
     magCtx.beginPath(); magCtx.moveTo(cx - 8, cy); magCtx.lineTo(cx + 8, cy); magCtx.moveTo(cx, cy - 8); magCtx.lineTo(cx, cy + 8); magCtx.stroke();
-    // 손가락 위쪽에 띄운다(위쪽 공간이 모자라면 아래쪽으로 뒤집는다)
-    const left = clientX - wrapRect.left - MAG_SIZE / 2;
-    const aboveTop = clientY - wrapRect.top - MAG_SIZE - 28;
-    const top = aboveTop >= 0 ? aboveTop : clientY - wrapRect.top + 28;
+    // 터치 지점 바로 위/아래는 손가락에 가려 잘 안 보인다 — 터치 지점 오른쪽으로 비켜 띄운다
+    // (오른쪽 공간이 모자라면 왼쪽으로 뒤집는다).
+    const rightLeft = clientX - wrapRect.left + 36;
+    const left = rightLeft + MAG_SIZE <= wrapRect.width ? rightLeft : clientX - wrapRect.left - MAG_SIZE - 36;
+    const top = clientY - wrapRect.top - MAG_SIZE / 2;
     magEl.style.left = `${Math.max(0, Math.min(wrapRect.width - MAG_SIZE, left))}px`;
-    magEl.style.top = `${top}px`;
+    magEl.style.top = `${Math.max(0, Math.min(wrapRect.height - MAG_SIZE, top))}px`;
     magEl.style.display = 'block';
   }
   function hideMagnifier() { magEl.style.display = 'none'; }
