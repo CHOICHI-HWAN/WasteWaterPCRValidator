@@ -224,12 +224,19 @@
   body.sideHidden .layout { grid-template-columns:minmax(0,1fr) !important; }
   body.sideHidden #releases { display:none; }
   /* ---- 카드 드래그로 순서 바꾸기("배치 바꾸기" 켰을 때만) ---- */
-  .reorder-handle { display:none; position:absolute; top:10px; right:12px; width:30px; height:30px; border-radius:9px; cursor:grab; align-items:center; justify-content:center; font-size:17px; color:var(--mut); background:var(--accsoft); z-index:5; touch-action:none; user-select:none; }
+  .reorder-handle { display:none; position:absolute; top:10px; right:48px; width:30px; height:30px; border-radius:9px; cursor:grab; align-items:center; justify-content:center; font-size:17px; color:var(--mut); background:var(--accsoft); z-index:5; touch-action:none; user-select:none; }
   body.reorderOn .reorder-host { position:relative; }
   body.reorderOn .reorder-handle { display:flex; }
   .reorder-host.dragging { opacity:.45; box-shadow:0 0 0 2px var(--acc) inset; }
   .reorder-host.drag-over-before { box-shadow:0 -3px 0 0 var(--acc) inset; }
   .reorder-host.drag-over-after { box-shadow:0 3px 0 0 var(--acc) inset; }
+  /* ---- 카드/사이드바 상자 최소화(제목만 남기고 접기) ---- */
+  .min-handle { margin-left:auto; flex:0 0 auto; width:26px; height:26px; border-radius:8px; border:1px solid var(--line); background:var(--accsoft); color:var(--mut); cursor:pointer; font-size:13px; line-height:1; }
+  .min-handle:hover { color:var(--acc); }
+  .card.mincard > *:not(.chead), .sbox.mincard > *:not(h3) { display:none; }
+  .card.mincard .chead .hint { display:none; }
+  .card.mincard { margin-bottom:10px; }
+  .card.mincard .chead, .sbox.mincard h3 { margin-bottom:0; }
   .side { position:static; }
   @media (min-width:1040px) { .side { position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto; scrollbar-width:thin; } }
   .sidecard { background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); padding:4px 18px; }

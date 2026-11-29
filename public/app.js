@@ -9,6 +9,7 @@ import { curvePng, drawStandardCurve } from './chart.js';
 import { buildWorkbook } from './xlsx-export.js';
 import { initSidePanel } from './releases.js';
 import { initReorder } from './reorder.js';
+import { initMinimize } from './minimize.js';
 import { probitFit } from './probit.js';
 import { plotSvg, fmtC, doseTable } from './probit-ui.js';
 import { initEds } from './eds-ui.js';
@@ -971,6 +972,8 @@ $('reorderToggle').addEventListener('change', () => { document.body.classList.to
 // 탭(패널)마다 카드 순서를 기억한다 — panelMain/panelProbit/panelPrnt는 탭 전체, 7500FAST는 결과 영역(edsBody)만
 // (그 위 업로드 칸은 고정), 오른쪽 사이드바는 sidecard 안의 박스들(About/Releases/다운로드/Contributors)끼리.
 initReorder(['panelMain', 'panelProbit', 'edsBody', 'panelPrnt', 'sidecard']);
+// 모든 카드와 사이드바 상자 제목에 "─" 최소화 버튼을 단다 — 안 쓰는 카드는 제목만 남기고 접어 둘 수 있다.
+initMinimize();
 $('dlXlsx').addEventListener('click', () => $('btnXlsx').click());
 $('dlReport').addEventListener('click', () => $('btnPreview').click());
 $('dlCsv').addEventListener('click', downloadCsv);
