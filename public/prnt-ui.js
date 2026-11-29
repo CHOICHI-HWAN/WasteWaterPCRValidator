@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 치치박사&박박사
 // PRNT 플라크 세기 화면: 사진 올리기 → 플레이트 범위 지정 → 웰 자동 검출(+수정) → 앙상블 검출(워커) → 보정 → 결과표/PRNT50·80·90 → 보고서
-import { fitWellGrid, refineWellCenter, toChannel, judgeCountability, prntInterpolate, detectColorBlobs, inferWellGrid, EDGE_EXCLUDE_FRAC, detectBlobs, splitMergedBlobs } from './prnt-calc.js';
+import { fitWellGrid, refineWellCenter, toChannel, judgeCountability, prntInterpolate, detectColorBlobs, inferWellGrid, EDGE_EXCLUDE_FRAC, detectBlobs, splitMergedBlobs, discStats } from './prnt-calc.js';
 import { buildModel } from './prnt-report.js';
 import { renderPages, buildHwpx } from './eds-report.js';
 import { VERSION, APP_INFO } from './version.js';
@@ -76,6 +76,7 @@ export function initPrnt({ $, saveBlob }) {
   async function camStop() {
     if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
     $('prntCamVideo').srcObject = null;
+    liveStop();
   }
   $('prntCamOpen').addEventListener('click', async () => {
     const msg = $('prntMsg');
@@ -85,6 +86,7 @@ export function initPrnt({ $, saveBlob }) {
       $('prntCamVideo').srcObject = camStream;
       $('prntCamMsg').className = 'note'; $('prntCamMsg').textContent = '화면 가운데 점선 사각형 안에 플레이트 전체가 들어오게 맞추고 "촬영"을 눌러 주세요. 가능하면 손을 가만히 두세요 — 여러 장을 합쳐서 반사광·잡음을 줄여요.';
       $('prntCam').showModal();
+      liveStart();
     } catch (e) {
       msg.className = 'pberr';
       msg.textContent = e?.name === 'NotAllowedError' ? '카메라 권한이 거부됐어요. 브라우저 설정에서 허용해 주세요.' : '카메라를 열지 못했어요: ' + (e?.message || e);
@@ -92,6 +94,67 @@ export function initPrnt({ $, saveBlob }) {
   });
   $('prntCamClose').addEventListener('click', () => { camStop(); $('prntCam').close(); });
   $('prntCam').addEventListener('close', camStop);
+
+  // ---------- 실시간 미리보기(베타): 촬영 전에도 화면에 웰·어림 개수를 바로 겹쳐 보여준다 ----------
+  // 정확한 검출(앙상블/AI)은 느려서(수백ms~2초) 매 프레임엔 못 쓴다 — 대신 작게 줄인 프레임에 가벼운 단일 문턱값
+  // 검출만 주기적으로 돌려 "대략 이 정도"를 보여주고, 실제 숫자는 기존처럼 "촬영" 후 "검출 실행"에서 구한다.
+  const LIVE_MAX = 640, LIVE_INTERVAL_MS = 1100;
+  let liveTimer = null, liveBusy = false;
+  const liveCanvas = document.createElement('canvas'), liveCtx = liveCanvas.getContext('2d', { willReadFrequently: true });
+  function liveStart() {
+    liveStop();
+    liveTimer = setInterval(liveTick, LIVE_INTERVAL_MS);
+  }
+  function liveStop() {
+    if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+    const ov = $('prntCamOverlay'); if (ov) ov.getContext('2d').clearRect(0, 0, ov.width, ov.height);
+  }
+  function liveTick() {
+    if (liveBusy) return;
+    const video = $('prntCamVideo');
+    if (!video.videoWidth) return;
+    liveBusy = true;
+    try {
+      const scale = Math.min(1, LIVE_MAX / Math.max(video.videoWidth, video.videoHeight));
+      const lw = Math.round(video.videoWidth * scale), lh = Math.round(video.videoHeight * scale);
+      liveCanvas.width = lw; liveCanvas.height = lh;
+      liveCtx.drawImage(video, 0, 0, lw, lh);
+      const pixels = liveCtx.getImageData(0, 0, lw, lh).data;
+      const blobs = detectColorBlobs(pixels, lw, lh);
+      let { rows, cols } = WELL_LAYOUT[S.wellType]; if (S.swapRC) [rows, cols] = [cols, rows];
+      const res = inferWellGrid(blobs, rows, cols);
+      const overlay = $('prntCamOverlay'), vb = video.getBoundingClientRect(), wrapB = video.parentElement.getBoundingClientRect();
+      overlay.width = vb.width; overlay.height = vb.height;
+      overlay.style.left = `${vb.left - wrapB.left}px`; overlay.style.top = `${vb.top - wrapB.top}px`;
+      overlay.style.width = `${vb.width}px`; overlay.style.height = `${vb.height}px`;
+      const octx = overlay.getContext('2d'); octx.clearRect(0, 0, overlay.width, overlay.height);
+      const liveMsg = $('prntCamLiveMsg');
+      if (!res || res.matchedCount / (rows * cols) < 0.5) {
+        liveMsg.textContent = '실시간 미리보기(참고용) — 플레이트 전체가 사각형 안에 또렷이 보이게 맞춰 주세요.';
+        return;
+      }
+      const sx = overlay.width / lw, sy = overlay.height / lh;
+      const green = toChannel(pixels, lw, lh, 'green');
+      let total = 0;
+      for (const well of res.wells) {
+        if (!well.matched) continue;
+        const st = discStats(green, lw, lh, well, { edgeExclude: Math.round(well.r * EDGE_EXCLUDE_FRAC) });
+        const blobsHere = detectBlobs(green, lw, lh, well, st.mean + 1.5 * st.std, { edgeExclude: Math.round(well.r * EDGE_EXCLUDE_FRAC), minAreaPx: Math.max(1, Math.round(well.r * well.r * 0.0006)), maxAreaPx: well.r * well.r * 0.35 });
+        const { count } = splitMergedBlobs(blobsHere);
+        total += count;
+        octx.save();
+        octx.strokeStyle = '#39ff6a'; octx.lineWidth = 2; octx.shadowColor = '#39ff6a'; octx.shadowBlur = 6;
+        octx.beginPath(); octx.arc(well.cx * sx, well.cy * sy, well.r * Math.min(sx, sy), 0, Math.PI * 2); octx.stroke();
+        octx.shadowBlur = 0; octx.fillStyle = '#39ff6a'; octx.font = 'bold 13px sans-serif';
+        octx.strokeStyle = '#000'; octx.lineWidth = 3; octx.strokeText(String(count), well.cx * sx - 6, well.cy * sy + 4);
+        octx.fillText(String(count), well.cx * sx - 6, well.cy * sy + 4);
+        octx.restore();
+      }
+      liveMsg.textContent = `실시간 미리보기(참고용) — 웰 ${res.matchedCount}/${rows * cols}개 인식, 합계 약 ${total}개. 정확한 개수는 촬영 후 확인해 주세요.`;
+    } finally {
+      liveBusy = false;
+    }
+  }
   $('prntCamShot').addEventListener('click', async () => {
     const video = $('prntCamVideo'), shotBtn = $('prntCamShot'), camMsg = $('prntCamMsg');
     if (!video.videoWidth) return;
