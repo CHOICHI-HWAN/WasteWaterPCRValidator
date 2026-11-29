@@ -4,7 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(2)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-const ICON = { exe: '🪟', zip: '🗜️' };
+const ICON = { exe: '🪟', zip: '🗜️', '7z': '🔐' };
 
 export async function initSidePanel({ local, openChangelog }) {
   let versions = [];
