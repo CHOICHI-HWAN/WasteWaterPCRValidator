@@ -14,7 +14,7 @@ const dur = (a, b) => { if (!a || !b || b < a) return ''; const m = Math.round((
 
 export function initEds({ $, saveBlob }) {
   let data = null, fileName = '';
-  const S = { ymin: null, ymax: null, sel: new Set(), hidden: new Set(), sig: 'drn', log: false, only: false, q: '', tgt: '', view: 'wide', val: 'ct', flt: {}, sortCol: null, sortDir: 'asc', thr: {}, user: new Set() };
+  const S = { ymin: null, ymax: null, sel: new Set(), hidden: new Set(), sig: 'drn', log: false, only: false, q: '', tgt: '', view: 'wide', val: 'ct', flt: {}, sortCol: null, sortDir: 'asc', thr: {}, base: {}, user: new Set() };
   const thrOf = (d) => (S.thr[d.name] ?? d.threshold);
   const fmtT = (v) => (v === null || v === undefined ? '–' : v < 100 ? String(+v.toPrecision(4)) : Math.round(v).toLocaleString('en-US'));
   const col = (t) => PALETTE[Math.max(0, data.detectors.findIndex((d) => d.name === t)) % PALETTE.length];
@@ -26,7 +26,7 @@ export function initEds({ $, saveBlob }) {
     try {
       if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패');
       data = await readEds(await file.arrayBuffer(), JSZip);
-      fileName = file.name; S.sel.clear(); S.hidden.clear(); S.q = ''; S.tgt = ''; S.thr = {}; S.user = new Set(); S.flt = {}; S.sortCol = null;
+      fileName = file.name; S.sel.clear(); S.hidden.clear(); S.q = ''; S.tgt = ''; S.thr = {}; S.base = {}; S.user = new Set(); S.flt = {}; S.sortCol = null;
       msg.textContent = `${file.name} · ${(file.size / 1024).toFixed(0)} KB — 이 컴퓨터의 브라우저 안에서만 읽었어요 (서버로 올라가지 않아요).`;
       $('edsBody').hidden = false; renderAll();
     } catch (e) { data = null; $('edsBody').hidden = true; msg.className = 'pberr'; msg.textContent = e.message || String(e); console.error(e.stack); }
@@ -41,7 +41,10 @@ export function initEds({ $, saveBlob }) {
   function renderInfo() {
     const i = data.info, p = data.protocol;
     const row = (k, v) => (v ? `<div><span>${k}</span><b>${esc(v)}</b></div>` : '');
-    $('edsInfo').innerHTML = '<div class="edsgrid">' + row('실험 이름', i.name) + row('설명', i.description) + row('실험 종류', i.type) + row('장비', i.instrument === 'sds7500fast' ? 'Applied Biosystems 7500 Fast' : i.instrument) +
+    // 실험 이름 · 설명 · 실험 종류는 장비가 "Untitled"처럼 비워 둔 채로 저장하는 경우가 많아, 여기서 직접 고쳐 쓸 수 있게 한다
+    // (보고서·HWPX 파일 이름에도 바로 반영된다 — baseName()이 이 값을 그대로 쓴다)
+    const editRow = (k, field, ph) => `<div><span>${k}</span><input class="edsinfo-edit" data-info="${field}" value="${esc(i[field] || '')}" placeholder="${esc(ph)}" title="고쳐 쓰면 보고서·파일 이름에도 반영돼요"></div>`;
+    $('edsInfo').innerHTML = '<div class="edsgrid">' + editRow('실험 이름', 'name', 'Untitled') + editRow('설명', 'description', '(없음)') + editRow('실험 종류', 'type', '(없음)') + row('장비', i.instrument === 'sds7500fast' ? 'Applied Biosystems 7500 Fast' : i.instrument) +
       row('실행자', i.operator) + row('상태', i.state === 'COMPLETE' ? '완료 (COMPLETE)' : i.state) + row('시작', dt(i.start)) + row('종료', dt(i.end) + (dur(i.start, i.end) ? ` (${dur(i.start, i.end)})` : '')) +
       row('반응 부피', p.volume ? `${p.volume} µL` : '') + row('플레이트', `${i.rows} × ${i.cols} (${i.rows * i.cols}웰)`) + row('웰 · 검출기 결과', `${new Set(data.reads.map((r) => r.idx)).size}웰 · ${data.reads.length}건`) + '</div>';
     const steps = p.stages.map((s) => `<div class="stg"><b>${s.flag === 'PRE_CYCLING' ? '사전 변성' : s.flag === 'CYCLING' ? '증폭' : s.flag === 'HOLD' ? '유지' : esc(s.flag)}</b> ×${s.reps}<br>` + s.steps.map((t) => `${t.temp} °C · ${t.hold >= 60 && t.hold % 60 === 0 ? t.hold / 60 + ' 분' : t.hold + ' 초'}${t.collect ? ' 📷' : ''}`).join('<br>') + '</div>').join('');
@@ -49,9 +52,9 @@ export function initEds({ $, saveBlob }) {
     const cnt = (n) => { const rs = data.reads.filter((r) => r.target === n); return [rs.length, rs.filter((r) => r.detected).length]; };
     const th = (x, tip) => `<th title="${esc(tip)}">${x}</th>`;
     $('edsDets').innerHTML = '<table class="drt edsdet"><thead><tr>' + th('표시', '행을 누르면 증폭 곡선에서 숨기거나 보여요') + th('표적유전자', 'Target(Detector): 증폭하려는 유전자 · 프라이머/프로브 세트의 이름') + th('형광 다이', 'Reporter: 프로브 5′ 끝의 형광 물질 (FAM, JOE, CY5 …)') + th('소광체', 'Quencher: 프로브가 온전할 때 형광을 눌러 두는 물질 (None = 장비 설정에 지정하지 않음)') +
-      th('장비 임계값', '장비 소프트웨어가 Ct 계산에 쓴 임계값 (ΔRn 기준)') + th('사용할 임계값 ✎', '직접 입력하면 이 값으로 Ct를 다시 계산해요. 비우면 장비 값으로 돌아가요.') + th('방식', 'Auto = 장비가 자동 계산, Manual = 사용자가 직접 지정') + th('베이스라인', 'Baseline: 증폭 전 배경 신호를 구하는 사이클 범위 (시작–끝)') + th('웰 수', '이 검출기의 결과 건수') + th('검출', 'Ct가 정해진 건수 (나머지는 Undetermined)') + '</tr></thead><tbody>' +
-      data.detectors.map((d) => { const [n, k] = cnt(d.name), u = S.user.has(d.name); return `<tr data-det="${esc(d.name)}" class="${S.hidden.has(d.name) ? 'off' : ''}"><td><i class="ld" style="background:${col(d.name)}"></i>${S.hidden.has(d.name) ? '숨김' : '표시'}</td><td style="font-weight:800">${esc(d.name)}</td><td>${esc(d.reporter)}</td><td>${esc(d.quencher)}</td><td>${fmtT(d.threshold)}</td><td><input class="flt thr${u ? ' user' : ''}" data-thr="${esc(d.name)}" inputmode="decimal" value="${S.thr[d.name] !== undefined ? S.thr[d.name] : ''}" placeholder="${fmtT(d.threshold)}" title="임계값을 직접 입력 (Enter 또는 칸 밖을 누르면 적용)">${u ? ' <span class="und">직접 지정</span>' : ''}</td><td>${d.autoCt === null ? '–' : d.autoCt ? 'Auto' : 'Manual'}</td><td>${d.baseStart === null ? '–' : `${d.baseStart} – ${d.baseStop}`}</td><td>${n}</td><td>${k}</td></tr>`; }).join('') + '</tbody></table>' +
-      (S.user.size ? '<p class="note" style="margin:6px 0 0">⚠ 직접 지정한 임계값으로 <b>이 화면에서 Ct를 다시 계산</b>했어요 (ΔRn을 로그 선형 보간). 장비 소프트웨어와 방법이 달라 같은 임계값이어도 0.1~0.5 사이클 정도 차이가 날 수 있어요. <button id="edsThrReset" type="button" class="linkbtn">모두 장비 값으로 되돌리기</button></p>' : '');
+      th('장비 임계값', '장비 소프트웨어가 Ct 계산에 쓴 임계값 (ΔRn 기준)') + th('사용할 임계값 ✎', '직접 입력하면 이 값으로 Ct를 다시 계산해요. 비우면 장비 값으로 돌아가요.') + th('방식', 'Auto = 장비가 자동 계산, Manual = 사용자가 직접 지정') + th('베이스라인 ✎', 'Baseline: 증폭 전 배경 신호를 구하는 사이클 범위(시작–끝). 바꾸면 원시 Rn부터 ΔRn·Ct를 다시 계산해요. 비우면 장비 값으로 돌아가요.') + th('웰 수', '이 검출기의 결과 건수') + th('검출', 'Ct가 정해진 건수 (나머지는 Undetermined)') + '</tr></thead><tbody>' +
+      data.detectors.map((d) => { const [n, k] = cnt(d.name), u = S.user.has(d.name), bv = S.base[d.name]; return `<tr data-det="${esc(d.name)}" class="${S.hidden.has(d.name) ? 'off' : ''}"><td><i class="ld" style="background:${col(d.name)}"></i>${S.hidden.has(d.name) ? '숨김' : '표시'}</td><td style="font-weight:800">${esc(d.name)}</td><td>${esc(d.reporter)}</td><td>${esc(d.quencher)}</td><td>${fmtT(d.threshold)}</td><td><input class="flt thr${u ? ' user' : ''}" data-thr="${esc(d.name)}" inputmode="decimal" value="${S.thr[d.name] !== undefined ? S.thr[d.name] : ''}" placeholder="${fmtT(d.threshold)}" title="임계값을 직접 입력 (Enter 또는 칸 밖을 누르면 적용)">${u ? ' <span class="und">직접 지정</span>' : ''}</td><td>${d.autoCt === null ? '–' : d.autoCt ? 'Auto' : 'Manual'}</td><td><input class="flt base" data-base="${esc(d.name)}" inputmode="numeric" value="${bv ? `${bv[0]}-${bv[1]}` : ''}" placeholder="${d.baseStart === null ? '–' : `${d.baseStart}-${d.baseStop}`}" title="예: 3-15 (시작-끝 사이클). Enter 또는 칸 밖을 누르면 적용" style="width:70px"></td><td>${n}</td><td>${k}</td></tr>`; }).join('') + '</tbody></table>' +
+      (S.user.size ? '<p class="note" style="margin:6px 0 0">⚠ 직접 지정한 임계값·베이스라인으로 <b>이 화면에서 Ct를 다시 계산</b>했어요 (ΔRn을 로그 선형 보간). 장비 소프트웨어와 방법이 달라 같은 값이어도 0.1~0.5 사이클 정도 차이가 날 수 있어요. <button id="edsThrReset" type="button" class="linkbtn">모두 장비 값으로 되돌리기</button></p>' : '');
   }
 
   // ---------- 플레이트 ----------
@@ -267,7 +270,7 @@ export function initEds({ $, saveBlob }) {
   $('edsPivot').addEventListener('copy', (e) => { if (!sheet || !sel) return; e.preventDefault(); e.clipboardData.setData('text/plain', sheetTsv(false)); });
   $('edsSheetCopy').addEventListener('click', async () => { if (!sheet) return; try { await navigator.clipboard.writeText(sheetTsv(!sel)); $('edsSheetCopy').textContent = '✅ 복사됨'; setTimeout(() => { $('edsSheetCopy').textContent = '📋 복사'; }, 1500); } catch { $('edsSheetCopy').textContent = '복사 실패'; } });
   function renderAll() { renderInfo(); renderPlate(); renderPlot(); renderTable(); renderPivot(); const d = $('edsTgt'); d.innerHTML = '<option value="">모든 검출기</option>' + data.detectors.map((x) => `<option>${esc(x.name)}</option>`).join(''); $('edsSel').textContent = ''; $('edsTitle').textContent = data.info.name; }
-  function rerender() { S.user = applyThresholds(data, S.thr); renderInfo(); renderPlate(); renderPlot(); renderTable(); renderPivot(); }
+  function rerender() { S.user = applyThresholds(data, S.thr, S.base); renderInfo(); renderPlate(); renderPlot(); renderTable(); renderPivot(); }
   function refreshSel() { renderPlate(); renderPlot(); renderTable(); $('edsSel').textContent = S.sel.size ? `선택 ${S.sel.size}건` : ''; }
 
   // ---------- 상호작용 ----------
@@ -304,12 +307,25 @@ export function initEds({ $, saveBlob }) {
   });
   $('edsTable').addEventListener('click', (e) => { if (e.target.closest('input,[data-sort]')) return; const tr = e.target.closest('[data-k]'); if (!tr) return; const ks = tr.dataset.k.split(';'), all = ks.every((k) => S.sel.has(k)); ks.forEach((k) => (all ? S.sel.delete(k) : S.sel.add(k))); refreshSel(); });
   $('edsDets').addEventListener('change', (e) => {
-    const i = e.target.closest('input[data-thr]'); if (!i) return;
-    const s = i.value.trim().replace(/,/g, ''), v = Number(s);
-    if (s === '') delete S.thr[i.dataset.thr]; else if (Number.isFinite(v) && v > 0) S.thr[i.dataset.thr] = v; else { i.value = ''; delete S.thr[i.dataset.thr]; }
-    rerender();
+    const t = e.target.closest('input[data-thr]'), bI = e.target.closest('input[data-base]');
+    if (t) {
+      const s = t.value.trim().replace(/,/g, ''), v = Number(s);
+      if (s === '') delete S.thr[t.dataset.thr]; else if (Number.isFinite(v) && v > 0) S.thr[t.dataset.thr] = v; else { t.value = ''; delete S.thr[t.dataset.thr]; }
+      rerender(); return;
+    }
+    if (bI) {
+      const m = /^\s*(\d+)\s*-\s*(\d+)\s*$/.exec(bI.value);
+      if (!bI.value.trim()) delete S.base[bI.dataset.base];
+      else if (m) S.base[bI.dataset.base] = [Number(m[1]), Number(m[2])];
+      else { bI.value = ''; delete S.base[bI.dataset.base]; }
+      rerender(); return;
+    }
   });
-  $('edsDets').addEventListener('click', (e) => { if (e.target.closest('#edsThrReset')) { S.thr = {}; rerender(); return; } if (e.target.closest('input')) return; const b = e.target.closest('tr[data-det]'); if (!b) return; const n = b.dataset.det; S.hidden.has(n) ? S.hidden.delete(n) : S.hidden.add(n); renderInfo(); renderPlot(); });
+  $('edsInfo').addEventListener('change', (e) => {
+    const i = e.target.closest('input[data-info]'); if (!i || !data) return;
+    data.info[i.dataset.info] = i.value.trim();
+  });
+  $('edsDets').addEventListener('click', (e) => { if (e.target.closest('#edsThrReset')) { S.thr = {}; S.base = {}; rerender(); return; } if (e.target.closest('input')) return; const b = e.target.closest('tr[data-det]'); if (!b) return; const n = b.dataset.det; S.hidden.has(n) ? S.hidden.delete(n) : S.hidden.add(n); renderInfo(); renderPlot(); });
   $('edsSig').addEventListener('change', () => { S.sig = $('edsSig').value; renderPlot(); });
   $('edsLog').addEventListener('change', () => { S.log = $('edsLog').checked; renderPlot(); });
   $('edsOnly').addEventListener('change', () => { S.only = $('edsOnly').checked; renderPlot(); });
@@ -360,10 +376,10 @@ export function initEds({ $, saveBlob }) {
     const model = buildModel(data, { fileName, version: VERSION, program: APP_INFO.name, thr: S.thr, user: S.user, images });
     return { model, images, pages: renderPages(model, images), name: baseName() };
   }
-  async function exportHwpx() {
+  async function exportHwpx(nameOverride) {
     const r = await report();
     const blob = await buildHwpx(r.model, r.images, { JSZip, program: APP_INFO.name });
-    saveBlob(blob, `${r.name}_7500FAST_결과서.hwpx`);
+    saveBlob(blob, `${(nameOverride || r.name).replace(/[\\/:*?"<>|]/g, '_')}_7500FAST_결과서.hwpx`);
   }
   $('edsSample').addEventListener('click', async () => {
     try { const res = await fetch('samples/demo_7500fast.eds'); if (!res.ok) throw new Error('샘플을 불러오지 못했어요'); await load(new File([await res.blob()], 'demo_7500fast.eds')); }

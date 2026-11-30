@@ -51,12 +51,29 @@ export function initPrnt({ $, saveBlob }) {
       baseCtx.drawImage(S.img, 0, 0, S.w, S.h);
       msg.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB — 이 컴퓨터의 브라우저 안에서만 읽어요.`;
       $('prntBody').hidden = false;
+      $('prntDeletePhoto').hidden = false;
       drawBase(); renderTable();
       tryAutoDetectWells(); // 범위를 직접 그리지 않아도 바로 찾아본다 — 못 찾으면 기존 방식(드래그) 안내로 조용히 넘어간다
     };
     img.onerror = () => { msg.className = 'pberr'; msg.textContent = '이미지를 읽지 못했어요.'; };
     img.src = url;
   }
+  // ---------- 사진 삭제: 처음(사진 올리기 전) 상태로 되돌린다 ----------
+  function deletePhoto() {
+    S.img = null; S.fileName = ''; S.w = 0; S.h = 0; S.bbox = null; S.dragBbox = null;
+    S.wells = []; S.results.clear(); S.meta.clear(); S.prnt = null; S.controlMean = null;
+    $('prntBody').hidden = true; $('prntDeletePhoto').hidden = true;
+    $('prntMsg').className = 'note'; $('prntMsg').textContent = '';
+    $('prntFile').value = '';
+  }
+  $('prntDeletePhoto').addEventListener('click', deletePhoto);
+  // ---------- 웰 범위 다시 그리기: 찾은 웰을 지워서 사진 위 드래그로 플레이트 범위를 새로 그릴 수 있게 한다 ----------
+  $('prntRedoRange').addEventListener('click', () => {
+    if (!S.img) return;
+    S.wells = []; S.results.clear(); S.meta.clear(); S.prnt = null; S.controlMean = null; S.bbox = null;
+    drawOverlay(); renderTable();
+    $('prntMsg').className = 'note'; $('prntMsg').textContent = '웰을 지웠어요. 사진 위를 드래그해 플레이트 범위를 새로 그린 뒤 "웰 자동 검출"을 눌러 주세요.';
+  });
   const input = $('prntFile'), drop = $('prntDrop');
   input.addEventListener('change', () => { if (input.files[0]) loadImage(input.files[0]); input.value = ''; });
   ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
@@ -491,10 +508,10 @@ export function initPrnt({ $, saveBlob }) {
     const model = buildModel(data, { fileName: S.fileName, version: VERSION, program: APP_INFO.name, images });
     return { model, images, pages: renderPages(model, images), name: baseName() };
   }
-  async function exportHwpx() {
+  async function exportHwpx(nameOverride) {
     const r = await report();
     const blob = await buildHwpx(r.model, r.images, { JSZip: window.JSZip, program: APP_INFO.name });
-    saveBlob(blob, `${r.name}_PRNT_결과서.hwpx`);
+    saveBlob(blob, `${(nameOverride || r.name).replace(/[\\/:*?"<>|]/g, '_')}_PRNT_결과서.hwpx`);
   }
   return { report, exportHwpx, loadImage, name: () => baseName(), has: () => S.wells.length > 0 && S.results.size > 0 };
 }

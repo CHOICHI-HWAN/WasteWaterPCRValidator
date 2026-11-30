@@ -136,13 +136,32 @@ export function crossing(y, T) {
 }
 const meanSd = (v) => { const n = v.length, m = v.reduce((a, b) => a + b, 0) / n; return { m, sd: n > 1 ? Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / (n - 1)) : null }; };
 
-// thr: { 검출기이름: 임계값 }. 장비 임계값과 같거나 비어 있으면 파일에 저장된 장비 값을 그대로 쓴다.
-export function applyThresholds(data, thr = {}) {
+// 베이스라인을 [start,end] 사이클(1부터 시작)로 다시 잡아 ΔRn을 새로 구한다: 원시 Rn에서 그 구간의 평균을 뺀다.
+// (장비가 저장해 둔 ΔRn은 장비 자신의 베이스라인 기준이라, 베이스라인을 바꾸려면 원시 Rn부터 다시 계산해야 한다)
+function rebaseline(rn, start, end) {
+  const s = Math.max(1, Math.min(start, end)), e = Math.max(start, end);
+  const seg = rn.slice(s - 1, e).filter(Number.isFinite);
+  if (!seg.length) return null;
+  const m = seg.reduce((a, b) => a + b, 0) / seg.length;
+  return rn.map((v) => v - m);
+}
+
+// thr: { 검출기이름: 임계값 }, base: { 검출기이름: [시작사이클, 끝사이클] }. 장비 값과 같거나 비어 있으면 파일에 저장된 장비 값을 그대로 쓴다.
+export function applyThresholds(data, thr = {}, base = {}) {
   const user = new Set();
-  for (const d of data.detectors) { const v = thr[d.name]; if (Number.isFinite(v) && v > 0 && v !== d.threshold) user.add(d.name); }
+  for (const d of data.detectors) {
+    const v = thr[d.name], b = base[d.name];
+    const baseChanged = Array.isArray(b) && Number.isFinite(b[0]) && Number.isFinite(b[1]) && (b[0] !== d.baseStart || b[1] !== d.baseStop);
+    if ((Number.isFinite(v) && v > 0 && v !== d.threshold) || baseChanged) user.add(d.name);
+  }
   for (const r of data.reads) {
     r.o ??= { ct: r.ct, detected: r.detected, ctMean: r.ctMean, ctSd: r.ctSd };
-    if (user.has(r.target)) { const c = crossing(r.drn, thr[r.target]); r.ct = c ?? UNDET_CT; r.detected = c !== null; r.recalc = true; }
+    if (user.has(r.target)) {
+      const d = data.detectors.find((x) => x.name === r.target), b = base[r.target];
+      const series = (Array.isArray(b) && r.rn?.length) ? (rebaseline(r.rn, b[0], b[1]) ?? r.drn) : r.drn;
+      const T = thr[r.target] ?? d?.threshold;
+      const c = crossing(series, T); r.ct = c ?? UNDET_CT; r.detected = c !== null; r.recalc = true;
+    }
     else { r.ct = r.o.ct; r.detected = r.o.detected; r.ctMean = r.o.ctMean; r.ctSd = r.o.ctSd; r.recalc = false; }
   }
   const groups = new Map();

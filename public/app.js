@@ -529,9 +529,13 @@ function cell(newS, old, flag, attrs = '') {
 }
 
 let pvMode = 'lin';
-const pvName = (ext) => (pvMode === 'eds' ? `${eds.name()}_7500FAST_결과서.${ext}` : pvMode === 'pb' ? `Probit_LoD_결과서.${ext}` : pvMode === 'prnt' ? `${prnt.name()}_PRNT_결과서.${ext}` : `BCoV_숙련도평가_결과서.${ext}`);
+// 보고서 파일 이름: 미리보기 창의 "파일 이름" 칸을 채워 두면(비우면 자동 이름) 미리보기 · PDF/PNG 다운로드 · HWPX 내보내기에 모두 같이 쓴다.
+const pvDefaultBase = () => (pvMode === 'eds' ? eds.name() : pvMode === 'pb' ? 'Probit_LoD_결과서' : pvMode === 'prnt' ? prnt.name() : 'BCoV_숙련도평가_결과서');
+const pvOverrideBase = () => $('pvFileName').value.trim().replace(/[\\/:*?"<>|]/g, '_');
+const pvBase = () => pvOverrideBase() || pvDefaultBase();
+const pvName = (ext) => (pvMode === 'eds' ? `${pvBase()}_7500FAST_결과서.${ext}` : pvMode === 'prnt' ? `${pvBase()}_PRNT_결과서.${ext}` : `${pvBase()}.${ext}`);
 async function renderPreview() {
-  pvMode = 'lin'; $('pvDiff').closest('label').hidden = false;
+  pvMode = 'lin'; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = false;
   try { await ensureTemplate(); } catch (e) { $('pvNote').textContent = e.message; }
   const ex = computeExport(), f = formatForForm(ex), fl = computeFlags(ex), rv = reportedValues(ex);
   const diff = $('pvDiff').checked;
@@ -705,7 +709,7 @@ async function pbPreview() {
   const msg = $('pbExpMsg'); msg.textContent = '';
   try {
     const r = await pbReport();
-    pvMode = 'pb'; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`;
+    pvMode = 'pb'; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`;
     $('pvNote').innerHTML = 'Probit 분석(LoD) 결과 보고서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.';
     $('preview').showModal();
   } catch (e) { msg.textContent = '미리보기 실패: ' + e.message; }
@@ -714,7 +718,8 @@ async function pbExport() {
   const msg = $('pbExpMsg'); msg.textContent = 'HWPX 만드는 중…';
   try {
     const r = await pbReport();
-    saveBlob(await buildHwpx(r.model, r.images, { JSZip: window.JSZip, program: APP_INFO.name }), 'Probit_LoD_결과서.hwpx');
+    const name = (pvMode === 'pb' && pvOverrideBase()) || 'Probit_LoD_결과서';
+    saveBlob(await buildHwpx(r.model, r.images, { JSZip: window.JSZip, program: APP_INFO.name }), `${name}.hwpx`);
     msg.textContent = '✅ HWPX로 저장했어요. 한글에서 열어 확인해 주세요 (아직 한글에서 직접 열어 보지는 못했어요).'; $('pvNote').textContent = '';
   } catch (e) { msg.textContent = 'HWPX 내보내기 실패: ' + e.message; }
 }
@@ -765,14 +770,14 @@ async function edsPreview() {
   const msg = $('edsExpMsg'); msg.textContent = '';
   try {
     const r = await eds.report();
-    pvMode = 'eds'; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`;
+    pvMode = 'eds'; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`;
     $('pvNote').innerHTML = '7500FAST 결과 보고서 · 임계값을 바꿨다면 바뀐 값이 반영돼요. <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.';
     $('preview').showModal();
   } catch (e) { msg.textContent = '미리보기 실패: ' + e.message; }
 }
 async function edsExport() {
   const msg = $('edsExpMsg'); msg.textContent = 'HWPX 만드는 중…';
-  try { await eds.exportHwpx(); msg.textContent = '✅ HWPX로 저장했어요. 한글에서 열어 확인해 주세요 (아직 한글에서 직접 열어 보지는 못했어요).'; $('pvNote').textContent = ''; }
+  try { await eds.exportHwpx(pvMode === 'eds' ? pvOverrideBase() : ''); msg.textContent = '✅ HWPX로 저장했어요. 한글에서 열어 확인해 주세요 (아직 한글에서 직접 열어 보지는 못했어요).'; $('pvNote').textContent = ''; }
   catch (e) { msg.textContent = 'HWPX 내보내기 실패: ' + e.message; }
 }
 $('edsPreview').addEventListener('click', edsPreview);
@@ -784,14 +789,14 @@ async function prntPreview() {
   const msg = $('prntExpMsg'); msg.textContent = '';
   try {
     const r = await prnt.report();
-    pvMode = 'prnt'; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`;
+    pvMode = 'prnt'; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`;
     $('pvNote').innerHTML = 'PRNT 플라크 결과 보고서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.';
     $('preview').showModal();
   } catch (e) { msg.textContent = '미리보기 실패: ' + e.message; }
 }
 async function prntExport() {
   const msg = $('prntExpMsg'); msg.textContent = 'HWPX 만드는 중…';
-  try { await prnt.exportHwpx(); msg.textContent = '✅ HWPX로 저장했어요. 한글에서 열어 확인해 주세요 (아직 한글에서 직접 열어 보지는 못했어요).'; $('pvNote').textContent = ''; }
+  try { await prnt.exportHwpx(pvMode === 'prnt' ? pvOverrideBase() : ''); msg.textContent = '✅ HWPX로 저장했어요. 한글에서 열어 확인해 주세요 (아직 한글에서 직접 열어 보지는 못했어요).'; $('pvNote').textContent = ''; }
   catch (e) { msg.textContent = 'HWPX 내보내기 실패: ' + e.message; }
 }
 $('prntPreview').addEventListener('click', prntPreview);
@@ -852,7 +857,9 @@ async function doExport() {
   if (reqProblems.length) { msg.innerHTML = badge(false, '', '내보내기 불가') + ' 필수 입력을 먼저 채워주세요: ' + reqProblems.join(' · '); return; }
   try {
     const ex = computeExport();
-    const { blob, filename, skipped } = await exportHwpx({ ...formatForForm(ex), chartPng: await chartFor(ex), flags: computeFlags(ex) }, metaState);
+    const { blob, filename: autoName, skipped } = await exportHwpx({ ...formatForForm(ex), chartPng: await chartFor(ex), flags: computeFlags(ex) }, metaState);
+    const ov = pvMode === 'lin' ? pvOverrideBase() : '';
+    const filename = ov ? `${ov}${autoName.slice(autoName.lastIndexOf('.'))}` : autoName;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);

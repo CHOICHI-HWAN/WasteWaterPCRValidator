@@ -218,6 +218,7 @@
   table.sheet td.n { text-align:right; } table.sheet td.l { font-weight:700; background:color-mix(in srgb, var(--accsoft) 45%, var(--card)); } table.sheet td.nd { text-align:right; color:var(--mut); font-style:italic; }
   table.sheet td[data-r] { cursor:cell; } table.sheet td.on { background:color-mix(in srgb, var(--acc) 22%, var(--card)); outline:1px solid var(--acc); outline-offset:-1px; }
   .edsgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px 18px; } .edsgrid div { display:flex; flex-direction:column; } .edsgrid span { color:var(--mut); font-size:12px; font-weight:700; } .edsgrid b { font-size:14px; word-break:break-all; }
+  .edsgrid input.edsinfo-edit { font-size:14px; font-weight:600; border:1px solid var(--line); border-radius:6px; padding:3px 7px; background:var(--card); color:var(--fg); margin-top:1px; }
   .edsh { margin:16px 0 8px; font-size:13px; color:var(--mut); }
   .edschips { display:flex; flex-wrap:wrap; gap:8px; } .edschip { display:inline-flex; gap:6px; align-items:center; padding:6px 12px; border-radius:99px; } .edschip i { width:12px; height:12px; border-radius:50%; display:inline-block; } .edschip.off { opacity:.4; } .edschip small { color:var(--mut); }
   .edsstages { display:flex; flex-wrap:wrap; gap:10px; } .stg { border:1px solid var(--line); border-radius:12px; padding:8px 14px; font-size:13px; line-height:1.6; background:color-mix(in srgb, var(--accsoft) 40%, transparent); }
@@ -618,6 +619,7 @@
     <div class="row" style="margin:10px 0 0">
       <button id="prntSample" type="button">🧪 샘플 불러오기 (가상 데이터)</button>
       <button id="prntCamOpen" type="button">📸 카메라로 바로 찍기</button>
+      <button id="prntDeletePhoto" type="button" hidden>🗑️ 사진 삭제</button>
     </div>
     <div id="prntMsg" class="note"></div>
   </section>
@@ -628,6 +630,7 @@
         <label>플레이트<select id="prntWellType" class="txt"><option value="6">6웰</option><option value="12" selected>12웰</option><option value="24">24웰</option></select></label>
         <label class="chk" title="사진이 세로(portrait)로 찍혀 행·열이 바뀌어 보이면 체크하세요"><input type="checkbox" id="prntSwapRC"> 행↔열 바꾸기(세로 사진)</label>
         <button id="prntDetectWells" type="button">🔍 웰 자동 검출</button>
+        <button id="prntRedoRange" type="button" title="지금 찾은 웰을 지우고, 사진 위를 다시 드래그해 플레이트 범위를 새로 그릴 수 있게 해요">↺ 웰 범위 다시 그리기</button>
         <label class="chk" title="켜면 사진 위를 누르고 있을 때마다(드래그로 옮기지 않아도) 돋보기가 떠서 확대해서 볼 수 있어요"><input type="checkbox" id="prntMagnifyMode"> 🔎 돋보기로 보기</label>
       </div>
       <div class="prntwrap">
@@ -727,6 +730,7 @@
       <h2 style="margin:0">내보내기 미리보기</h2>
       <div class="row" style="margin:0;flex:0 0 auto;gap:8px;align-items:center">
         <label style="flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="pvDiff" checked> 불일치 값 빨갛게 표시</label>
+        <label style="flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;font-weight:600">파일 이름<input id="pvFileName" class="txt" type="text" placeholder="자동" title="비우면 자동으로 이름을 지어요. 확장자는 저장할 때 자동으로 붙어요." style="width:170px"></label>
         <button id="pvPrint">🖨️ 인쇄</button>
         <button id="pvPdf">PDF 다운로드</button>
         <button id="pvPng">PNG 다운로드</button>
