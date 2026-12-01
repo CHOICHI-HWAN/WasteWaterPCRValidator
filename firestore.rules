@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['jihyunenim@gmail.com', 'c.mario8609@gmail.com'];
+    }
+
+    match /users/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
+
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.email == request.auth.token.email
+        && (request.resource.data.status == 'pending' || isAdmin());
+
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}

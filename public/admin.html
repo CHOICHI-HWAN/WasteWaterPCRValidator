@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>관리자 — Park&Choi Heavenly Lab</title>
+<style>
+  :root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif; }
+  body { margin:0; background:#f3f7f8; color:#14313b; }
+  header { background:linear-gradient(135deg,#0e8fa0,#2f80ed); color:#fff; padding:18px 24px; display:flex; align-items:center; justify-content:space-between; }
+  header h1 { font-size:17px; margin:0; }
+  header .me { font-size:13px; opacity:.9; }
+  header button { background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4); color:#fff; border-radius:99px; padding:6px 14px; font-size:12.5px; cursor:pointer; }
+  main { max-width:900px; margin:24px auto; padding:0 16px; }
+  .card { background:#fff; border-radius:16px; padding:18px 20px; margin-bottom:16px; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+  .card h2 { font-size:14.5px; margin:0 0 12px; color:#0e8fa0; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #eef3f4; }
+  th { color:#5c7680; font-weight:700; font-size:12.5px; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:11.5px; font-weight:700; }
+  .badge.pending { background:#fff4d6; color:#7a5a00; }
+  .badge.approved { background:#e4f6ea; color:#1f8a4c; }
+  .badge.rejected { background:#fdeceb; color:#c0362c; }
+  .btn { border:0; border-radius:8px; padding:6px 12px; font-size:12.5px; font-weight:700; cursor:pointer; margin-right:6px; }
+  .btn.ok { background:#0e8fa0; color:#fff; }
+  .btn.no { background:#f3f3f3; color:#555; }
+  .btn.del { background:#fdeceb; color:#c0362c; }
+  #gate { position:fixed; inset:0; background:#f3f7f8; display:flex; align-items:center; justify-content:center; }
+  #gate .box { background:#fff; border-radius:20px; padding:28px; text-align:center; max-width:320px; }
+  #gate button { background:linear-gradient(135deg,#0e8fa0,#2f80ed); color:#fff; border:0; border-radius:99px; padding:10px 18px; font-weight:700; cursor:pointer; }
+  .empty { color:#8aa0a8; font-size:13px; padding:12px 0; }
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="box">
+    <h2 style="margin:0 0 10px;">관리자 로그인</h2>
+    <p style="color:#5c7680;font-size:13px;margin:0 0 16px;">관리자 계정으로만 접근할 수 있어요.</p>
+    <button id="loginBtn">Google로 로그인</button>
+    <p id="gateMsg" style="color:#c0362c;font-size:12.5px;margin-top:12px;"></p>
+  </div>
+</div>
+<header id="hdr" style="display:none">
+  <h1>Park&Choi Heavenly Lab — 관리자</h1>
+  <div>
+    <a href="manual.html#admin" target="_blank" rel="noopener" style="color:#fff;font-size:12.5px;margin-right:12px;">📘 사용자 매뉴얼</a>
+    <span class="me" id="meEmail"></span>
+    <button id="logoutBtn">로그아웃</button>
+  </div>
+</header>
+<main id="main" style="display:none">
+  <div class="card">
+    <h2>승인 대기</h2>
+    <table id="pendingTbl"><thead><tr><th>이메일</th><th>이름</th><th>소속</th><th>요청일</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="empty" id="pendingEmpty" style="display:none">대기 중인 요청이 없어요.</div>
+  </div>
+  <div class="card">
+    <h2>전체 사용자</h2>
+    <table id="allTbl"><thead><tr><th>이메일</th><th>이름</th><th>소속</th><th>상태</th><th></th></tr></thead><tbody></tbody></table>
+  </div>
+</main>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
