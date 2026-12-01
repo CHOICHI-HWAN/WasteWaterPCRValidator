@@ -531,10 +531,10 @@ function cell(newS, old, flag, attrs = '') {
 
 let pvMode = 'lin';
 // 보고서 파일 이름: 미리보기 창의 "파일 이름" 칸을 채워 두면(비우면 자동 이름) 미리보기 · PDF/PNG 다운로드 · HWPX 내보내기에 모두 같이 쓴다.
-const pvDefaultBase = () => (pvMode === 'eds' ? eds.name() : pvMode === 'pb' ? 'Probit_LoD_결과서' : pvMode === 'prnt' ? prnt.name() : 'BCoV_숙련도평가_결과서');
+const pvDefaultBase = () => (pvMode === 'eds' ? eds.name() : pvMode === 'pb' ? 'Probit_LoD_결과서' : pvMode === 'prnt' ? prnt.name() : pvMode === 'log' ? logger.name() : 'BCoV_숙련도평가_결과서');
 const pvOverrideBase = () => $('pvFileName').value.trim().replace(/[\\/:*?"<>|]/g, '_');
 const pvBase = () => pvOverrideBase() || pvDefaultBase();
-const pvName = (ext) => (pvMode === 'eds' ? `${pvBase()}_7500FAST_결과서.${ext}` : pvMode === 'prnt' ? `${pvBase()}_PRNT_결과서.${ext}` : `${pvBase()}.${ext}`);
+const pvName = (ext) => (pvMode === 'eds' ? `${pvBase()}_7500FAST_결과서.${ext}` : pvMode === 'prnt' ? `${pvBase()}_PRNT_결과서.${ext}` : pvMode === 'log' ? `${pvBase()}_진단검사기록.${ext}` : `${pvBase()}.${ext}`);
 async function renderPreview() {
   pvMode = 'lin'; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = false;
   try { await ensureTemplate(); } catch (e) { $('pvNote').textContent = e.message; }
@@ -771,7 +771,25 @@ const pbTsv = (sep) => ['Probability', 'Dose', '95% CI lower', '95% CI upper'].j
 $('pbCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(pbTsv('\t')); $('pbCopy').textContent = '✅ 복사됨'; setTimeout(() => { $('pbCopy').textContent = '📋 표 복사'; }, 1500); } catch { $('pbCopy').textContent = '복사 실패'; } });
 $('pbCsv').addEventListener('click', () => saveBlob(new Blob(['\ufeff' + pbTsv(',')], { type: 'text/csv;charset=utf-8' }), 'Probit_dose_response.csv'));
 if (location.hash === '#probit') showMenu('probit'); else if (location.hash === '#7500fast') showMenu('eds'); else if (location.hash === '#prnt') showMenu('prnt'); else if (location.hash === '#log') showMenu('logger');
-initLogger({ $ });
+const logger = initLogger({ $, saveBlob });
+async function logPreview() {
+  const msg = $('logExpMsg'); msg.textContent = '';
+  try {
+    const r = await logger.report();
+    pvMode = 'log'; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`;
+    $('pvNote').innerHTML = 'LabLoger 진단검사 기록 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.';
+    $('preview').showModal();
+  } catch (e) { msg.textContent = '미리보기 실패: ' + e.message; }
+}
+async function logExport() {
+  const msg = $('logExpMsg'); msg.textContent = 'HWPX 만드는 중…';
+  try { await logger.exportHwpx(pvMode === 'log' ? pvOverrideBase() : ''); msg.textContent = '✅ HWPX로 저장했어요. 한글에서 열어 확인해 주세요 (아직 한글에서 직접 열어 보지는 못했어요).'; $('pvNote').textContent = ''; }
+  catch (e) { msg.textContent = 'HWPX 내보내기 실패: ' + e.message; }
+}
+$('logPreview').addEventListener('click', logPreview);
+$('logHwpx').addEventListener('click', logExport);
+$('dlLogHwpx').addEventListener('click', () => $('logHwpx').click());
+$('dlLogPreview').addEventListener('click', () => $('logPreview').click());
 const eds = initEds({ $, saveBlob });
 async function edsPreview() {
   const msg = $('edsExpMsg'); msg.textContent = '';
@@ -931,7 +949,7 @@ $('plotPng').addEventListener('click', downloadPlotPng);
 $('btnXlsx').addEventListener('click', downloadXlsx);
 document.addEventListener('click', (e) => { if (e.target.id === 'stockReset') { const s = $('stock'); s.value = String(BASE_STOCK); s.dispatchEvent(new Event('input', { bubbles: true })); refreshNum(); } });
 $('btnExport').addEventListener('click', doExport);
-$('pvExport').addEventListener('click', () => (pvMode === 'eds' ? edsExport() : pvMode === 'pb' ? pbExport() : pvMode === 'prnt' ? prntExport() : doExport()));
+$('pvExport').addEventListener('click', () => (pvMode === 'eds' ? edsExport() : pvMode === 'pb' ? pbExport() : pvMode === 'prnt' ? prntExport() : pvMode === 'log' ? logExport() : doExport()));
 
 // 정보 창 (제작자 · 라이선스 · 서드파티 · 변경 이력)
 $('ver').textContent = `v${VERSION}`;

@@ -3,37 +3,41 @@
 // LabLoger 탭: 진단검사 기록(검체 접수 → 전처리 → 핵산추출 → 유전자증폭)을 스프레드시트 형식으로 입력한다.
 // 가볍게: 서버·저장 없음 — 이 탭을 열어 둔 동안만 메모리(Jspreadsheet CE)에 있다.
 import { recognizeText } from './ocr-lite.js';
+import { buildModel, renderPages, buildHwpx } from './logger-report.js';
 
 const SHEETS = [
   {
-    id: 'logRecv', title: '1. 검체 접수', example: '예) P0001, 26-HP-EV-002, 전혈, 적',
+    id: 'logRecv', num: 1, title: '검체 접수', example: '예) P0001, 26-HP-EV-002, 전혈, 적',
     columns: [
       { title: '방통번호', width: 110 },
       { title: '기관검체고유번호', width: 150 },
       { title: '검체종류', width: 100 },
       { title: '적/부', width: 70, type: 'dropdown', source: ['적', '부'] },
     ],
+    sample: [['P0001', '26-HP-EV-002', '전혈', '적'], ['P0002', '26-HP-EV-003', '전혈', '적'], ['P0003', '26-HP-EV-004', '비인두도말', '부']],
   },
   {
-    id: 'logPre', title: '2. 검체 전처리', example: '예) 26-HP-EV-002, 140X, 26-HP-EV-002-01~05, 5EA',
+    id: 'logPre', num: 2, title: '검체 전처리', example: '예) 26-HP-EV-002, 140X, 26-HP-EV-002-01~05, 5EA',
     columns: [
       { title: '기관검체고유번호', width: 150 },
       { title: '전처리사용량', width: 110 },
       { title: '잔여검체 고유번호', width: 170 },
       { title: '수량', width: 80 },
     ],
+    sample: [['26-HP-EV-002', '140X', '26-HP-EV-002-01~05', '5EA'], ['26-HP-EV-003', '140X', '26-HP-EV-003-01~05', '5EA'], ['26-HP-EV-004', '140X', '26-HP-EV-004-01~03', '3EA']],
   },
   {
-    id: 'logExt', title: '3. 핵산추출방법', example: '',
+    id: 'logExt', num: 3, title: '핵산추출방법', example: '',
     columns: [
       { title: '추출방법', width: 110 },
       { title: '추출장비', width: 110 },
       { title: '추출시약', width: 110 },
       { title: '추출시약 lot/Ex date', width: 170 },
     ],
+    sample: [['자동 추출 (가상 예시)', 'MagNA Pure 96 (가상 예시)', 'MagNA Pure 96 DNA/Viral NA SV Kit (가상 예시)', 'LOT2026A / 2027-06-30']],
   },
   {
-    id: 'logAmp', title: '4. 유전자증폭', example: '',
+    id: 'logAmp', num: 4, title: '유전자증폭', example: '',
     columns: [
       { title: '증폭시약', width: 110 },
       { title: '증폭시약 lot/Ex date', width: 170 },
@@ -41,6 +45,7 @@ const SHEETS = [
       { title: '장비고유번호', width: 110 },
       { title: 'Raw data file 명', width: 150 },
     ],
+    sample: [['RealStar Filovirus Screen RT-PCR Kit (가상 예시)', 'LOT2026B / 2027-03-31', '실시간 PCR 장비 (가상 예시)', 'PCR-0001', '20261201_run01.eds']],
   },
 ];
 
@@ -49,9 +54,15 @@ const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-export function initLogger({ $ }) {
+export function initLogger({ $, saveBlob }) {
   const sheets = new Map(); // id -> jspreadsheet worksheet instance
   $('logDate').value = todayStr(); // <input type=date>의 value는 항상 YYYY-MM-DD
+
+  function padded(spec, rows) {
+    const base = rows.map((r) => r.slice(0, spec.columns.length));
+    while (base.length < 3) base.push(spec.columns.map(() => ''));
+    return base;
+  }
 
   function buildSheet(spec) {
     const host = document.getElementById(spec.id);
@@ -59,7 +70,7 @@ export function initLogger({ $ }) {
     const cols = spec.columns.map((c) => ({ type: c.type || 'text', title: c.title, width: c.width, ...(c.source ? { source: c.source } : {}) }));
     const r = jspreadsheet(host, {
       worksheets: [{
-        data: Array.from({ length: 3 }, () => spec.columns.map(() => '')),
+        data: padded(spec, []),
         columns: cols,
         minDimensions: [cols.length, 3],
         allowInsertRow: true, allowDeleteRow: true, allowInsertColumn: false, allowDeleteColumn: false,
@@ -71,9 +82,12 @@ export function initLogger({ $ }) {
   }
 
   function clearSheet(spec) {
-    const ws = sheets.get(spec.id);
-    if (!ws) return;
-    ws.setData(Array.from({ length: 3 }, () => spec.columns.map(() => '')));
+    sheets.get(spec.id)?.setData(padded(spec, []));
+  }
+
+  function loadSample() {
+    $('logAuthor').value = $('logAuthor').value.trim() || '김하수';
+    SHEETS.forEach((s) => sheets.get(s.id)?.setData(padded(s, s.sample)));
   }
 
   async function ocrInto(file) {
@@ -88,25 +102,55 @@ export function initLogger({ $ }) {
 
   $('logSheets').innerHTML = SHEETS.map((s) => `
     <section class="card">
-      <div class="chead"><h2>${s.title}</h2>${s.example ? `<span class="hint">${s.example}</span>` : ''}</div>
+      <div class="chead"><span class="step">${s.num}</span><h2>${s.title}</h2>${s.example ? `<span class="hint">${s.example}</span>` : ''}</div>
       <div class="scroll" id="${s.id}"></div>
       <div class="row" style="margin-top:10px">
-        <button type="button" class="linkbtn" data-add="${s.id}">➕ 행 추가</button>
-        <button type="button" class="linkbtn" data-clear="${s.id}">🗑️ 지우기</button>
-        <label class="chk" title="사진을 찍으면 선택해 둔 칸에 인식된 글자를 넣어요 (이 기기 안에서만 처리, 한/영)"><input type="file" accept="image/*" capture="environment" data-ocr="${s.id}" hidden>📷 사진으로 인식 (선택)</label>
+        <button type="button" data-add="${s.id}">➕ 행 추가</button>
+        <button type="button" data-clear="${s.id}">🗑️ 지우기</button>
+        <button type="button" data-ocr-btn="${s.id}" title="사진을 찍으면 선택해 둔 칸에 인식된 글자를 넣어요 (이 기기 안에서만 처리, 한/영)">📷 사진으로 인식 (선택)</button>
+        <input type="file" accept="image/*" capture="environment" data-ocr="${s.id}" hidden>
       </div>
     </section>`).join('');
 
   SHEETS.forEach(buildSheet);
 
+  $('logSample').addEventListener('click', loadSample);
   $('logSheets').addEventListener('click', (e) => {
     const addId = e.target.closest('[data-add]')?.dataset.add;
     if (addId) { sheets.get(addId)?.insertRow(); return; }
     const clearId = e.target.closest('[data-clear]')?.dataset.clear;
-    if (clearId) { if (confirm('이 표의 내용을 모두 지울까요? 되돌릴 수 없어요.')) clearSheet(SHEETS.find((s) => s.id === clearId)); }
+    if (clearId) { if (confirm('이 표의 내용을 모두 지울까요? 되돌릴 수 없어요.')) clearSheet(SHEETS.find((s) => s.id === clearId)); return; }
+    const ocrId = e.target.closest('[data-ocr-btn]')?.dataset.ocrBtn;
+    if (ocrId) $(`input[data-ocr="${ocrId}"]`).click();
   });
   $('logSheets').addEventListener('change', (e) => {
     const id = e.target.dataset?.ocr;
     if (id && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ocrInto(f); }
   });
+
+  function collectData() {
+    return {
+      author: $('logAuthor').value.trim(),
+      date: $('logDate').value,
+      sheets: SHEETS.map((s) => ({ title: s.title, columns: s.columns.map((c) => c.title), rows: sheets.get(s.id)?.getData() ?? [] })),
+    };
+  }
+
+  function name() {
+    return `LabLoger_${($('logDate').value || todayStr()).replaceAll('-', '')}`.replace(/[\\/:*?"<>|]/g, '_');
+  }
+
+  async function report() {
+    const model = buildModel(collectData());
+    return { model, pages: renderPages(model, {}) };
+  }
+
+  async function exportHwpx(nameOverride) {
+    if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패 (네트워크 확인)');
+    const { model } = await report();
+    const blob = await buildHwpx(model, {}, { JSZip });
+    saveBlob(blob, `${(nameOverride || name()).replace(/[\\/:*?"<>|]/g, '_')}_진단검사기록.hwpx`);
+  }
+
+  return { report, exportHwpx, name };
 }

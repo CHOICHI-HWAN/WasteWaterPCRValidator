@@ -698,9 +698,18 @@
     <div class="row">
       <label style="flex:0 0 220px">실험자 이름<input id="logAuthor" class="txt" type="text" placeholder="이름"></label>
       <label style="flex:0 0 170px">실험 날짜<input id="logDate" type="date"></label>
+      <button id="logSample" type="button" style="align-self:flex-end">🧪 샘플 불러오기 (가상 데이터)</button>
     </div>
   </section>
   <div id="logSheets"></div>
+  <section class="card">
+    <div class="chead"><h2>📤 결과 저장</h2><span class="hint">지금 입력한 4개 표를 하나의 결과서로 미리보고 HWPX로 내보내요.</span></div>
+    <div class="row" style="margin-bottom:0">
+      <button id="logPreview" type="button">👀 보고서 미리보기 (인쇄 · PDF · PNG)</button>
+      <button id="logHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
+    </div>
+    <p class="note" id="logExpMsg"></p>
+  </section>
   </div>
   </div>
 
@@ -732,6 +741,8 @@
         <button class="dlitem" data-tabs="prnt" id="dlPrntPreview" type="button" hidden><span class="ai">👀</span><span>결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
         <button class="dlitem" data-tabs="prnt" id="dlPrntPng" type="button" hidden><span class="ai">🖼️</span><span>검출 결과 사진 PNG<small>웰 원 · 플라크 표시 포함</small></span></button>
         <a class="dlitem" data-tabs="prnt" id="dlPrntSample" href="samples/demo_prnt.png" download="demo_prnt.png" hidden><span class="ai">🧪</span><span>샘플 플레이트 사진 (가상 데이터)<small>PRNT 탭 체험용</small></span></a>
+        <button class="dlitem" data-tabs="logger" id="dlLogHwpx" type="button" hidden><span class="ai">📝</span><span>LabLoger 결과서 HWPX<small>검체 접수부터 유전자증폭까지</small></span></button>
+        <button class="dlitem" data-tabs="logger" id="dlLogPreview" type="button" hidden><span class="ai">👀</span><span>결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
       </section>
       <section class="sbox">
         <h3>Contributors <span class="count">2</span></h3>
