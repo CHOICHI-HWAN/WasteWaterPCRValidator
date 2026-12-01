@@ -4,8 +4,23 @@
     "version": 1,
     "title": "검체 확인 기록",
     "fields": [
-      { "name": "specimen_no", "label": "기관검체보유번호", "type": "text", "required": true },
-      { "name": "specimen_state", "label": "검체 상태", "type": "select", "options": ["정상", "용혈", "소량"], "required": true }
+      {
+        "name": "specimen_no",
+        "label": "기관검체보유번호",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "specimen_state",
+        "label": "검체 상태",
+        "type": "select",
+        "options": [
+          "정상",
+          "용혈",
+          "소량"
+        ],
+        "required": true
+      }
     ]
   },
   {
@@ -13,10 +28,31 @@
     "version": 1,
     "title": "핵산추출 기록",
     "fields": [
-      { "name": "reagent_lot", "label": "시약 Lot", "type": "lot_picker", "required": true },
-      { "name": "equipment_id", "label": "장비", "type": "equipment_picker", "required": true },
-      { "name": "extraction_yield", "label": "추출 농도", "type": "number", "unit": "ng/µL", "required": false },
-      { "name": "notes", "label": "특이사항", "type": "text", "required": false }
+      {
+        "name": "reagent_lot",
+        "label": "시약 Lot",
+        "type": "lot_picker",
+        "required": true
+      },
+      {
+        "name": "equipment_id",
+        "label": "장비",
+        "type": "equipment_picker",
+        "required": true
+      },
+      {
+        "name": "extraction_yield",
+        "label": "추출 농도",
+        "type": "number",
+        "unit": "ng/µL",
+        "required": false
+      },
+      {
+        "name": "notes",
+        "label": "특이사항",
+        "type": "text",
+        "required": false
+      }
     ]
   },
   {
@@ -24,8 +60,158 @@
     "version": 1,
     "title": "PCR 검사 결과",
     "fields": [
-      { "name": "ct_value", "label": "Ct 값", "type": "number", "unit": "Ct", "required": true },
-      { "name": "result", "label": "판정", "type": "select", "options": ["양성", "음성", "미결정"], "required": true }
+      {
+        "name": "ct_value",
+        "label": "Ct 값",
+        "type": "number",
+        "unit": "Ct",
+        "required": true
+      },
+      {
+        "name": "result",
+        "label": "판정",
+        "type": "select",
+        "options": [
+          "양성",
+          "음성",
+          "미결정"
+        ],
+        "required": true
+      }
+    ]
+  },
+  {
+    "key": "specimen_reception_detail",
+    "version": 1,
+    "title": "검체 접수",
+    "fields": [
+      {
+        "name": "exam_date",
+        "label": "실험일자",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "examiner",
+        "label": "실험자",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "bangtong_no",
+        "label": "방통번호",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "org_specimen_no",
+        "label": "기관검체고유번호",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "specimen_type",
+        "label": "검체종류",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "specimen_suitability",
+        "label": "검체 적합/부적합",
+        "type": "select",
+        "options": [
+          "적합",
+          "부적합"
+        ],
+        "required": true
+      }
+    ]
+  },
+  {
+    "key": "specimen_pretreatment",
+    "version": 1,
+    "title": "검체 전처리",
+    "fields": [
+      {
+        "name": "used_specimen_amount",
+        "label": "사용검체 및 검체량",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "remaining_specimen_no_amount",
+        "label": "잔여검체 고유번호 및 수량",
+        "type": "text",
+        "required": false
+      }
+    ]
+  },
+  {
+    "key": "nucleic_acid_extraction_detail",
+    "version": 1,
+    "title": "핵산추출",
+    "fields": [
+      {
+        "name": "extraction_method",
+        "label": "추출방법",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "extraction_equipment",
+        "label": "추출장비",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "extraction_reagent",
+        "label": "추출시약",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "extraction_reagent_lot_exdate",
+        "label": "추출시약 lot/Ex date",
+        "type": "text",
+        "required": true
+      }
+    ]
+  },
+  {
+    "key": "gene_amplification",
+    "version": 1,
+    "title": "유전자증폭",
+    "fields": [
+      {
+        "name": "amplification_reagent",
+        "label": "증폭시약",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "amplification_reagent_lot_exdate",
+        "label": "증폭시약 lot/Ex date",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "amplification_equipment",
+        "label": "증폭장비",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "equipment_serial_no",
+        "label": "장비고유번호",
+        "type": "text",
+        "required": false
+      },
+      {
+        "name": "raw_data_file_name",
+        "label": "Raw data file 명",
+        "type": "text",
+        "required": false
+      }
     ]
   }
 ]
