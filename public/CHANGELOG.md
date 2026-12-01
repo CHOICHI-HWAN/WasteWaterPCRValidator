@@ -2,6 +2,10 @@
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## [0.37.12] - 2026-12-01
+### 수정
+- **탭 순서 변경** — LabLoger를 7500FAST 앞으로 옮겼다(직선성 검증 · Probit · LabLoger · 7500FAST · PRNT).
+
 ## [0.37.11] - 2026-12-01
 ### 수정
 - **LabLoger 전처리사용량 단위 표기를 "λ"에서 "μL(λ)"로** — 숫자만 입력하면 이제 "140μL(λ)"처럼 표시된다.
