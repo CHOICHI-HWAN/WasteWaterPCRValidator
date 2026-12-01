@@ -4,9 +4,22 @@
     "test_method_id": "tm-ebola-realstar",
     "version": 1,
     "sop_document_id": "sop-ebola-test-v1",
-    "required_form_keys": ["specimen_check", "pcr_result"],
-    "related_form_keys": ["nucleic_acid_extraction"],
-    "approved_reagent_product_ids": ["rp-realstar-filo"],
-    "equipment_ids": ["eq-pcr-01"]
+    "required_form_keys": [
+      "specimen_check",
+      "pcr_result"
+    ],
+    "related_form_keys": [
+      "nucleic_acid_extraction",
+      "specimen_reception_detail",
+      "specimen_pretreatment",
+      "nucleic_acid_extraction_detail",
+      "gene_amplification"
+    ],
+    "approved_reagent_product_ids": [
+      "rp-realstar-filo"
+    ],
+    "equipment_ids": [
+      "eq-pcr-01"
+    ]
   }
 ]

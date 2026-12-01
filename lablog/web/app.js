@@ -4,6 +4,7 @@ import * as local from './localapi.js';
 import { loadMasterData, testMethodsForDisease, workflowBundle, diagnosticCriteriaForDisease, regulatoryNotice } from './masterdata.js';
 import { recognizeText, firstNumber } from './ocr.js';
 import { speak, stopSpeaking } from './tts.js';
+import { buildReportModel, renderPages, buildHwpx } from './report.js';
 
 // 기기 전용 모드: 정적 호스팅(Firebase 등)에서는 서버 없이 이 기기에만 저장하고 초안도 기기에서 생성한다.
 // 로컬에서 시험할 때는 ?mode=device
@@ -967,6 +968,18 @@ function sentenceHtml(s, si, i, evIndex, editable) {
 
 // 일부 브라우저는 한글 파일명을 "download"로 바꾸므로 ASCII 이름을 쓴다(제목은 문서 안에 있음).
 const mdName = (exp, rev) => `lablog_${exp.started_at.slice(0, 10).replaceAll('-', '')}_${exp.id.slice(0, 8)}_v${rev.version}.md`;
+const hwpxName = (exp, rev) => `lablog_${exp.started_at.slice(0, 10).replaceAll('-', '')}_${exp.id.slice(0, 8)}_v${rev.version}.hwpx`;
+
+// 미리보기·HWPX 공통: 현재 보고 있는 실험일지 리비전을 결과서 모델(title/approval/h/kv/table 블록)로 만든다.
+async function currentReportModel() {
+  const exp = expById(state.current);
+  const rev = state.nb?.revisions[state.nb.idx];
+  if (!exp || !rev) throw new Error('먼저 실험일지 초안을 만들어 주세요');
+  const events = nbEvents(exp.id);
+  const audit = await db.verifyAuditChain();
+  const context = await local.buildWorkflowContext(exp);
+  return buildReportModel({ exp, rev, events, audit, context });
+}
 
 function downloadBlob(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -1026,6 +1039,8 @@ function renderNotebook() {
     ${rev ? `<div class="row end" style="margin-top:16px">
       ${DEVICE_ONLY ? `<button class="btn" data-action="export-md">⬇ Markdown</button>`
         : `<a class="btn" href="/api/experiments/${exp.id}/export.md?revision=${rev.id}" download="${esc(mdName(exp, rev))}">⬇ Markdown</a>`}
+      <button class="btn" data-action="export-preview">👀 미리보기</button>
+      <button class="btn" data-action="export-hwpx">📥 HWPX로 내보내기</button>
       ${canEdit ? `<button class="btn" data-action="toggle-edit">${nb.editing ? '편집 완료' : '✎ 문장 편집'}</button>
         <button class="btn primary" data-action="save-rev" ${nb.dirty ? '' : 'disabled'}>💾 수정본 저장</button>
         <button class="btn primary" data-action="finalize">✅ 검토 완료·확정</button>` : ''}
@@ -1189,6 +1204,26 @@ const actions = {
       downloadBlob(new Blob([md], { type: 'text/markdown;charset=utf-8' }), mdName(exp, rev));
     } catch (e) { toast(e.message); }
   },
+  'export-preview': async () => {
+    try {
+      const model = await currentReportModel();
+      const pages = renderPages(model, {});
+      openSheet(`<h2>👀 결과서 미리보기</h2><div class="paper">${pages.join('')}</div>
+        <div class="row end" style="margin-top:16px"><button class="btn" data-action="close-sheet">닫기</button></div>`);
+    } catch (e) { toast(e.message); }
+  },
+  'export-hwpx': async () => {
+    try {
+      if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패 (네트워크 확인)');
+      const exp = expById(state.current);
+      const rev = state.nb.revisions[state.nb.idx];
+      const model = await currentReportModel();
+      const blob = await buildHwpx(model, {}, { JSZip, templateUrl: '/template.hwpx', program: 'LabLog AI' });
+      downloadBlob(blob, hwpxName(exp, rev));
+      toast('HWPX로 저장했습니다. 한글에서 열어 확인해 주세요.');
+    } catch (e) { toast(e.message); }
+  },
+  'close-sheet': () => closeSheet(),
   backup: async () => {
     const blob = await local.exportBackup();
     const d = new Date();
