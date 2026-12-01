@@ -2,6 +2,12 @@
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## [0.37.6] - 2026-12-01
+### 추가
+- **LabLoger 핵산추출방법**: 추출방법을 자동/메뉴얼 중 고르고, **메뉴얼이면 추출장비 칸이 잠긴다**(스프레드시트·간편 입력 모두). 추출시약은 Promega·Qiagen·Thermo Fisher 중 고르거나 직접 입력 가능(간편 입력은 선택 목록, 스프레드시트는 자유 입력 — Jspreadsheet의 dropdown이 자유 입력을 막는 검색창이라 어쩔 수 없이 이렇게 나눴다).
+- **LabLoger 유전자증폭**: 증폭장비를 AB 7500 Fast·QuantStudio 5·CFX96 중 고르거나 직접 입력 가능(위와 같은 방식).
+- **LabLoger 전처리사용량**: 단위를 마이크로리터로 쓰고 λ로 표기한다(예: 140λ).
+
 ## [0.37.5] - 2026-12-01
 ### 수정
 - **LabLoger 날짜 형식이 YYYY-MM-DD로 안 보이던 문제 수정** — `<input type="date">`를 그대로 썼더니 브라우저 로캘에 따라 "12/01/2026"처럼 다르게 보였다(저장되는 값 자체는 YYYY-MM-DD였지만 화면에 그렇게 안 보였음). 보이는 칸은 text(placeholder: YYYY-MM-DD)로 바꾸고, 달력은 숨긴 날짜 선택용으로만 써서 항상 YYYY-MM-DD로 보이게 했다. 결과서의 "생성" 시각도 로캘 문자열 대신 YYYY-MM-DD HH:mm:ss로 통일했다.

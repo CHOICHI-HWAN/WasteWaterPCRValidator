@@ -20,37 +20,41 @@ const SHEETS = [
     sample: [['P0001', '26-HP-EV-002', '전혈', '적'], ['P0002', '26-HP-EV-003', '전혈', '적'], ['P0003', '26-HP-EV-004', '비인두도말', '부']],
   },
   {
-    id: 'logPre', num: 2, title: '검체 전처리', example: '예) 26-HP-EV-002, 140X, 26-HP-EV-002-01~05, 5EA',
+    id: 'logPre', num: 2, title: '검체 전처리', example: '예) 26-HP-EV-002, 140λ, 26-HP-EV-002-01~05, 5EA',
     columns: [
       { title: '기관검체고유번호', width: 150 },
-      { title: '전처리사용량', width: 110 },
+      { title: '전처리사용량 (λ=µL)', width: 130 },
       { title: '잔여검체 고유번호', width: 170 },
       { title: '수량', width: 80 },
     ],
-    sample: [['26-HP-EV-002', '140X', '26-HP-EV-002-01~05', '5EA'], ['26-HP-EV-003', '140X', '26-HP-EV-003-01~05', '5EA'], ['26-HP-EV-004', '140X', '26-HP-EV-004-01~03', '3EA']],
+    sample: [['26-HP-EV-002', '140λ', '26-HP-EV-002-01~05', '5EA'], ['26-HP-EV-003', '140λ', '26-HP-EV-003-01~05', '5EA'], ['26-HP-EV-004', '140λ', '26-HP-EV-004-01~03', '3EA']],
   },
   {
-    id: 'logExt', num: 3, title: '핵산추출방법', example: '',
+    id: 'logExt', num: 3, title: '핵산추출방법', example: '추출방법을 "메뉴얼"로 하면 추출장비 칸은 잠겨요(자동 추출기를 안 쓰므로)',
     columns: [
-      { title: '추출방법', width: 110 },
-      { title: '추출장비', width: 110 },
-      { title: '추출시약', width: 110 },
+      { title: '추출방법', width: 100, type: 'dropdown', source: ['자동', '메뉴얼'] },
+      { title: '추출장비', width: 130 },
+      { title: '추출시약', width: 170, combo: ['Promega (프로메가)', 'Qiagen (퀴아젠)', 'Thermo Fisher (써모)'] },
       { title: '추출시약 lot/Ex date', width: 170 },
     ],
-    sample: [['자동 추출 (가상 예시)', 'MagNA Pure 96 (가상 예시)', 'MagNA Pure 96 DNA/Viral NA SV Kit (가상 예시)', 'LOT2026A / 2027-06-30']],
+    sample: [['자동', 'MagNA Pure 96 (가상 예시)', 'Qiagen (퀴아젠)', 'LOT2026A / 2027-06-30']],
   },
   {
     id: 'logAmp', num: 4, title: '유전자증폭', example: '',
     columns: [
       { title: '증폭시약', width: 110 },
       { title: '증폭시약 lot/Ex date', width: 170 },
-      { title: '증폭장비', width: 110 },
+      { title: '증폭장비', width: 140, combo: ['AB 7500 Fast', 'QuantStudio 5', 'CFX96'] },
       { title: '장비고유번호', width: 110 },
       { title: 'Raw data file 명', width: 150 },
     ],
-    sample: [['RealStar Filovirus Screen RT-PCR Kit (가상 예시)', 'LOT2026B / 2027-03-31', '실시간 PCR 장비 (가상 예시)', 'PCR-0001', '20261201_run01.eds']],
+    sample: [['RealStar Filovirus Screen RT-PCR Kit (가상 예시)', 'LOT2026B / 2027-03-31', 'AB 7500 Fast', 'PCR-0001', '20261201_run01.eds']],
   },
 ];
+
+// 핵산추출방법 표에서 "추출방법"(0열)이 "메뉴얼"이면 같은 줄의 "추출장비"(1열)를 잠근다(자동 추출기를 쓰지 않으므로).
+const EXT_METHOD_LOCK = { sheetId: 'logExt', methodCol: 0, equipCol: 1, lockValue: '메뉴얼' };
+const colLetter = (i) => String.fromCharCode(65 + i);
 
 const todayStr = () => {
   const d = new Date();
@@ -81,10 +85,23 @@ export function initLogger({ $, saveBlob }) {
     return base;
   }
 
+  // 핵산추출방법 표: 추출방법이 "메뉴얼"인 줄은 추출장비 칸을 잠근다(스프레드시트·간편 입력 모두).
+  function applyExtractionLocks(spec) {
+    if (spec.id !== EXT_METHOD_LOCK.sheetId) return;
+    const ws = sheets.get(spec.id);
+    if (!ws) return;
+    ws.getData().forEach((row, ri) => {
+      const locked = row[EXT_METHOD_LOCK.methodCol] === EXT_METHOD_LOCK.lockValue;
+      ws.setReadOnly(`${colLetter(EXT_METHOD_LOCK.equipCol)}${ri + 1}`, locked);
+    });
+  }
+
   function buildSheet(spec) {
     const host = document.getElementById(`${spec.id}_sheet`);
     if (typeof jspreadsheet === 'undefined') { host.innerHTML = '<p class="note">스프레드시트 라이브러리를 불러오지 못했어요. 새로고침해 주세요.</p>'; return; }
-    const cols = spec.columns.map((c) => ({ type: c.type || 'text', title: c.title, width: c.width, ...(c.source ? { source: c.source } : {}) }));
+    // "combo" 칸(추출시약·증폭장비)은 Jspreadsheet의 dropdown이 자유 입력을 막는 검색창이라, 일반 텍스트 칸으로 둔다
+    // (선택 목록은 간편 입력 쪽 datalist에서만 제공 — 그래도 값은 항상 같이 움직인다).
+    const cols = spec.columns.map((c) => ({ type: c.type || 'text', title: c.title, width: c.width, ...(c.source && c.type === 'dropdown' ? { source: c.source } : {}) }));
     const r = jspreadsheet(host, {
       worksheets: [{
         data: padded(spec, []),
@@ -92,42 +109,56 @@ export function initLogger({ $, saveBlob }) {
         minDimensions: [cols.length, 3],
         allowInsertRow: true, allowDeleteRow: true, allowInsertColumn: false, allowDeleteColumn: false,
         allowRenameColumn: false, allowComments: false, columnSorting: false, columnDrag: false, rowDrag: false, search: false, tableOverflow: true,
+        onafterchanges: () => { applyExtractionLocks(spec); if (mode === 'simple') renderSimple(spec); },
       }],
       toolbar: false,
     });
     sheets.set(spec.id, Array.isArray(r) ? r[0] : r.worksheets?.[0] ?? r);
+    applyExtractionLocks(spec);
   }
 
   function clearSheet(spec) {
     sheets.get(spec.id)?.setData(padded(spec, []));
+    applyExtractionLocks(spec);
     if (mode === 'simple') renderSimple(spec);
   }
 
   function loadSample() {
     $('logAuthor').value = $('logAuthor').value.trim() || '김하수';
-    SHEETS.forEach((s) => { sheets.get(s.id)?.setData(padded(s, s.sample)); if (mode === 'simple') renderSimple(s); });
+    SHEETS.forEach((s) => { sheets.get(s.id)?.setData(padded(s, s.sample)); applyExtractionLocks(s); if (mode === 'simple') renderSimple(s); });
   }
 
   // ---------- 간편 입력(줄마다 라벨 있는 칸) ----------
   function renderSimple(spec) {
     const host = document.getElementById(`${spec.id}_simple`);
     const rows = sheets.get(spec.id)?.getData() ?? [];
-    host.innerHTML = rows.map((row, ri) => `
+    host.innerHTML = rows.map((row, ri) => {
+      const locked = spec.id === EXT_METHOD_LOCK.sheetId && row[EXT_METHOD_LOCK.methodCol] === EXT_METHOD_LOCK.lockValue;
+      return `
       <div class="simple-row">
         <div class="simple-row-head"><b>#${ri + 1}</b><button type="button" class="linkbtn" data-delrow="${spec.id}" data-ri="${ri}">✕ 삭제</button></div>
         <div class="row">${spec.columns.map((c, ci) => {
           const name = `${spec.id}__${ri}__${ci}`;
+          const isLockedEquip = spec.id === EXT_METHOD_LOCK.sheetId && ci === EXT_METHOD_LOCK.equipCol && locked;
           if (c.type === 'dropdown') return `<label>${esc(c.title)}<select data-cell="${spec.id}" data-ri="${ri}" data-ci="${ci}" name="${name}"><option value="">선택</option>${c.source.map((o) => `<option value="${esc(o)}" ${row[ci] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
-          return `<label>${esc(c.title)}<input class="txt" data-cell="${spec.id}" data-ri="${ri}" data-ci="${ci}" name="${name}" value="${esc(row[ci] ?? '')}"></label>`;
+          if (c.combo) {
+            const dl = `dl_${spec.id}_${ci}`;
+            return `<label>${esc(c.title)}<input class="txt" list="${dl}" data-cell="${spec.id}" data-ri="${ri}" data-ci="${ci}" name="${name}" value="${esc(row[ci] ?? '')}" placeholder="선택 또는 직접 입력"><datalist id="${dl}">${c.combo.map((o) => `<option value="${esc(o)}">`).join('')}</datalist></label>`;
+          }
+          return `<label>${esc(c.title)}<input class="txt" data-cell="${spec.id}" data-ri="${ri}" data-ci="${ci}" name="${name}" value="${esc(row[ci] ?? '')}" ${isLockedEquip ? 'disabled placeholder="자동 추출기를 쓰지 않음"' : ''}></label>`;
         }).join('')}</div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }
 
   function cellChanged(e) {
     const input = e.target.closest('[data-cell]');
     if (!input) return;
+    const spec = SHEETS.find((s) => s.id === input.dataset.cell);
     const ws = sheets.get(input.dataset.cell);
     ws?.setValueFromCoords(+input.dataset.ci, +input.dataset.ri, input.value, true);
+    applyExtractionLocks(spec);
+    if (+input.dataset.ci === EXT_METHOD_LOCK.methodCol && spec.id === EXT_METHOD_LOCK.sheetId) renderSimple(spec);
   }
 
   function setMode(next) {
