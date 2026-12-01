@@ -703,7 +703,7 @@
     <div class="chead"><h2>📓 LabLoger — 진단검사 기록</h2><span class="hint">간편 입력(라벨 있는 칸) 또는 스프레드시트(방향키·Tab·Enter 이동, 붙여넣기)로 입력해요. <b>이 브라우저 탭에만 있어요</b> — 새로고침·탭을 닫으면 사라지니 작업 중간에 사라지면 곤란한 내용은 따로 캡처해 두세요.</span></div>
     <div class="row">
       <label style="flex:0 0 220px">실험자 이름<input id="logAuthor" class="txt" type="text" placeholder="이름"></label>
-      <label style="flex:0 0 170px">실험 날짜<input id="logDate" type="date"></label>
+      <label style="flex:0 0 190px">실험 날짜<span class="dwrap"><input id="logDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="logDatePick" tabindex="-1" aria-label="실험 날짜 달력"></span></span></label>
       <button id="logSample" type="button" style="align-self:flex-end">🧪 샘플 불러오기 (가상 데이터)</button>
     </div>
     <div class="seg" role="tablist" aria-label="입력 방식" style="margin:12px 0 0">

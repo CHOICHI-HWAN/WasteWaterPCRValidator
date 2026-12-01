@@ -57,10 +57,23 @@ const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 export function initLogger({ $, saveBlob }) {
   const sheets = new Map(); // id -> jspreadsheet worksheet instance
   let mode = 'simple';
-  $('logDate').value = todayStr(); // <input type=date>의 value는 항상 YYYY-MM-DD
+  // 모든 날짜는 YYYY-MM-DD로 통일한다. <input type=date>는 브라우저 로캘에 따라 화면 표시가 달라지므로(예: 12/01/2026)
+  // 숨겨 둔 달력 선택 전용으로만 쓰고, 실제로 보이는 칸은 text(placeholder: YYYY-MM-DD)로 둔다.
+  $('logDate').value = todayStr();
+  $('logDatePick').value = todayStr();
+  $('logDatePick').addEventListener('input', () => {
+    if (DATE_RE.test($('logDatePick').value)) { $('logDate').value = $('logDatePick').value; $('logDate').classList.remove('bad'); }
+  });
+  $('logDate').addEventListener('blur', () => {
+    const v = $('logDate').value.trim();
+    $('logDate').classList.toggle('bad', v !== '' && !DATE_RE.test(v));
+    if (DATE_RE.test(v)) $('logDatePick').value = v;
+  });
 
   function padded(spec, rows) {
     const base = rows.map((r) => r.slice(0, spec.columns.length));

@@ -5,12 +5,19 @@
 import { renderPages, buildHwpx } from './eds-report.js';
 import { APP_INFO } from './version.js';
 
+// 모든 날짜·시각은 YYYY-MM-DD(HH:mm:ss)로 통일한다(로캘에 따라 표시가 달라지는 toLocaleString은 쓰지 않는다).
+const pad = (n) => String(n).padStart(2, '0');
+const nowStamp = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
+
 // data: { author, date, sheets: [{ title, columns, rows }] }
 export function buildModel(data) {
   const B = [];
   B.push({ t: 'title', text: 'LabLoger 진단검사 기록' });
   B.push({ t: 'approval', roles: ['실무자', '중간관리자', '관리자'] });
-  B.push({ t: 'p', small: true, center: true, text: `실험자: ${data.author || '–'}  ·  실험 날짜: ${data.date || '–'}  ·  생성: ${APP_INFO.name} LabLoger  ·  ${new Date().toLocaleString('ko-KR', { hour12: false })}` });
+  B.push({ t: 'p', small: true, center: true, text: `실험자: ${data.author || '–'}  ·  실험 날짜: ${data.date || '–'}  ·  생성: ${APP_INFO.name} LabLoger  ·  ${nowStamp()}` });
   data.sheets.forEach((s, i) => {
     B.push({ t: 'h', text: `${i + 1}. ${s.title}` });
     const rows = s.rows.filter((r) => r.some((v) => String(v ?? '').trim()));
