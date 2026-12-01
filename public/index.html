@@ -137,8 +137,8 @@
   .mbar-item.open > .mbar-btn { background:var(--accsoft); color:var(--acc); }
   .mbar-drop { display:none; position:absolute; top:100%; left:0; min-width:250px; background:color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter:blur(16px) saturate(1.4); -webkit-backdrop-filter:blur(16px) saturate(1.4); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); padding:6px; z-index:70; }
   .mbar-item.open > .mbar-drop { display:block; }
-  .mbar-drop button[role="menuitem"] { display:flex; align-items:center; width:100%; text-align:left; background:transparent; border:0; box-shadow:none; padding:8px 10px; border-radius:7px; font-size:13.5px; color:var(--fg); white-space:nowrap; gap:4px; }
-  .mbar-drop button[role="menuitem"]:hover, .mbar-drop button[role="menuitem"]:focus-visible { background:var(--accsoft); color:var(--acc); transform:none; box-shadow:none; }
+  .mbar-drop [role="menuitem"] { display:flex; align-items:center; width:100%; text-align:left; background:transparent; border:0; box-shadow:none; padding:8px 10px; border-radius:7px; font-size:13.5px; color:var(--fg); white-space:nowrap; gap:4px; text-decoration:none; box-sizing:border-box; }
+  .mbar-drop [role="menuitem"]:hover, .mbar-drop [role="menuitem"]:focus-visible { background:var(--accsoft); color:var(--acc); transform:none; box-shadow:none; }
   .mbar-drop button[role="menuitem"]:disabled { opacity:.42; cursor:default; }
   .mbar-drop button[role="menuitem"]:disabled:hover { background:transparent; color:var(--fg); }
   .mbar-kbd { margin-left:auto; padding-left:14px; font-size:11px; color:var(--mut); font-weight:500; }
@@ -366,6 +366,8 @@
       <button class="mbar-btn" type="button" aria-haspopup="true" aria-expanded="false">도움말</button>
       <div class="mbar-drop" role="menu" aria-label="도움말 메뉴">
         <button role="menuitem" id="mbHowTo" type="button">❓ 사용 방법</button>
+        <a role="menuitem" id="mbManual" href="manual.html" target="_blank" rel="noopener">📘 사용자 매뉴얼 (웹)</a>
+        <a role="menuitem" id="mbManualPdf" href="manual.pdf" target="_blank" rel="noopener">📄 사용자 매뉴얼 (PDF)</a>
         <button role="menuitem" id="mbAbout" type="button">ℹ️ 정보</button>
       </div>
     </div>
@@ -762,6 +764,7 @@
           <li><span class="ic">🌐</span><a href="https://wwpcr.web.app" id="siteLink">wwpcr.web.app</a></li>
           <li><span class="ic">📦</span><a href="https://github.com/CHOICHI-HWAN/WasteWaterPCRValidator" target="_blank" rel="noopener">GitHub 저장소</a></li>
           <li><span class="ic">📖</span><button class="linkbtn" id="sideChangelog" type="button">변경 이력</button></li>
+          <li><span class="ic">📘</span><a href="manual.html" target="_blank" rel="noopener">사용자 매뉴얼</a> (<a href="manual.pdf" target="_blank" rel="noopener">PDF</a>)</li>
           <li><span class="ic">⚖️</span><a href="LICENSE.txt" target="_blank">GPL v3 라이선스</a></li>
           <li><span class="ic">🔒</span>서버에 데이터가 저장되지 않아요</li>
           <li><span class="ic">🧪</span><span id="aboutBeta">베타 · 숙련도 평가 임시 사용</span></li>
