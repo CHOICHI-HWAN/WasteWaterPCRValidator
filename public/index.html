@@ -218,10 +218,14 @@
   /* 스프레드시트(Jspreadsheet CE)는 자체 밝은 배경을 쓰므로 글자색을 항상 또렷하게 고정(다크 모드에서도 안 보이던 문제 수정) */
   #logSheets .scroll { border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--shadow-s); }
   #logSheets table { color-scheme:light; }
-  #logSheets table td, #logSheets table th { color:#1d1d1f; background:#fff; border-color:#e2e2e6; }
+  #logSheets table td, #logSheets table th { color:#1d1d1f; background:#fff; border-color:#e2e2e6; font-size:13px; font-family:inherit; }
   #logSheets thead td { background:var(--accsoft); color:var(--acc); font-weight:700; }
   #logSheets td.jss_row { background:var(--accsoft); color:var(--mut); font-weight:600; }
   #logSheets .jtabs-headers-container { display:none; }
+  .simple-row { border:1px solid var(--line); border-radius:12px; padding:10px 14px 2px; margin-bottom:10px; background:var(--accsoft); }
+  .simple-row-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+  .simple-row-head b { color:var(--mut); font-size:12.5px; font-weight:700; }
+  .simple-row-head .linkbtn { color:var(--bad); }
   .prntwrap { position:relative; border:1px solid var(--line); border-radius:14px; overflow:auto; background:#fff; }
   .prntwrap canvas { display:block; max-width:100%; height:auto; cursor:crosshair; touch-action:none; }
   /* 작은 화면에서 손가락으로 정밀하게 맞추기 어려우니, 드래그 중(또는 "돋보기로 보기" 켰을 때) 손가락 바로 위에 확대경을 띄운다 */
@@ -694,11 +698,15 @@
 
   <div id="panelLog" hidden>
   <section class="card">
-    <div class="chead"><h2>📓 LabLoger — 진단검사 기록</h2><span class="hint">스프레드시트 형식으로 입력해요. 칸을 누르고 방향키·Tab·Enter로 이동, 붙여넣기도 가능해요. <b>이 브라우저 탭에만 있어요</b> — 새로고침·탭을 닫으면 사라지니 작업 중간에 사라지면 곤란한 내용은 따로 캡처해 두세요.</span></div>
+    <div class="chead"><h2>📓 LabLoger — 진단검사 기록</h2><span class="hint">간편 입력(라벨 있는 칸) 또는 스프레드시트(방향키·Tab·Enter 이동, 붙여넣기)로 입력해요. <b>이 브라우저 탭에만 있어요</b> — 새로고침·탭을 닫으면 사라지니 작업 중간에 사라지면 곤란한 내용은 따로 캡처해 두세요.</span></div>
     <div class="row">
       <label style="flex:0 0 220px">실험자 이름<input id="logAuthor" class="txt" type="text" placeholder="이름"></label>
       <label style="flex:0 0 170px">실험 날짜<input id="logDate" type="date"></label>
       <button id="logSample" type="button" style="align-self:flex-end">🧪 샘플 불러오기 (가상 데이터)</button>
+    </div>
+    <div class="seg" role="tablist" aria-label="입력 방식" style="margin:12px 0 0">
+      <button id="logTabSimple" role="tab" class="on">✏️ 간편 입력</button>
+      <button id="logTabSheet" role="tab">📊 스프레드시트</button>
     </div>
   </section>
   <div id="logSheets"></div>

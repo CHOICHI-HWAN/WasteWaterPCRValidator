@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 치치박사&박박사
-// LabLoger 탭: 진단검사 기록(검체 접수 → 전처리 → 핵산추출 → 유전자증폭)을 스프레드시트 형식으로 입력한다.
-// 가볍게: 서버·저장 없음 — 이 탭을 열어 둔 동안만 메모리(Jspreadsheet CE)에 있다.
+// LabLoger 탭: 진단검사 기록(검체 접수 → 전처리 → 핵산추출 → 유전자증폭)을 입력한다.
+// 간편 입력(줄마다 라벨 있는 칸)과 스프레드시트(Jspreadsheet CE) 두 가지 보기를 토글하고, 값은 항상 같이 움직인다(표준곡선 Ct 입력과 같은 방식).
+// 가볍게: 서버·저장 없음 — 이 탭을 열어 둔 동안만 메모리에 있다.
 import { recognizeText } from './ocr-lite.js';
 import { buildModel, renderPages, buildHwpx } from './logger-report.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const SHEETS = [
   {
@@ -56,6 +59,7 @@ const todayStr = () => {
 
 export function initLogger({ $, saveBlob }) {
   const sheets = new Map(); // id -> jspreadsheet worksheet instance
+  let mode = 'simple';
   $('logDate').value = todayStr(); // <input type=date>의 value는 항상 YYYY-MM-DD
 
   function padded(spec, rows) {
@@ -65,7 +69,7 @@ export function initLogger({ $, saveBlob }) {
   }
 
   function buildSheet(spec) {
-    const host = document.getElementById(spec.id);
+    const host = document.getElementById(`${spec.id}_sheet`);
     if (typeof jspreadsheet === 'undefined') { host.innerHTML = '<p class="note">스프레드시트 라이브러리를 불러오지 못했어요. 새로고침해 주세요.</p>'; return; }
     const cols = spec.columns.map((c) => ({ type: c.type || 'text', title: c.title, width: c.width, ...(c.source ? { source: c.source } : {}) }));
     const r = jspreadsheet(host, {
@@ -83,27 +87,73 @@ export function initLogger({ $, saveBlob }) {
 
   function clearSheet(spec) {
     sheets.get(spec.id)?.setData(padded(spec, []));
+    if (mode === 'simple') renderSimple(spec);
   }
 
   function loadSample() {
     $('logAuthor').value = $('logAuthor').value.trim() || '김하수';
-    SHEETS.forEach((s) => sheets.get(s.id)?.setData(padded(s, s.sample)));
+    SHEETS.forEach((s) => { sheets.get(s.id)?.setData(padded(s, s.sample)); if (mode === 'simple') renderSimple(s); });
+  }
+
+  // ---------- 간편 입력(줄마다 라벨 있는 칸) ----------
+  function renderSimple(spec) {
+    const host = document.getElementById(`${spec.id}_simple`);
+    const rows = sheets.get(spec.id)?.getData() ?? [];
+    host.innerHTML = rows.map((row, ri) => `
+      <div class="simple-row">
+        <div class="simple-row-head"><b>#${ri + 1}</b><button type="button" class="linkbtn" data-delrow="${spec.id}" data-ri="${ri}">✕ 삭제</button></div>
+        <div class="row">${spec.columns.map((c, ci) => {
+          const name = `${spec.id}__${ri}__${ci}`;
+          if (c.type === 'dropdown') return `<label>${esc(c.title)}<select data-cell="${spec.id}" data-ri="${ri}" data-ci="${ci}" name="${name}"><option value="">선택</option>${c.source.map((o) => `<option value="${esc(o)}" ${row[ci] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+          return `<label>${esc(c.title)}<input class="txt" data-cell="${spec.id}" data-ri="${ri}" data-ci="${ci}" name="${name}" value="${esc(row[ci] ?? '')}"></label>`;
+        }).join('')}</div>
+      </div>`).join('');
+  }
+
+  function cellChanged(e) {
+    const input = e.target.closest('[data-cell]');
+    if (!input) return;
+    const ws = sheets.get(input.dataset.cell);
+    ws?.setValueFromCoords(+input.dataset.ci, +input.dataset.ri, input.value, true);
+  }
+
+  function setMode(next) {
+    mode = next;
+    $('logTabSimple').classList.toggle('on', mode === 'simple');
+    $('logTabSheet').classList.toggle('on', mode === 'sheet');
+    SHEETS.forEach((s) => {
+      $(`${s.id}_simple`).closest('.io-simple').hidden = mode !== 'simple';
+      $(`${s.id}_sheet`).closest('.io-sheet').hidden = mode !== 'sheet';
+      if (mode === 'simple') renderSimple(s);
+    });
   }
 
   async function ocrInto(file) {
-    const sel = jspreadsheet.current?.selectedCell;
-    if (!sel) { alert('먼저 채울 칸을 하나 눌러서 선택한 뒤 사진을 찍어 주세요.'); return; }
+    if (mode === 'sheet') {
+      const sel = jspreadsheet.current?.selectedCell;
+      if (!sel) { alert('먼저 채울 칸을 하나 눌러서 선택한 뒤 사진을 찍어 주세요.'); return; }
+      try {
+        const text = await recognizeText(file);
+        const line = text.split('\n').map((s) => s.trim()).find(Boolean) || '';
+        jspreadsheet.current.setValueFromCoords(+sel[0], +sel[1], line, true);
+      } catch (e) { alert('글자 인식 실패: ' + e.message); }
+      return;
+    }
+    const target = document.activeElement?.closest('[data-cell]');
+    if (!target) { alert('먼저 채울 칸을 하나 눌러서 선택한 뒤 사진을 찍어 주세요.'); return; }
     try {
       const text = await recognizeText(file);
       const line = text.split('\n').map((s) => s.trim()).find(Boolean) || '';
-      jspreadsheet.current.setValueFromCoords(+sel[0], +sel[1], line, true);
+      target.value = line;
+      target.dispatchEvent(new Event('change', { bubbles: true }));
     } catch (e) { alert('글자 인식 실패: ' + e.message); }
   }
 
   $('logSheets').innerHTML = SHEETS.map((s) => `
     <section class="card">
       <div class="chead"><span class="step">${s.num}</span><h2>${s.title}</h2>${s.example ? `<span class="hint">${s.example}</span>` : ''}</div>
-      <div class="scroll" id="${s.id}"></div>
+      <div class="io-simple"><div id="${s.id}_simple"></div></div>
+      <div class="io-sheet" hidden><div class="scroll" id="${s.id}_sheet"></div></div>
       <div class="row" style="margin-top:10px">
         <button type="button" data-add="${s.id}">➕ 행 추가</button>
         <button type="button" data-clear="${s.id}">🗑️ 지우기</button>
@@ -113,17 +163,27 @@ export function initLogger({ $, saveBlob }) {
     </section>`).join('');
 
   SHEETS.forEach(buildSheet);
+  setMode('simple');
 
+  $('logTabSimple').addEventListener('click', () => setMode('simple'));
+  $('logTabSheet').addEventListener('click', () => setMode('sheet'));
   $('logSample').addEventListener('click', loadSample);
   $('logSheets').addEventListener('click', (e) => {
     const addId = e.target.closest('[data-add]')?.dataset.add;
-    if (addId) { sheets.get(addId)?.insertRow(); return; }
+    if (addId) { sheets.get(addId)?.insertRow(); if (mode === 'simple') renderSimple(SHEETS.find((s) => s.id === addId)); return; }
     const clearId = e.target.closest('[data-clear]')?.dataset.clear;
     if (clearId) { if (confirm('이 표의 내용을 모두 지울까요? 되돌릴 수 없어요.')) clearSheet(SHEETS.find((s) => s.id === clearId)); return; }
     const ocrId = e.target.closest('[data-ocr-btn]')?.dataset.ocrBtn;
-    if (ocrId) $(`input[data-ocr="${ocrId}"]`).click();
+    if (ocrId) { $(`input[data-ocr="${ocrId}"]`).click(); return; }
+    const del = e.target.closest('[data-delrow]');
+    if (del) {
+      const spec = SHEETS.find((s) => s.id === del.dataset.delrow);
+      sheets.get(spec.id)?.deleteRow(+del.dataset.ri);
+      renderSimple(spec);
+    }
   });
   $('logSheets').addEventListener('change', (e) => {
+    cellChanged(e);
     const id = e.target.dataset?.ocr;
     if (id && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ocrInto(f); }
   });
