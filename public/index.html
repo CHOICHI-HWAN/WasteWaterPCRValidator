@@ -211,18 +211,14 @@
   @media (prefers-color-scheme: dark) { body.prnttheme { --bg:#0d1a12; --card:#162a1c; --fg:#e2f5e8; --mut:#9ac4ab; --line:#234634; --acc:#6fdb8a; --acc2:#5fe3c5; --accsoft:#1b3526; } }
   body.prnttheme .hero { background:linear-gradient(135deg,#1a7f37 0%,#0ca678 100%); }
   body.prnttheme .step, body.prnttheme button.primary { box-shadow:0 3px 8px rgba(47,158,68,.35); }
-  /* LabLoger(진단검사 기록) 테마 (갈색·크림 · 노트 느낌) */
-  /* LabLoger는 진단검사 기록이라 시스템 다크 모드를 따르지 않고 항상 밝은(macOS 라이트) 톤으로 고정한다 */
-  body.logtheme { --bg:#faf6ea; --card:#ffffff; --fg:#3a2e14; --mut:#8a7a53; --line:#ece2c8; --acc:#a9790c; --acc2:#c9a227; --accsoft:#f3ecd4; --inbg:#fbf3dc; --inbd:#dcc27a; --shadow:0 8px 28px rgba(120,90,10,.09); --shadow-s:0 2px 8px rgba(120,90,10,.08); color-scheme:light; }
-  body.logtheme .hero { background:linear-gradient(135deg,#8a6500 0%,#c9a227 100%); }
-  body.logtheme .step, body.logtheme button.primary { box-shadow:0 3px 8px rgba(169,121,12,.35); }
-  /* 스프레드시트(Jspreadsheet CE)는 자체 밝은 배경을 쓰므로 글자색을 항상 또렷하게 고정(다크 모드에서도 안 보이던 문제 수정) */
-  #logSheets .scroll { border:1px solid var(--line); border-radius:14px; overflow-x:auto; overflow-y:hidden; box-shadow:var(--shadow-s); -webkit-overflow-scrolling:touch; }
-  #logSheets table { color-scheme:light; }
-  #logSheets table td, #logSheets table th { color:#1d1d1f; background:#fff; border-color:#e2e2e6; font-size:13px; font-family:inherit; }
-  #logSheets thead td { background:var(--accsoft); color:var(--acc); font-weight:700; }
-  #logSheets td.jss_row { background:var(--accsoft); color:var(--mut); font-weight:600; }
-  #logSheets .jtabs-headers-container { display:none; }
+  /* LabLoger(진단검사 기록) 테마 (라즈베리 핑크). 시스템 다크 모드를 따르지 않고 항상 밝은(macOS 라이트) 톤으로 고정한다 */
+  body.logtheme { --bg:#fdf5f8; --card:#ffffff; --fg:#3a1526; --mut:#9a5c76; --line:#f3dbe4; --acc:#c2255c; --acc2:#e8578a; --accsoft:#fbe4ec; --inbg:#fdeef3; --inbd:#eeb8cd; --shadow:0 8px 28px rgba(194,37,92,.09); --shadow-s:0 2px 8px rgba(194,37,92,.08); color-scheme:light; }
+  body.logtheme .hero { background:linear-gradient(135deg,#9d1c53 0%,#e8578a 100%); }
+  body.logtheme .step, body.logtheme button.primary { box-shadow:0 3px 8px rgba(194,37,92,.35); }
+  /* 스프레드시트(Jspreadsheet CE): 직선성 검증 탭의 표준곡선 Ct 입력(#ctSheetWrap)과 같은 방식 —
+     래퍼에만 밝은 배경·여백을 주고 칸 하나하나를 따로 칠하지 않는다(다크 모드에서도 또렷하게 보임). */
+  #logSheets .scroll { color-scheme:light; background:#fff; color:#000; border:1px solid var(--line); border-radius:14px; padding:10px; overflow-x:auto; box-shadow:var(--shadow-s); }
+  #logSheets .scroll td { font-size:13px; font-variant-numeric:tabular-nums; }
   .simple-row { border:1px solid var(--line); border-radius:12px; padding:10px 14px 2px; margin-bottom:10px; background:var(--accsoft); }
   .simple-row-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
   .simple-row-head b { color:var(--mut); font-size:12.5px; font-weight:700; }

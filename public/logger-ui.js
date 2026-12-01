@@ -108,7 +108,7 @@ export function initLogger({ $, saveBlob }) {
         columns: cols,
         minDimensions: [cols.length, 3],
         allowInsertRow: true, allowDeleteRow: true, allowInsertColumn: false, allowDeleteColumn: false,
-        allowRenameColumn: false, allowComments: false, columnSorting: false, columnDrag: false, rowDrag: false, search: false, tableOverflow: true,
+        allowRenameColumn: false, allowComments: false, columnSorting: false, columnDrag: false, rowDrag: false, search: false, tableOverflow: false, wordWrap: false,
         onafterchanges: () => { applyExtractionLocks(spec); if (mode === 'simple') renderSimple(spec); },
       }],
       toolbar: false,

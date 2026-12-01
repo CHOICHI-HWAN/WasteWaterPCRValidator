@@ -2,6 +2,11 @@
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## [0.37.8] - 2026-12-01
+### 수정
+- **LabLoger 테마 색 교체** — 갈색·크림(실수로 똥색처럼 보임) 톤을 라즈베리 핑크로 바꿨다.
+- **LabLoger 스프레드시트를 직선성 검증 탭의 표준곡선 Ct 입력(#ctSheetWrap)과 같은 방식으로** — 칸 하나하나를 따로 칠하던 걸 걷어내고, 래퍼에만 밝은 배경·10px 여백을 주는 단순한 방식으로 바꿨다(`tableOverflow:false`로 Jspreadsheet 내장 탭 바도 없앰). 전보다 더 지저분해 보이던 걸 되돌렸다.
+
 ## [0.37.7] - 2026-12-01
 ### 수정
 - **LabLoger 결과서 문구 정리** — 제목을 "LabLoger 진단검사 기록"에서 "검사일지"로 바꾸고, 안내문의 "생성: Park&Choi Heavenly Lab(LabPhobia) LabLoger · (시각)" 줄을 뺐다.
