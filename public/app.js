@@ -15,6 +15,7 @@ import { probitFit } from './probit.js';
 import { plotSvg, fmtC, doseTable } from './probit-ui.js';
 import { initEds } from './eds-ui.js';
 import { initPrnt } from './prnt-ui.js';
+import { initLogger } from './logger-ui.js';
 import { buildProbitModel, svgToPng } from './probit-report.js';
 import { renderPages, buildHwpx } from './eds-report.js';
 import { APP_INFO } from './version.js';
@@ -740,6 +741,10 @@ const MENUS = {
     title: 'PRNT 플라크 세기', sub: '크리스탈 바이올렛으로 염색한 웰 플레이트 사진을 올리면 웰을 찾아 플라크(흰 반점)를 세고 PRNT50/80/90을 계산해요.', doc: 'PRNT 플라크 세기', foot: 'PRNT 플라크 세기 — 웰 자동 검출 · 앙상블 검출 · PRNT50/80/90',
     beta: '<b>베타 · v1</b>입니다. 자동 검출은 아직 실제 사람이 센 값과 비교 검증하지 못했어요. 결과를 그대로 쓰지 말고 꼭 눈으로 확인·보정한 뒤 사용해 주세요.',
     about: '크리스탈 바이올렛으로 염색한 웰 플레이트 사진에서 <b>웰을 찾아 플라크를 세고</b>, 희석배수를 입력하면 <b>PRNT50 · PRNT80 · PRNT90</b>을 로그 보간으로 계산해요.', abeta: '베타 v1 · 사람이 센 값과 비교 검증 전' },
+  logger: { panel: 'panelLog', btn: 'mtLog', hash: '#log', theme: 'logtheme', icon: 'icoLog', color: '#a9790c', chip: '이 브라우저 탭에만 있어요 · 새로고침하면 사라져요', fx: false, topics: 'topicsLog',
+    title: 'LabLoger — 진단검사 기록', sub: '검체 접수 → 전처리 → 핵산추출 → 유전자증폭을 스프레드시트 형식으로 빠르게 입력해요.', doc: 'LabLoger 진단검사 기록', foot: 'LabLoger — 진단검사 기록 스프레드시트',
+    beta: '<b>LabLoger</b>는 저장이 안 돼요 — 이 탭을 닫거나 새로고침하면 입력한 내용이 사라져요. 길게 쓸 땐 중간중간 캡처해 두세요.',
+    about: '검체 접수 · 검체 전처리 · 핵산추출 · 유전자증폭을 스프레드시트 형식으로 입력하는 <b>진단검사 기록</b> 화면. 서버로 전송되지 않고, 저장도 되지 않아요(세션 동안만).', abeta: '저장 안 됨 · 세션 동안만' },
 };
 let currentTab = 'main';
 function showMenu(m) {
@@ -759,12 +764,14 @@ function showMenu(m) {
 $('mtMain').addEventListener('click', () => showMenu('main'));
 $('mtEds').addEventListener('click', () => showMenu('eds'));
 $('mtPrnt').addEventListener('click', () => showMenu('prnt'));
+$('mtLog').addEventListener('click', () => showMenu('logger'));
 $('mtProbit').addEventListener('click', () => { showMenu('probit'); recalcPb(); });
 $('pbCi').addEventListener('change', recalc);
 const pbTsv = (sep) => ['Probability', 'Dose', '95% CI lower', '95% CI upper'].join(sep) + '\n' + pbRows.map(([p, c]) => [p.toFixed(3), c.c, c.bounded ? c.lo : '', c.bounded ? c.hi : ''].join(sep)).join('\n');
 $('pbCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(pbTsv('\t')); $('pbCopy').textContent = '✅ 복사됨'; setTimeout(() => { $('pbCopy').textContent = '📋 표 복사'; }, 1500); } catch { $('pbCopy').textContent = '복사 실패'; } });
 $('pbCsv').addEventListener('click', () => saveBlob(new Blob(['\ufeff' + pbTsv(',')], { type: 'text/csv;charset=utf-8' }), 'Probit_dose_response.csv'));
-if (location.hash === '#probit') showMenu('probit'); else if (location.hash === '#7500fast') showMenu('eds'); else if (location.hash === '#prnt') showMenu('prnt');
+if (location.hash === '#probit') showMenu('probit'); else if (location.hash === '#7500fast') showMenu('eds'); else if (location.hash === '#prnt') showMenu('prnt'); else if (location.hash === '#log') showMenu('logger');
+initLogger({ $ });
 const eds = initEds({ $, saveBlob });
 async function edsPreview() {
   const msg = $('edsExpMsg'); msg.textContent = '';
