@@ -20,10 +20,10 @@ const SHEETS = [
     sample: [['P0001', '26-HP-EV-002', '전혈', '적'], ['P0002', '26-HP-EV-003', '전혈', '적'], ['P0003', '26-HP-EV-004', '비인두도말', '부']],
   },
   {
-    id: 'logPre', num: 2, title: '검체 전처리', example: '예) 26-HP-EV-002, 140(숫자만 입력하면 140λ로 표시돼요), 26-HP-EV-002-01~05, 5EA',
+    id: 'logPre', num: 2, title: '검체 전처리', example: '예) 26-HP-EV-002, 140(숫자만 입력하면 140μL(λ)로 표시돼요), 26-HP-EV-002-01~05, 5EA',
     columns: [
       { title: '기관검체고유번호', width: 150 },
-      { title: '전처리사용량 (마이크로리터, λ)', width: 150 },
+      { title: '전처리사용량', width: 150 },
       { title: '잔여검체 고유번호', width: 170 },
       { title: '수량', width: 80 },
     ],
@@ -55,8 +55,8 @@ const SHEETS = [
 // 핵산추출방법 표에서 "추출방법"(0열)이 "메뉴얼"이면 같은 줄의 "추출장비"(1열)를 잠근다(자동 추출기를 쓰지 않으므로).
 const EXT_METHOD_LOCK = { sheetId: 'logExt', methodCol: 0, equipCol: 1, lockValue: '메뉴얼' };
 const colLetter = (i) => String.fromCharCode(65 + i);
-// 검체 전처리 표에서 "전처리사용량"(1열)은 숫자만 입력받고, 보일 때는 항상 "숫자+λ"(마이크로리터)로 표기한다.
-const PRETREAT_UNIT = { sheetId: 'logPre', col: 1, unit: 'λ' };
+// 검체 전처리 표에서 "전처리사용량"(1열)은 숫자만 입력받고, 보일 때는 항상 "숫자μL(λ)"로 표기한다.
+const PRETREAT_UNIT = { sheetId: 'logPre', col: 1, unit: 'μL(λ)' };
 
 const todayStr = () => {
   const d = new Date();
@@ -99,7 +99,7 @@ export function initLogger({ $, saveBlob }) {
     });
   }
 
-  // 검체 전처리 표: 전처리사용량 칸은 숫자만 남기고 항상 "숫자λ"로 다시 써 준다.
+  // 검체 전처리 표: 전처리사용량 칸은 숫자만 남기고 항상 "숫자μL(λ)"로 다시 써 준다.
   function applyUnitFormatting(spec) {
     if (spec.id !== PRETREAT_UNIT.sheetId) return;
     const ws = sheets.get(spec.id);
