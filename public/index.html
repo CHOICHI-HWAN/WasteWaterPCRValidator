@@ -211,12 +211,17 @@
   body.prnttheme .hero { background:linear-gradient(135deg,#1a7f37 0%,#0ca678 100%); }
   body.prnttheme .step, body.prnttheme button.primary { box-shadow:0 3px 8px rgba(47,158,68,.35); }
   /* LabLoger(진단검사 기록) 테마 (갈색·크림 · 노트 느낌) */
-  body.logtheme { --bg:#faf6ea; --fg:#3a2e14; --mut:#8a7a53; --line:#ece2c8; --acc:#a9790c; --acc2:#c9a227; --accsoft:#f3ecd4; --inbg:#fbf3dc; --inbd:#dcc27a; --shadow:0 8px 28px rgba(120,90,10,.09); --shadow-s:0 2px 8px rgba(120,90,10,.08); }
-  @media (prefers-color-scheme: dark) { body.logtheme { --bg:#1a160a; --card:#241e10; --fg:#f1e9d0; --mut:#b9a877; --line:#3a3015; --acc:#e0b23c; --acc2:#f0cf6a; --accsoft:#2e2712; --inbg:#2b2310; --inbd:#5a4a1e; } }
+  /* LabLoger는 진단검사 기록이라 시스템 다크 모드를 따르지 않고 항상 밝은(macOS 라이트) 톤으로 고정한다 */
+  body.logtheme { --bg:#faf6ea; --card:#ffffff; --fg:#3a2e14; --mut:#8a7a53; --line:#ece2c8; --acc:#a9790c; --acc2:#c9a227; --accsoft:#f3ecd4; --inbg:#fbf3dc; --inbd:#dcc27a; --shadow:0 8px 28px rgba(120,90,10,.09); --shadow-s:0 2px 8px rgba(120,90,10,.08); color-scheme:light; }
   body.logtheme .hero { background:linear-gradient(135deg,#8a6500 0%,#c9a227 100%); }
   body.logtheme .step, body.logtheme button.primary { box-shadow:0 3px 8px rgba(169,121,12,.35); }
-  #logSheets .jexcel { color-scheme:light; background:#fff; color:#000; }
-  #logSheets .scroll { padding:2px; }
+  /* 스프레드시트(Jspreadsheet CE)는 자체 밝은 배경을 쓰므로 글자색을 항상 또렷하게 고정(다크 모드에서도 안 보이던 문제 수정) */
+  #logSheets .scroll { border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--shadow-s); }
+  #logSheets table { color-scheme:light; }
+  #logSheets table td, #logSheets table th { color:#1d1d1f; background:#fff; border-color:#e2e2e6; }
+  #logSheets thead td { background:var(--accsoft); color:var(--acc); font-weight:700; }
+  #logSheets td.jss_row { background:var(--accsoft); color:var(--mut); font-weight:600; }
+  #logSheets .jtabs-headers-container { display:none; }
   .prntwrap { position:relative; border:1px solid var(--line); border-radius:14px; overflow:auto; background:#fff; }
   .prntwrap canvas { display:block; max-width:100%; height:auto; cursor:crosshair; touch-action:none; }
   /* 작은 화면에서 손가락으로 정밀하게 맞추기 어려우니, 드래그 중(또는 "돋보기로 보기" 켰을 때) 손가락 바로 위에 확대경을 띄운다 */
