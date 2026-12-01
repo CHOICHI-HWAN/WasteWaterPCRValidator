@@ -216,7 +216,7 @@
   body.logtheme .hero { background:linear-gradient(135deg,#8a6500 0%,#c9a227 100%); }
   body.logtheme .step, body.logtheme button.primary { box-shadow:0 3px 8px rgba(169,121,12,.35); }
   /* 스프레드시트(Jspreadsheet CE)는 자체 밝은 배경을 쓰므로 글자색을 항상 또렷하게 고정(다크 모드에서도 안 보이던 문제 수정) */
-  #logSheets .scroll { border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--shadow-s); }
+  #logSheets .scroll { border:1px solid var(--line); border-radius:14px; overflow-x:auto; overflow-y:hidden; box-shadow:var(--shadow-s); -webkit-overflow-scrolling:touch; }
   #logSheets table { color-scheme:light; }
   #logSheets table td, #logSheets table th { color:#1d1d1f; background:#fff; border-color:#e2e2e6; font-size:13px; font-family:inherit; }
   #logSheets thead td { background:var(--accsoft); color:var(--acc); font-weight:700; }
@@ -342,6 +342,8 @@
   @media (max-width:640px) {
     .hero h1 { font-size:23px; } .hero .ico { display:none; } .card { padding:16px 14px; border-radius:16px; }
     .chead .hint { margin-left:0; } .reqbox { border-radius:16px; position:static; }
+    /* 탭이 5개로 늘면서 좁은 화면에서 마지막 탭(LabLoger)이 화면 밖으로 밀려 잘리던 것을 줄바꿈으로 고침 */
+    #mainTabs { flex-wrap:wrap; }
   }
 </style>
 </head>
