@@ -92,6 +92,7 @@ export function initLogger({ $, saveBlob }) {
     if (!ws) return;
     ws.getData().forEach((row, ri) => {
       const locked = row[EXT_METHOD_LOCK.methodCol] === EXT_METHOD_LOCK.lockValue;
+      if (locked && row[EXT_METHOD_LOCK.equipCol]) ws.setValueFromCoords(EXT_METHOD_LOCK.equipCol, ri, '', true); // 메뉴얼이면 추출장비는 공백으로
       ws.setReadOnly(`${colLetter(EXT_METHOD_LOCK.equipCol)}${ri + 1}`, locked);
     });
   }
