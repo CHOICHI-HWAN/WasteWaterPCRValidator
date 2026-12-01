@@ -1,0 +1,21 @@
+[
+  {
+    "id": "notice-diagnostic-criteria",
+    "title": "감염병 신고를 위한 진단기준 고시",
+    "issuer": "질병관리청",
+    "source_url": "https://www.law.go.kr/행정규칙/감염병신고를위한진단기준고시",
+    "current_revision": {
+      "doc_no": "질병관리청고시 제2026-16호",
+      "amendment_type": "일부개정",
+      "effective_date": "2026-10-22"
+    },
+    "history": [
+      {
+        "doc_no": "질병관리청고시 제2026-16호",
+        "amendment_type": "일부개정",
+        "effective_date": "2026-10-22",
+        "note": "2026-12-01 확인 시점의 현행본. 이 고시는 연중 수 회 개정되므로, 개정 고시가 나올 때마다 이 배열에 새 항목을 맨 앞에 추가하고 current_revision을 갱신한다."
+      }
+    ]
+  }
+]

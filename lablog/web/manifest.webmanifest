@@ -1,0 +1,15 @@
+{
+  "name": "LabLog AI — 스마트 실험일지",
+  "short_name": "LabLog",
+  "description": "실험은 연구자가, 기록 정리는 AI가.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f8f8",
+  "theme_color": "#0f766e",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

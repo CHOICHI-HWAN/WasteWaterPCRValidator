@@ -1,0 +1,12 @@
+[
+  {
+    "id": "wf-ebola-realstar-v1",
+    "test_method_id": "tm-ebola-realstar",
+    "version": 1,
+    "sop_document_id": "sop-ebola-test-v1",
+    "required_form_keys": ["specimen_check", "pcr_result"],
+    "related_form_keys": ["nucleic_acid_extraction"],
+    "approved_reagent_product_ids": ["rp-realstar-filo"],
+    "equipment_ids": ["eq-pcr-01"]
+  }
+]

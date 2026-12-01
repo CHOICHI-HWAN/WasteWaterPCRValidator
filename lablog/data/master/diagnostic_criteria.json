@@ -1,0 +1,170 @@
+[
+  {
+    "id": "dc-ebola",
+    "disease_id": "dis-ebola",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["혈액", "체액"], "method": "특이 유전자 검출" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-marburg",
+    "disease_id": "dis-marburg",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["혈액", "체액"], "method": "특이 유전자 검출" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-lassa",
+    "disease_id": "dis-lassa",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["혈액", "체액"], "method": "특이 유전자 검출" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-cchf",
+    "disease_id": "dis-cchf",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["혈액", "체액"], "method": "특이 유전자 검출" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-sahf",
+    "disease_id": "dis-sahf",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["혈액", "체액"], "method": "특이 유전자 검출" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-rvf",
+    "disease_id": "dis-rvf",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["혈액", "체액"], "method": "특이 유전자 검출" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-smallpox",
+    "disease_id": "dis-smallpox",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["혈액", "피부병변조직", "피부병변액", "가피"], "method": "특이 유전자 검출" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-plague",
+    "disease_id": "dis-plague",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["혈액", "가래", "기관지세척액", "림프절흡인물"], "method": "Y. pestis 분리 동정" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-anthrax",
+    "disease_id": "dis-anthrax",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["혈액", "수포도말", "대변", "가래", "뇌척수액"], "method": "B. anthracis 분리 동정" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-botulism",
+    "disease_id": "dis-botulism",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["대변", "구토물", "위흡인물"], "method": "독소 생성 C. botulinum 등 분리 동정" },
+        { "specimen_types": ["혈액", "대변", "구토물", "위흡인물"], "method": "보툴리눔독소 검출" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-tularemia",
+    "disease_id": "dis-tularemia",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["혈액", "가래", "기관지세척액", "림프절흡인물", "조직"], "method": "F. tularensis 분리 동정" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-novel-syndrome",
+    "disease_id": "dis-novel-syndrome",
+    "groups": [],
+    "lab_criteria_note": "병원체가 특정되지 않은 신종 증후군이므로 별도의 실험실 검사기준이 고시되어 있지 않음. 급성출혈열증후군·급성호흡기증후군·급성설사증후군·급성황달증후군·급성신경증후군 등 임상 증후군 판단에 따름."
+  },
+  {
+    "id": "dc-sars",
+    "disease_id": "dis-sars",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["구인두도말", "비인두도말", "비인두흡인물", "가래", "기관지폐포세척액"], "method": "특이 유전자 검출" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-mers",
+    "disease_id": "dis-mers",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["구인두도말", "비인두도말", "비인두흡인물", "비강흡인물", "가래", "기관흡인물", "기관지폐포세척액"], "method": "특이 유전자 검출" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-zoonotic-influenza",
+    "disease_id": "dis-zoonotic-influenza",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["구인두도말", "비인두도말", "비인두흡인물", "가래", "기관지흡인물", "기관지폐포세척액", "안점막도말물"], "method": "특이 유전자 검출" },
+        { "specimen_types": ["혈액 (급성기/회복기 쌍혈청)"], "method": "회복기 혈청 항체가가 급성기 대비 4배 이상 증가" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-novel-influenza",
+    "disease_id": "dis-novel-influenza",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["구인두도말", "비인두도말", "비인두흡인물", "가래", "기관지흡인물", "기관지폐포세척액"], "method": "바이러스 분리" },
+        { "specimen_types": ["혈액 (급성기/회복기 쌍혈청)"], "method": "회복기 혈청 항체가가 급성기 대비 4배 이상 증가" },
+        { "specimen_types": ["혈액"], "method": "특이 IgM 항체 검출" },
+        { "specimen_types": ["구인두도말", "비인두도말", "비인두흡인물", "가래", "기관지흡인물", "기관지폐포세척액"], "method": "특이 유전자 검출" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-diphtheria",
+    "disease_id": "dis-diphtheria",
+    "groups": [
+      { "diagnosis_type": "confirmed", "label": "확인 진단", "criteria": [
+        { "specimen_types": ["구인두도말", "비인두도말", "비강도말", "위막조직"], "method": "독소생성 C. diphtheriae 분리 동정" },
+        { "specimen_types": ["구인두도말", "비인두도말", "비강도말", "위막조직"], "method": "특이(독소유전자 포함) 유전자 검출" }
+      ] },
+      { "diagnosis_type": "presumptive", "label": "추정 진단", "criteria": [
+        { "specimen_types": ["구인두도말", "비인두도말", "비강도말", "위막조직"], "method": "C. diphtheriae 분리 동정" }
+      ] }
+    ]
+  },
+  {
+    "id": "dc-nipah",
+    "disease_id": "dis-nipah",
+    "groups": [
+      { "diagnosis_type": "standard", "label": null, "criteria": [
+        { "specimen_types": ["인후도말", "비강 및 비인두 흡인물", "뇌척수액", "소변"], "method": "특이 유전자 검출" }
+      ] }
+    ]
+  }
+]

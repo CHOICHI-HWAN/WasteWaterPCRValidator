@@ -1,0 +1,18 @@
+[
+  {
+    "id": "sop-ebola-test-v1",
+    "doc_no": "LAB-SOP-EVD-001",
+    "title": "에볼라바이러스병 유전자검출검사 SOP (가상 예시)",
+    "revision_no": "1.0",
+    "effective_date": "2026-01-01",
+    "applicable_test_method_ids": ["tm-ebola-realstar"]
+  },
+  {
+    "id": "sop-na-extract-v1",
+    "doc_no": "LAB-SOP-NAEX-001",
+    "title": "핵산추출 SOP (가상 예시)",
+    "revision_no": "1.0",
+    "effective_date": "2026-01-01",
+    "applicable_test_method_ids": ["tm-ebola-realstar"]
+  }
+]

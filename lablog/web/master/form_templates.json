@@ -1,0 +1,31 @@
+[
+  {
+    "key": "specimen_check",
+    "version": 1,
+    "title": "검체 확인 기록",
+    "fields": [
+      { "name": "specimen_no", "label": "기관검체보유번호", "type": "text", "required": true },
+      { "name": "specimen_state", "label": "검체 상태", "type": "select", "options": ["정상", "용혈", "소량"], "required": true }
+    ]
+  },
+  {
+    "key": "nucleic_acid_extraction",
+    "version": 1,
+    "title": "핵산추출 기록",
+    "fields": [
+      { "name": "reagent_lot", "label": "시약 Lot", "type": "lot_picker", "required": true },
+      { "name": "equipment_id", "label": "장비", "type": "equipment_picker", "required": true },
+      { "name": "extraction_yield", "label": "추출 농도", "type": "number", "unit": "ng/µL", "required": false },
+      { "name": "notes", "label": "특이사항", "type": "text", "required": false }
+    ]
+  },
+  {
+    "key": "pcr_result",
+    "version": 1,
+    "title": "PCR 검사 결과",
+    "fields": [
+      { "name": "ct_value", "label": "Ct 값", "type": "number", "unit": "Ct", "required": true },
+      { "name": "result", "label": "판정", "type": "select", "options": ["양성", "음성", "미결정"], "required": true }
+    ]
+  }
+]

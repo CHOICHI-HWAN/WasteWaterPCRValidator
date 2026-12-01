@@ -1,0 +1,59 @@
+name: Deploy web app to Firebase Hosting
+
+# labloger.web.app (Firebase 프로젝트 wwpcr-e6fdf) 에 web/ 폴더를 배포한다.
+# 자동 배포를 쓰려면 저장소 Secret 에 FIREBASE_SERVICE_ACCOUNT (서비스 계정 키 JSON 전체)를 등록한다.
+# Secret 이 없으면 테스트만 하고 배포는 건너뛴다(로컬 컴퓨터에서 firebase deploy 로 배포하는 경우).
+on:
+  push:
+    branches: [main, claude/lablog-ai-smart-notebook-x8yz3b]
+    paths: ['web/**', 'tests/**', 'firebase.json', '.firebaserc', '.github/workflows/deploy-web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting-live
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Draft generator tests (browser port)
+        run: node --test tests/web-draft.test.mjs
+        env:
+          TZ: Asia/Seoul
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: No deploy key — skip (deploy from a local computer instead)
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::FIREBASE_SERVICE_ACCOUNT secret is not set; skipping automatic deploy. See docs/LOCAL_SETUP.md."
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+      # 같은 프로젝트의 다른 사이트(wwpcr.web.app 등)를 절대 덮어쓰지 않도록,
+      # firebase.json 이 labloger 사이트 하나만 가리킬 때만 배포한다.
+      - name: Guard — deploy only to labloger
+        if: env.HAS_KEY == 'true'
+        run: |
+          site=$(node -e "const h=require('./firebase.json').hosting; if (Array.isArray(h)) { console.log('MULTIPLE'); } else { console.log(h.site || 'MISSING'); }")
+          echo "target site: $site"
+          if [ "$site" != "labloger" ]; then
+            echo "::error::firebase.json hosting.site must be exactly 'labloger' (got '$site'). Refusing to deploy."
+            exit 1
+          fi
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: env.HAS_KEY == 'true'
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: wwpcr-e6fdf
+          channelId: live

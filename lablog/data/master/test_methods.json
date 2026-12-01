@@ -1,0 +1,12 @@
+[
+  {
+    "id": "tm-ebola-realstar",
+    "disease_id": "dis-ebola",
+    "name": "유전자검출검사",
+    "method_type": "RT-PCR",
+    "product_name": "RealStar Filovirus Screen RT-PCR Kit (가상 예시)",
+    "manufacturer": "altona Diagnostics (가상 예시)",
+    "catalog_no": "RS-FILO-01",
+    "approved": true
+  }
+]

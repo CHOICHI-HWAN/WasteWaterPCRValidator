@@ -1,0 +1,182 @@
+[
+  {
+    "id": "dis-ebola",
+    "name": "에볼라바이러스병",
+    "name_en": "Ebola disease",
+    "category": "제1급감염병",
+    "pathogen": "에볼라 바이러스 (Ebola virus)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-1]"]
+  },
+  {
+    "id": "dis-marburg",
+    "name": "마버그열",
+    "name_en": "Marburg virus disease",
+    "category": "제1급감염병",
+    "pathogen": "마버그 바이러스 (Marburg virus)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-2]"]
+  },
+  {
+    "id": "dis-lassa",
+    "name": "라싸열",
+    "name_en": "Lassa fever",
+    "category": "제1급감염병",
+    "pathogen": "라싸 바이러스 (Lassa virus)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-3]"]
+  },
+  {
+    "id": "dis-cchf",
+    "name": "크리미안콩고출혈열",
+    "name_en": "Crimean-Congo Hemorrhagic fever",
+    "category": "제1급감염병",
+    "pathogen": "크리미안콩고출혈열 바이러스 (Crimean-Congo hemorrhagic fever virus)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-4]"]
+  },
+  {
+    "id": "dis-sahf",
+    "name": "남아메리카출혈열",
+    "name_en": "South American Hemorrhagic fever",
+    "category": "제1급감염병",
+    "pathogen": "남아메리카출혈열 바이러스 (Junin, Machupo, Guanarito, Sabia 등)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-5]"]
+  },
+  {
+    "id": "dis-rvf",
+    "name": "리프트밸리열",
+    "name_en": "Rift Valley fever",
+    "category": "제1급감염병",
+    "pathogen": "리프트밸리열 바이러스 (Rift Valley fever virus)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-6]"]
+  },
+  {
+    "id": "dis-smallpox",
+    "name": "두창",
+    "name_en": "Smallpox",
+    "category": "제1급감염병",
+    "pathogen": "두창 바이러스 (Variola virus)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-7]"]
+  },
+  {
+    "id": "dis-plague",
+    "name": "페스트",
+    "name_en": "Plague",
+    "category": "제1급감염병",
+    "pathogen": "페스트균 (Yersinia pestis)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-8]"]
+  },
+  {
+    "id": "dis-anthrax",
+    "name": "탄저",
+    "name_en": "Anthrax",
+    "category": "제1급감염병",
+    "pathogen": "탄저균 (Bacillus anthracis)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-9]"]
+  },
+  {
+    "id": "dis-botulism",
+    "name": "보툴리눔독소증",
+    "name_en": "Botulism",
+    "category": "제1급감염병",
+    "pathogen": "클로스트리디움속균 (Clostridium botulinum, C. butyricum, C. baratii 등)의 독소",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-10]"]
+  },
+  {
+    "id": "dis-tularemia",
+    "name": "야토병",
+    "name_en": "Tularemia",
+    "category": "제1급감염병",
+    "pathogen": "야토균 (Francisella tularensis)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-11]"]
+  },
+  {
+    "id": "dis-novel-syndrome",
+    "name": "신종감염병증후군",
+    "name_en": "Novel infectious syndrome",
+    "category": "제1급감염병",
+    "pathogen": "병원체 미특정 (신종)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-12]"]
+  },
+  {
+    "id": "dis-sars",
+    "name": "중증급성호흡기증후군",
+    "name_en": "Severe Acute Respiratory Syndrome (SARS)",
+    "category": "제1급감염병",
+    "pathogen": "사스코로나바이러스 (SARS-CoV)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-13]"]
+  },
+  {
+    "id": "dis-mers",
+    "name": "중동호흡기증후군",
+    "name_en": "Middle East Respiratory Syndrome (MERS)",
+    "category": "제1급감염병",
+    "pathogen": "메르스코로나바이러스 (MERS-CoV)",
+    "report_scope": ["환자", "의사환자", "병원체보유자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-14]"]
+  },
+  {
+    "id": "dis-zoonotic-influenza",
+    "name": "동물인플루엔자 인체감염증",
+    "name_en": "Human infection with zoonotic influenza",
+    "category": "제1급감염병",
+    "pathogen": "동물 인플루엔자 바이러스 (Zoonotic influenza virus)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-15]"]
+  },
+  {
+    "id": "dis-novel-influenza",
+    "name": "신종인플루엔자",
+    "name_en": "Novel influenza",
+    "category": "제1급감염병",
+    "pathogen": "대변이 인플루엔자 바이러스",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-16]"]
+  },
+  {
+    "id": "dis-diphtheria",
+    "name": "디프테리아",
+    "name_en": "Diphtheria",
+    "category": "제1급감염병",
+    "pathogen": "독소형 디프테리아균 (Corynebacterium diphtheriae)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-17]"]
+  },
+  {
+    "id": "dis-nipah",
+    "name": "니파바이러스감염증",
+    "name_en": "Nipah virus infection",
+    "category": "제1급감염병",
+    "pathogen": "니파바이러스 (Nipah virus)",
+    "report_scope": ["환자", "의사환자"],
+    "regulatory_notice_id": "notice-diagnostic-criteria",
+    "regulatory_refs": ["질병관리청고시 제2026-16호(감염병 신고를 위한 진단기준 고시), 2026-10-22 일부개정, [1-18]"]
+  }
+]
