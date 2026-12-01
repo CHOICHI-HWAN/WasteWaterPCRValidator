@@ -555,7 +555,9 @@ async function resultFormSheet() {
   openSheet(`<h2>📋 결과 입력 · ${esc(exp.title)}</h2>
     <p class="hint">검사방법에 연결된 기록 양식입니다(SOP: ${esc(bundle.sop?.title || '미등록')}). 연관 기록(*)은 해당 단계를 수행했을 때만 입력하세요.</p>
     <form id="f">
-      ${forms.map(({ f: form, required }) => `<h3>${esc(form.title)}${required ? '' : ' (선택)'}</h3>${form.fields.map((field) => dynamicFieldHtml(form.key, field, required)).join('')}`).join('')}
+      ${forms.map(({ f: form, required }) => required
+        ? `<h3>${esc(form.title)}</h3>${form.fields.map((field) => dynamicFieldHtml(form.key, field, required)).join('')}`
+        : `<details class="opt-form"><summary>${esc(form.title)} (선택)</summary>${form.fields.map((field) => dynamicFieldHtml(form.key, field, required)).join('')}</details>`).join('')}
       <button class="btn primary block">저장</button>
     </form>`, (s) => {
     wireOcrButtons(s);

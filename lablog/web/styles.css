@@ -219,6 +219,26 @@ table.mt th { color: var(--muted); font-weight: 600; font-size: 12px; }
   .capture-buttons button span { font-size: 22px; }
 }
 
+/* ── 선택(연관) 기록 양식: 기본은 접어 둬서 "결과 입력" 화면이 너무 길어지지 않게 한다 */
+.opt-form { margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 2px 14px; background: var(--surface-2); }
+.opt-form summary { list-style: none; cursor: pointer; padding: 14px 0; font-size: 17px; font-weight: 600; display: flex; align-items: center; }
+.opt-form summary::-webkit-details-marker { display: none; }
+.opt-form summary::after { content: "▸"; margin-left: auto; color: var(--muted); }
+.opt-form[open] summary::after { content: "▾"; }
+.opt-form[open] { padding-bottom: 14px; }
+
+/* ── 모바일에서 내보내기·저장 버튼이 6개까지 늘어나며 줄 끝에 들쭉날쭉 걸리던 것을 막는다 */
+@media (max-width: 640px) {
+  .row.end { flex-direction: column; align-items: stretch; }
+  .row.end > .btn, .row.end > a.btn, .row.end > button { width: 100%; justify-content: center; }
+}
+
+/* ── 데스크톱: 휴대폰 폭 그대로 허허벌판에 떠 있지 않도록 본문을 카드처럼 감싸고 위아래 여백을 준다.
+   상단 바는 그대로 전체 폭(툴바)으로 두고, main(기존 760px 폭, .chips·.capture-buttons와 이미 같은 폭)만 감싼다. */
+@media (min-width: 860px) {
+  main { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 24px 32px 32px; margin-top: 20px; margin-bottom: 20px; }
+}
+
 /* ── 결과서 미리보기("종이") — wwpcr.web.app의 다른 탭(7500FAST·Probit·PRNT)과 같은 서식 */
 .paper .pg { background: #fff; color: #000; padding: 22px 20px; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 8px rgb(0 0 0 / .08); margin-bottom: 14px; font-family: "Noto Serif KR", "Batang", "Malgun Gothic", serif; font-size: 13px; line-height: 1.45; }
 .paper h1 { font-size: 16px; text-align: center; margin: 0 0 14px; }
