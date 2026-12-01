@@ -223,7 +223,7 @@ export function initLogger({ $, saveBlob }) {
       <div class="row" style="margin-top:10px">
         <button type="button" data-add="${s.id}">➕ 행 추가</button>
         <button type="button" data-clear="${s.id}">🗑️ 지우기</button>
-        <button type="button" data-ocr-btn="${s.id}" title="사진을 찍으면 선택해 둔 칸에 인식된 글자를 넣어요 (이 기기 안에서만 처리, 한/영)">📷 사진으로 인식 (선택)</button>
+        <button type="button" data-ocr-btn="${s.id}" title="카메라로 찍으면 선택해 둔 칸에 인식된 글자를 넣어요 (이 기기 안에서만 처리, 한/영)">📷 카메라 OCR 인식 (선택)</button>
         <input type="file" accept="image/*" capture="environment" data-ocr="${s.id}" hidden>
       </div>
     </section>`).join('');
@@ -240,7 +240,7 @@ export function initLogger({ $, saveBlob }) {
     const clearId = e.target.closest('[data-clear]')?.dataset.clear;
     if (clearId) { if (confirm('이 표의 내용을 모두 지울까요? 되돌릴 수 없어요.')) clearSheet(SHEETS.find((s) => s.id === clearId)); return; }
     const ocrId = e.target.closest('[data-ocr-btn]')?.dataset.ocrBtn;
-    if (ocrId) { $(`input[data-ocr="${ocrId}"]`).click(); return; }
+    if (ocrId) { document.querySelector(`input[data-ocr="${ocrId}"]`)?.click(); return; }
     const del = e.target.closest('[data-delrow]');
     if (del) {
       const spec = SHEETS.find((s) => s.id === del.dataset.delrow);
