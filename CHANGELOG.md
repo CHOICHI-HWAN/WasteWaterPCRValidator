@@ -2,6 +2,10 @@
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## [0.37.7] - 2026-12-01
+### 수정
+- **LabLoger 결과서 문구 정리** — 제목을 "LabLoger 진단검사 기록"에서 "검사일지"로 바꾸고, 안내문의 "생성: Park&Choi Heavenly Lab(LabPhobia) LabLoger · (시각)" 줄을 뺐다.
+
 ## [0.37.6] - 2026-12-01
 ### 추가
 - **LabLoger 핵산추출방법**: 추출방법을 자동/메뉴얼 중 고르고, **메뉴얼이면 추출장비 칸이 잠긴다**(스프레드시트·간편 입력 모두). 추출시약은 Promega·Qiagen·Thermo Fisher 중 고르거나 직접 입력 가능(간편 입력은 선택 목록, 스프레드시트는 자유 입력 — Jspreadsheet의 dropdown이 자유 입력을 막는 검색창이라 어쩔 수 없이 이렇게 나눴다).
