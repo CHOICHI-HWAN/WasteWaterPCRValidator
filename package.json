@@ -1,6 +1,6 @@
 {
   "name": "wastewater-pcr-validator",
-  "version": "0.36.2",
+  "version": "0.36.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "serve": "firebase serve --only hosting",
     "deploy": "node tools/sync-docs.js && node tools/release.mjs && firebase deploy --only hosting",
     "sync-docs": "node tools/sync-docs.js",
+    "sync-lablog": "node tools/sync-lablog.js",
     "build:exe": "node tools/build-exe.mjs",
     "build:exe:linux": "node tools/build-exe.mjs --linux",
     "release": "node tools/release.mjs"

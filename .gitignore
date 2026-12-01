@@ -12,6 +12,7 @@ build/
 desktop/go/assets.bin
 public/downloads/
 public/releases.json
+public/lablog/
 
 src-tauri/target/
 src-tauri/gen/
