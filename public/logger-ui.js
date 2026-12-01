@@ -12,7 +12,7 @@ const SHEETS = [
   {
     id: 'logRecv', num: 1, title: '검체 접수', example: '예) P0001, 26-HP-EV-002, 전혈, 적',
     columns: [
-      { title: '방통번호', width: 110 },
+      { title: '검사의뢰번호', width: 120 },
       { title: '기관검체고유번호', width: 150 },
       { title: '검체종류', width: 100 },
       { title: '적/부', width: 70, type: 'dropdown', source: ['적', '부'] },

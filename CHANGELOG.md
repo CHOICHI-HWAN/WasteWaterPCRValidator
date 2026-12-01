@@ -2,6 +2,10 @@
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## [0.37.13] - 2026-12-01
+### 수정
+- **LabLoger 검체 접수**: "방통번호" 열 이름을 "검사의뢰번호"로 바꿨다.
+
 ## [0.37.12] - 2026-12-01
 ### 수정
 - **탭 순서 변경** — LabLoger를 7500FAST 앞으로 옮겼다(직선성 검증 · Probit · LabLoger · 7500FAST · PRNT).
