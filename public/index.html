@@ -346,12 +346,15 @@
   body:not(.auth-ok) .menubar, body:not(.auth-ok) .hero, body:not(.auth-ok) .betabox, body:not(.auth-ok) .layout { display:none; }
   #authGate { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:var(--bg); padding:20px; }
   #authGate .box { max-width:360px; width:100%; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px 24px; text-align:center; box-shadow:0 8px 30px rgba(0,0,0,.12); }
-  #authGate h2 { margin:0 0 8px; font-size:18px; }
-  #authGate p { margin:0 0 16px; font-size:13.5px; color:var(--muted); line-height:1.5; }
-  #authGate button, #authGate input[type="text"] { width:100%; box-sizing:border-box; padding:10px 14px; border-radius:10px; border:1px solid var(--line); font-size:14px; }
-  #authGate button { background:var(--accent); color:#fff; border:none; cursor:pointer; font-weight:600; margin-top:4px; }
-  #authGate button.secondary { background:transparent; color:var(--fg); border:1px solid var(--line); margin-top:10px; }
-  #authGate input[type="text"] { margin-bottom:10px; background:var(--bg); color:var(--fg); }
+  #authGate h1 { margin:0 0 8px; font-size:20px; color:var(--fg); }
+  #authGate p { margin:0 0 16px; font-size:13.5px; color:var(--mut); line-height:1.5; }
+  #authGate .txt { width:100%; box-sizing:border-box; padding:10px 14px; border-radius:10px; border:1px solid var(--line); font-size:14px; margin-bottom:10px; background:var(--bg); color:var(--fg); }
+  #authGate button { width:100%; box-sizing:border-box; padding:10px 14px; border-radius:10px; font-size:14px; cursor:pointer; font-weight:600; margin-top:8px; font:inherit; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  #authGate .gbtn, #authGate .primary { background:var(--acc); color:#fff; border:1px solid var(--acc); }
+  #authGate .linkbtn2 { background:none; border:0; color:var(--acc); font-weight:600; text-decoration:underline; }
+  #authGate .badge2 { display:inline-block; padding:4px 12px; border-radius:99px; font-size:12px; font-weight:700; margin-bottom:10px; }
+  #authGate .badge2.pending { background:var(--accsoft); color:var(--acc); }
+  #authGate .badge2.rejected { background:#ffe3e3; color:#e5484d; }
   #authGate .err { color:#e5484d; font-size:12.5px; margin-top:8px; }
 </style>
 </head>
