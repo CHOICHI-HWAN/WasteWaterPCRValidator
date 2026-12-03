@@ -16,6 +16,11 @@ service cloud.firestore {
 
       allow update: if isAdmin();
       allow delete: if isAdmin();
+
+      // LabLoger 기록 백업(이 사람 본인만, 30일 지나면 클라이언트/TTL이 지움)
+      match /labRecords/{recordId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
     }
   }
 }

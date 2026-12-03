@@ -2,11 +2,28 @@
 // Copyright (C) 2026 치치박사&박박사
 // LabLoger 탭: 진단검사 기록(검체 접수 → 전처리 → 핵산추출 → 유전자증폭)을 입력한다.
 // 간편 입력(줄마다 라벨 있는 칸)과 스프레드시트(Jspreadsheet CE) 두 가지 보기를 토글하고, 값은 항상 같이 움직인다(표준곡선 Ct 입력과 같은 방식).
-// 가볍게: 서버·저장 없음 — 이 탭을 열어 둔 동안만 메모리에 있다.
+// 목록에 저장하면(localStorage, 이 브라우저에만) 나중에 눌러서 이어 입력할 수 있다 — 서버에는 저장하지 않는다.
 import { recognizeText } from './ocr-lite.js';
 import { buildModel, renderPages, buildHwpx } from './logger-report.js';
+import { available as cloudAvailable, pushRecord as cloudPush, deleteRecordRemote as cloudDelete, pullRecords as cloudPull } from './logger-cloud.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- 목록 저장(이 브라우저에만, localStorage) ----------
+const STORE_KEY = 'labloger.records.v1';
+
+function loadRecords() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+function saveRecords(arr) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(arr)); } catch { /* 저장 공간 부족 등은 무시 */ }
+}
+function newId() {
+  return (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
 
 const SHEETS = [
   {
@@ -215,6 +232,153 @@ export function initLogger({ $, saveBlob }) {
     } catch (e) { alert('글자 인식 실패: ' + e.message); }
   }
 
+  // ---------- 목록(저장된 기록) ----------
+  let activeId = null;
+
+  function hasData(rows) {
+    return (rows || []).some((row) => (row || []).some((v) => String(v ?? '').trim() !== ''));
+  }
+
+  function furthestStep(data) {
+    let idx = -1;
+    SHEETS.forEach((s, i) => { if (hasData(data.sheets?.[i]?.rows)) idx = i; });
+    return idx;
+  }
+
+  function fmtTime(iso) {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function updateActiveIndicator() {
+    const el = $('logActiveRecord');
+    if (activeId) {
+      const rec = loadRecords().find((r) => r.id === activeId);
+      el.textContent = rec ? `목록에 저장됨${cloudAvailable() ? ' · 서버 백업(30일)' : ''} · 마지막 저장 ${fmtTime(rec.updatedAt)}` : '아직 목록에 저장하지 않았어요 — 새로고침·탭을 닫으면 사라져요.';
+    } else {
+      el.textContent = '아직 목록에 저장하지 않았어요 — 새로고침·탭을 닫으면 사라져요.';
+    }
+    $('logComplete').hidden = !activeId;
+  }
+
+  function renderRecordList() {
+    const host = $('logRecordList');
+    const list = loadRecords().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    if (!list.length) { host.innerHTML = '<p class="logrec-empty">아직 저장된 기록이 없어요. 아래 표를 입력하고 "목록에 저장"을 눌러 보세요.</p>'; return; }
+    host.innerHTML = list.map((rec) => {
+      const idx = furthestStep(rec.data);
+      const label = idx < 0 ? '비어 있음' : `${SHEETS[idx].title}까지 입력`;
+      const title = esc(`${rec.data.author || '(이름 없음)'} · ${rec.data.date || ''}`);
+      return `
+      <div class="logrec-item${rec.id === activeId ? ' on' : ''}" data-open="${rec.id}" role="button" tabindex="0">
+        <div class="lr-main">
+          <div class="lr-title">${title}</div>
+          <div class="lr-sub">마지막 저장 ${fmtTime(rec.updatedAt)}</div>
+        </div>
+        <span class="lr-badge">${esc(label)}</span>
+        <button type="button" class="lr-del" data-del="${rec.id}" title="목록에서 삭제">✕</button>
+      </div>`;
+    }).join('');
+  }
+
+  function resetEditor() {
+    $('logAuthor').value = '';
+    $('logDate').value = todayStr();
+    $('logDatePick').value = todayStr();
+    $('logDate').classList.remove('bad');
+    SHEETS.forEach((s) => { sheets.get(s.id)?.setData(padded(s, [])); applyAll(s); if (mode === 'simple') renderSimple(s); });
+  }
+
+  function applyRecordData(data) {
+    $('logAuthor').value = data.author || '';
+    $('logDate').value = data.date || todayStr();
+    $('logDatePick').value = DATE_RE.test($('logDate').value) ? $('logDate').value : todayStr();
+    $('logDate').classList.remove('bad');
+    SHEETS.forEach((s, i) => {
+      sheets.get(s.id)?.setData(padded(s, data.sheets?.[i]?.rows ?? []));
+      applyAll(s);
+      if (mode === 'simple') renderSimple(s);
+    });
+  }
+
+  function startNewRecord() {
+    activeId = null;
+    resetEditor();
+    updateActiveIndicator();
+    renderRecordList();
+  }
+
+  function saveRecord() {
+    const data = collectData();
+    const records = loadRecords();
+    const now = new Date().toISOString();
+    let rec;
+    if (activeId) {
+      rec = records.find((r) => r.id === activeId);
+      if (rec) { rec.data = data; rec.updatedAt = now; }
+      else { rec = { id: activeId, data, updatedAt: now }; records.push(rec); }
+    } else {
+      activeId = newId();
+      rec = { id: activeId, data, updatedAt: now };
+      records.push(rec);
+    }
+    saveRecords(records);
+    updateActiveIndicator();
+    renderRecordList();
+    if (cloudAvailable()) cloudPush(rec).then(() => updateActiveIndicator());
+  }
+
+  function openRecord(id) {
+    const rec = loadRecords().find((r) => r.id === id);
+    if (!rec) return;
+    activeId = id;
+    applyRecordData(rec.data);
+    updateActiveIndicator();
+    renderRecordList();
+  }
+
+  function removeRecord(id) {
+    saveRecords(loadRecords().filter((r) => r.id !== id));
+    if (activeId === id) { activeId = null; resetEditor(); updateActiveIndicator(); }
+    renderRecordList();
+    if (cloudAvailable()) cloudDelete(id);
+  }
+
+  // 로그인한 사람의 Firestore 백업과 이 브라우저의 목록을 맞춘다(최선 노력 — 실패해도 로컬 목록은 그대로 씀).
+  // 서버가 더 최신이면(다른 기기에서 저장) 받아오고, 이 기기가 더 최신이거나 서버에 없으면 올려 백업한다.
+  async function syncCloud() {
+    if (!cloudAvailable()) return;
+    const remote = await cloudPull();
+    if (!remote.length && !loadRecords().length) return;
+    const byId = new Map(loadRecords().map((r) => [r.id, r]));
+    let changed = false;
+    for (const r of remote) {
+      const loc = byId.get(r.id);
+      if (!loc || (r.updatedAt || '') > (loc.updatedAt || '')) { byId.set(r.id, r); changed = true; }
+    }
+    const merged = [...byId.values()];
+    if (changed) { saveRecords(merged); renderRecordList(); }
+    const remoteIds = new Map(remote.map((r) => [r.id, r]));
+    merged.forEach((r) => {
+      const rem = remoteIds.get(r.id);
+      if (!rem || (r.updatedAt || '') > (rem.updatedAt || '')) cloudPush(r);
+    });
+  }
+
+  async function completeRecord() {
+    if (!activeId) return;
+    if (!confirm('지금 입력한 내용을 HWPX로 내보낸 뒤, 목록에서 이 기록을 삭제할까요?')) return;
+    try {
+      await exportHwpx();
+    } catch (e) {
+      alert('HWPX 내보내기 실패: ' + e.message);
+      return;
+    }
+    removeRecord(activeId);
+  }
+
   $('logSheets').innerHTML = SHEETS.map((s) => `
     <section class="card">
       <div class="chead"><span class="step">${s.num}</span><h2>${s.title}</h2>${s.example ? `<span class="hint">${s.example}</span>` : ''}</div>
@@ -230,10 +394,36 @@ export function initLogger({ $, saveBlob }) {
 
   SHEETS.forEach(buildSheet);
   setMode('simple');
+  updateActiveIndicator();
+  renderRecordList();
+  syncCloud();
 
   $('logTabSimple').addEventListener('click', () => setMode('simple'));
   $('logTabSheet').addEventListener('click', () => setMode('sheet'));
   $('logSample').addEventListener('click', loadSample);
+  $('logSaveRecord').addEventListener('click', saveRecord);
+  $('logComplete').addEventListener('click', completeRecord);
+  $('logNewRecord').addEventListener('click', () => {
+    if (activeId || collectData().sheets.some((s) => hasData(s.rows))) {
+      if (!confirm('지금 입력 중인 내용은 저장하지 않으면 사라져요. 새 기록을 시작할까요?')) return;
+    }
+    startNewRecord();
+  });
+  $('logRecordList').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      e.stopPropagation();
+      if (confirm('이 기록을 목록에서 삭제할까요? 되돌릴 수 없어요.')) removeRecord(del.dataset.del);
+      return;
+    }
+    const open = e.target.closest('[data-open]');
+    if (open) {
+      if (activeId && activeId !== open.dataset.open && collectData().sheets.some((s) => hasData(s.rows))) {
+        if (!confirm('지금 입력 중인 내용은 저장하지 않으면 사라져요. 다른 기록을 열까요?')) return;
+      }
+      openRecord(open.dataset.open);
+    }
+  });
   $('logSheets').addEventListener('click', (e) => {
     const addId = e.target.closest('[data-add]')?.dataset.add;
     if (addId) { sheets.get(addId)?.insertRow(); if (mode === 'simple') renderSimple(SHEETS.find((s) => s.id === addId)); return; }
