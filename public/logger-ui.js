@@ -151,6 +151,10 @@ export function initLogger({ $, saveBlob }) {
     });
     sheets.set(spec.id, Array.isArray(r) ? r[0] : r.worksheets?.[0] ?? r);
     applyAll(spec);
+    // Jspreadsheet CE의 onafterchanges는 (이 버전에서) 드롭다운 선택·직접 타이핑 모두 자동으로는 안 불려서
+    // 셀 하나를 고치는 모든 조작(클릭으로 드롭다운 고르기, 타이핑 후 Enter/Tab/클릭으로 빠져나가기) 뒤에 직접 다시 적용한다.
+    host.addEventListener('mouseup', () => setTimeout(() => { applyAll(spec); if (mode === 'simple') renderSimple(spec); }, 30));
+    host.addEventListener('keyup', () => setTimeout(() => { applyAll(spec); if (mode === 'simple') renderSimple(spec); }, 30));
   }
 
   function clearSheet(spec) {
