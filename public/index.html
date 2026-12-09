@@ -856,7 +856,7 @@
     </div>
     <div id="qcrEvalPanel" hidden>
       <section class="card">
-        <div class="chead"><h2>✅ 내부정도관리(시약) — 평가결과</h2><span class="hint">계획서(HWPX)를 첨부하고, 실제 증폭에 쓴 .eds 파일을 올리면 결과를 요약해 넣어요. 의견과 판정을 적어 주세요.</span></div>
+        <div class="chead"><h2>✅ 내부정도관리(시약) — 평가결과</h2><span class="hint">계획서(HWPX)를 첨부하고, 실제 증폭에 쓴 .eds 파일을 올려 웰마다 추출/증폭·신규/기존 시약을 지정하면 결과를 비교해 넣어요. 의견과 판정을 적어 주세요.</span></div>
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qcr_eval_author" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcr_eval_date" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcr_eval_datePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
@@ -867,6 +867,7 @@
         </div>
         <p class="note" id="qcr_eval_fileMsg"></p>
         <div class="scroll" id="qcr_eval_edsTable"></div>
+        <div class="scroll" id="qcr_eval_wellTags"></div>
         <label>평가 의견<textarea id="qcr_eval_opinion" class="txt" rows="3" placeholder="평가 의견을 적어 주세요"></textarea></label>
         <label style="flex:0 0 220px">판정<select id="qcr_eval_verdict" class="txt"><option value="">선택</option><option value="적합">적합</option><option value="조건부 적합">조건부 적합</option><option value="부적합">부적합</option></select></label>
       </section>
@@ -943,13 +944,18 @@
     </div>
     <div id="qcpEvalPanel" hidden>
       <section class="card">
-        <div class="chead"><h2>✅ 내부정도관리(인력) — 평가결과</h2><span class="hint">계획서(HWPX)를 첨부하고 의견·판정을 적어 주세요.</span></div>
+        <div class="chead"><h2>✅ 내부정도관리(인력) — 평가결과</h2><span class="hint">계획서(HWPX)를 첨부하고, 실제 증폭에 쓴 .eds 파일을 올려 웰마다 신규/기존 인력을 지정하면 결과를 비교해 넣어요. 의견과 판정을 적어 주세요.</span></div>
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qcp_eval_author" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcp_eval_date" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcp_eval_datePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
         </div>
-        <label class="drop" style="cursor:pointer">📄 계획서(HWPX) 첨부<input id="qcp_eval_planFile" type="file" accept=".hwpx" hidden></label>
+        <div class="row">
+          <label class="drop" style="cursor:pointer;flex:1"><span>📄 계획서(HWPX) 첨부<input id="qcp_eval_planFile" type="file" accept=".hwpx" hidden></span></label>
+          <label class="drop" style="cursor:pointer;flex:1"><span>🧫 .eds 파일 업로드<input id="qcp_eval_edsFile" type="file" accept=".eds" hidden></span></label>
+        </div>
         <p class="note" id="qcp_eval_fileMsg"></p>
+        <div class="scroll" id="qcp_eval_edsTable"></div>
+        <div class="scroll" id="qcp_eval_wellTags"></div>
         <label>평가 의견<textarea id="qcp_eval_opinion" class="txt" rows="3" placeholder="평가 의견을 적어 주세요"></textarea></label>
         <label style="flex:0 0 220px">판정<select id="qcp_eval_verdict" class="txt"><option value="">선택</option><option value="적합">적합</option><option value="조건부 적합">조건부 적합</option><option value="부적합">부적합</option></select></label>
       </section>
@@ -1022,13 +1028,18 @@
     </div>
     <div id="qceEvalPanel" hidden>
       <section class="card">
-        <div class="chead"><h2>✅ 내부정도관리(장비) — 평가결과</h2><span class="hint">계획서(HWPX)를 첨부하고 의견·판정을 적어 주세요.</span></div>
+        <div class="chead"><h2>✅ 내부정도관리(장비) — 평가결과</h2><span class="hint">계획서(HWPX)를 첨부하고, 실제 증폭에 쓴 .eds 파일을 올려 웰마다 신규/기존 장비를 지정하면 결과를 비교해 넣어요. 의견과 판정을 적어 주세요.</span></div>
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qce_eval_author" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qce_eval_date" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qce_eval_datePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
         </div>
-        <label class="drop" style="cursor:pointer">📄 계획서(HWPX) 첨부<input id="qce_eval_planFile" type="file" accept=".hwpx" hidden></label>
+        <div class="row">
+          <label class="drop" style="cursor:pointer;flex:1"><span>📄 계획서(HWPX) 첨부<input id="qce_eval_planFile" type="file" accept=".hwpx" hidden></span></label>
+          <label class="drop" style="cursor:pointer;flex:1"><span>🧫 .eds 파일 업로드<input id="qce_eval_edsFile" type="file" accept=".eds" hidden></span></label>
+        </div>
         <p class="note" id="qce_eval_fileMsg"></p>
+        <div class="scroll" id="qce_eval_edsTable"></div>
+        <div class="scroll" id="qce_eval_wellTags"></div>
         <label>평가 의견<textarea id="qce_eval_opinion" class="txt" rows="3" placeholder="평가 의견을 적어 주세요"></textarea></label>
         <label style="flex:0 0 220px">판정<select id="qce_eval_verdict" class="txt"><option value="">선택</option><option value="적합">적합</option><option value="조건부 적합">조건부 적합</option><option value="부적합">부적합</option></select></label>
       </section>

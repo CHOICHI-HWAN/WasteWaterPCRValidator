@@ -59,8 +59,13 @@ export function buildEquipmentModel(data) {
 }
 
 const TOPIC_LABEL = { reagent: '시약', personnel: '인력', equipment: '장비' };
+const WELL_TAG_LABEL = {
+  reagent: { 'ext-new': '추출시약·신규', 'ext-old': '추출시약·기존', 'amp-new': '증폭시약·신규', 'amp-old': '증폭시약·기존' },
+  personnel: { new: '신규인력', old: '기존인력' },
+  equipment: { new: '신규장비', old: '기존장비' },
+};
 
-// data: { author, date, planFileName, opinion, verdict, edsSummary?: [{sample,target,n,pos,mean}] }
+// data: { author, date, planFileName, opinion, verdict, edsSummary?: [{sample,target,n,pos,mean}], edsWells?: [{well,sample}], wellTags?: {well: tag} }
 export function buildEvalModel(topic, data) {
   const B = [
     { t: 'title', text: `내부정도관리(${TOPIC_LABEL[topic] ?? topic}) 평가결과` },
@@ -75,6 +80,24 @@ export function buildEvalModel(topic, data) {
     const head = ['시료', '표적', '반복', '양성', 'Ct 평균'];
     const rows = data.edsSummary.map((r) => [r.sample, r.target, String(r.n), String(r.pos), r.mean != null ? r.mean.toFixed(2) : '–']);
     B.push({ t: 'table', small: true, head, rows: rows.length ? rows : [head.map(() => '')] });
+  }
+  if (data.edsWells?.length) {
+    const tagLabel = WELL_TAG_LABEL[topic] || {};
+    const byTag = new Map();
+    for (const w of data.edsWells) {
+      const tag = data.wellTags?.[w.well]; if (!tag) continue;
+      const wellCts = (data.edsSummary || []).flatMap((r) => (r.wells?.includes(w.well) ? [r] : []));
+      const o = byTag.get(tag) ?? { label: tagLabel[tag] ?? tag, wells: 0, pos: 0, sum: 0 };
+      o.wells++;
+      for (const r of wellCts) if (r.mean != null) { o.pos++; o.sum += r.mean; }
+      byTag.set(tag, o);
+    }
+    if (byTag.size) {
+      B.push({ t: 'h', text: `${n++}. 신규/기존 비교` });
+      const head = ['구분', '웰 수', 'Ct 평균'];
+      const rows = [...byTag.values()].map((o) => [o.label, String(o.wells), o.pos ? (o.sum / o.pos).toFixed(2) : '–']);
+      B.push({ t: 'table', small: true, head, rows });
+    }
   }
   B.push({ t: 'h', text: `${n++}. 평가 의견` });
   B.push({ t: 'p', text: data.opinion || '–' });

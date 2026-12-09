@@ -370,10 +370,21 @@ function initEquipmentPlan({ $, saveBlob }) {
   return { report, exportHwpx, name, collectData };
 }
 
-// ---------- 평가결과(공통): 계획서(HWPX) 첨부 + (시약만) .eds 업로드 + 의견·판정 ----------
+// 웰 하나가 어떤 신규/기존 인력·시약·장비로 처리됐는지 지정하는 선택지(평가결과 eds 탭마다 다름)
+const WELL_TAG_OPTIONS = {
+  reagent: [
+    ['', '미지정'], ['ext-new', '추출시약·신규'], ['ext-old', '추출시약·기존'],
+    ['amp-new', '증폭시약·신규'], ['amp-old', '증폭시약·기존'],
+  ],
+  personnel: [['', '미지정'], ['new', '신규인력'], ['old', '기존인력']],
+  equipment: [['', '미지정'], ['new', '신규장비'], ['old', '기존장비']],
+};
+
+// ---------- 평가결과(공통): 계획서(HWPX) 첨부 + .eds 업로드 + 웰별 신규/기존 지정 + 의견·판정 ----------
 function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}) {
   wireDateField($, `${prefix}_date`, `${prefix}_datePick`);
-  let planFileName = '', edsFileName = '', edsSummary = null;
+  const topicKey = topic === '시약' ? 'reagent' : topic === '인력' ? 'personnel' : 'equipment';
+  let planFileName = '', edsFileName = '', edsSummary = null, edsWells = [], wellTags = {};
 
   function updateFileMsg() {
     const parts = [];
@@ -395,6 +406,23 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
       edsSummary.map((r) => `<tr><td>${esc(r.sample)}</td><td>${esc(r.target)}</td><td>${r.n}</td><td>${r.pos}</td><td>${r.mean != null ? r.mean.toFixed(2) : '–'}</td></tr>`).join('')
     }</tbody></table>`;
   }
+
+  function renderWellTags() {
+    const host = $(`${prefix}_wellTags`); if (!host) return;
+    if (!edsWells.length) { host.innerHTML = ''; return; }
+    const opts = WELL_TAG_OPTIONS[topicKey];
+    host.innerHTML = `<p class="note">이 eds의 각 웰이 어떤 ${topic === '시약' ? '시약' : topic === '인력' ? '인력' : '장비'}으로 처리됐는지 지정해 주세요(신규/기존 비교에 쓰여요).</p>
+      <table class="drt"><thead><tr><th>웰</th><th>시료</th><th>구분</th></tr></thead><tbody>${
+        edsWells.map((w) => `<tr><td>${esc(w.well)}</td><td>${esc(w.sample)}</td><td><select class="txt wtag" data-well="${esc(w.well)}">${
+          opts.map(([v, label]) => `<option value="${esc(v)}" ${wellTags[w.well] === v ? 'selected' : ''}>${esc(label)}</option>`).join('')
+        }</select></td></tr>`).join('')
+      }</tbody></table>`;
+    host.querySelectorAll('.wtag').forEach((sel) => sel.addEventListener('change', () => {
+      const v = sel.value; const well = sel.dataset.well;
+      if (v) wellTags[well] = v; else delete wellTags[well];
+    }));
+  }
+
   if (withEds) {
     $(`${prefix}_edsFile`).addEventListener('change', async (e) => {
       const file = e.target.files[0]; if (!file) return;
@@ -402,7 +430,10 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
         if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패');
         const data = await readEds(await file.arrayBuffer(), JSZip);
         edsFileName = file.name; edsSummary = summarize(data);
-        renderEdsTable(); updateFileMsg();
+        const seen = new Set();
+        edsWells = data.reads.filter((r) => !seen.has(r.well) && seen.add(r.well)).map((r) => ({ well: r.well, sample: r.sample }));
+        wellTags = {};
+        renderEdsTable(); renderWellTags(); updateFileMsg();
       } catch (err) { $(`${prefix}_fileMsg`).textContent = 'eds 읽기 실패: ' + err.message; }
     });
   }
@@ -413,7 +444,7 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
       date: $(`${prefix}_date`).value,
       planFileName, opinion: $(`${prefix}_opinion`).value.trim(), verdict: $(`${prefix}_verdict`).value,
     };
-    if (withEds) { d.edsFileName = edsFileName; d.edsSummary = edsSummary; }
+    if (withEds) { d.edsFileName = edsFileName; d.edsSummary = edsSummary; d.edsWells = edsWells; d.wellTags = wellTags; }
     return d;
   }
   async function applyData(data) {
@@ -421,14 +452,17 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
     $(`${prefix}_date`).value = data.date || todayStr();
     $(`${prefix}_datePick`).value = DATE_RE.test($(`${prefix}_date`).value) ? $(`${prefix}_date`).value : todayStr();
     planFileName = data.planFileName || '';
-    if (withEds) { edsFileName = data.edsFileName || ''; edsSummary = data.edsSummary || null; renderEdsTable(); }
+    if (withEds) {
+      edsFileName = data.edsFileName || ''; edsSummary = data.edsSummary || null;
+      edsWells = data.edsWells || []; wellTags = data.wellTags || {};
+      renderEdsTable(); renderWellTags();
+    }
     $(`${prefix}_opinion`).value = data.opinion || '';
     $(`${prefix}_verdict`).value = data.verdict || '';
     updateFileMsg();
   }
   function name() { return safeName(`내부정도관리_${topic}_${($(`${prefix}_date`).value || todayStr()).replaceAll('-', '')}`); }
   async function report() {
-    const topicKey = topic === '시약' ? 'reagent' : topic === '인력' ? 'personnel' : 'equipment';
     const model = buildEvalModel(topicKey, collectData());
     return { model, pages: renderPages(model, {}) };
   }
@@ -447,8 +481,8 @@ export function initQc({ $, saveBlob }) {
   const personnelPlan = initPersonnelPlan({ $, saveBlob });
   const equipmentPlan = initEquipmentPlan({ $, saveBlob });
   const reagentEval = initEval({ $, saveBlob }, '시약', 'qcr_eval', 'reagent-eval', { withEds: true });
-  const personnelEval = initEval({ $, saveBlob }, '인력', 'qcp_eval', 'personnel-eval', { withEds: false });
-  const equipmentEval = initEval({ $, saveBlob }, '장비', 'qce_eval', 'equipment-eval', { withEds: false });
+  const personnelEval = initEval({ $, saveBlob }, '인력', 'qcp_eval', 'personnel-eval', { withEds: true });
+  const equipmentEval = initEval({ $, saveBlob }, '장비', 'qce_eval', 'equipment-eval', { withEds: true });
 
   function setSub(next) {
     $('qcSubReagent').classList.toggle('on', next === 'reagent');
