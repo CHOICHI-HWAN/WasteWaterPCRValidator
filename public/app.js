@@ -16,6 +16,7 @@ import { plotSvg, fmtC, doseTable } from './probit-ui.js';
 import { initEds } from './eds-ui.js';
 import { initPrnt } from './prnt-ui.js';
 import { initLogger } from './logger-ui.js';
+import { initQc } from './qc-ui.js';
 import { buildProbitModel, svgToPng } from './probit-report.js';
 import { renderPages, buildHwpx } from './eds-report.js';
 import { APP_INFO } from './version.js';
@@ -531,10 +532,10 @@ function cell(newS, old, flag, attrs = '') {
 
 let pvMode = 'lin';
 // 보고서 파일 이름: 미리보기 창의 "파일 이름" 칸을 채워 두면(비우면 자동 이름) 미리보기 · PDF/PNG 다운로드 · HWPX 내보내기에 모두 같이 쓴다.
-const pvDefaultBase = () => (pvMode === 'eds' ? eds.name() : pvMode === 'pb' ? 'Probit_LoD_결과서' : pvMode === 'prnt' ? prnt.name() : pvMode === 'log' ? logger.name() : 'BCoV_숙련도평가_결과서');
+const pvDefaultBase = () => (pvMode === 'eds' ? eds.name() : pvMode === 'pb' ? 'Probit_LoD_결과서' : pvMode === 'prnt' ? prnt.name() : pvMode === 'log' ? logger.name() : pvMode === 'qcr' ? qc.reagent.name() : pvMode === 'qcp' ? qc.personnel.name() : pvMode === 'qce' ? qc.equipment.name() : 'BCoV_숙련도평가_결과서');
 const pvOverrideBase = () => $('pvFileName').value.trim().replace(/[\\/:*?"<>|]/g, '_');
 const pvBase = () => pvOverrideBase() || pvDefaultBase();
-const pvName = (ext) => (pvMode === 'eds' ? `${pvBase()}_7500FAST_결과서.${ext}` : pvMode === 'prnt' ? `${pvBase()}_PRNT_결과서.${ext}` : pvMode === 'log' ? `${pvBase()}_진단검사기록.${ext}` : `${pvBase()}.${ext}`);
+const pvName = (ext) => (pvMode === 'eds' ? `${pvBase()}_7500FAST_결과서.${ext}` : pvMode === 'prnt' ? `${pvBase()}_PRNT_결과서.${ext}` : pvMode === 'log' ? `${pvBase()}_진단검사기록.${ext}` : pvMode === 'qcr' ? `${pvBase()}_내부정도관리(시약)_결과서.${ext}` : pvMode === 'qcp' ? `${pvBase()}_내부정도관리(인력)_결과서.${ext}` : pvMode === 'qce' ? `${pvBase()}_내부정도관리(장비)_결과서.${ext}` : `${pvBase()}.${ext}`);
 async function renderPreview() {
   pvMode = 'lin'; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = false;
   try { await ensureTemplate(); } catch (e) { $('pvNote').textContent = e.message; }
@@ -745,6 +746,10 @@ const MENUS = {
     title: 'LabLoger — 진단검사 기록', sub: '검체 접수 → 전처리 → 핵산추출 → 유전자증폭을 스프레드시트 형식으로 빠르게 입력해요.', doc: 'LabLoger 진단검사 기록', foot: 'LabLoger — 진단검사 기록 스프레드시트',
     beta: '<b>LabLoger</b> 목록에 저장하면 이 브라우저(이 기기)에만 남아요 — 다른 기기·브라우저에서는 안 보여요. 아직 "목록에 저장"을 안 누른 내용은 탭을 닫거나 새로고침하면 사라져요.',
     about: '검체 접수 · 검체 전처리 · 핵산추출 · 유전자증폭을 스프레드시트 형식으로 입력하는 <b>진단검사 기록</b> 화면. 서버로 전송되지 않고, "목록에 저장"한 기록만 이 브라우저에 남아요.', abeta: '이 브라우저에만 저장 · 서버 전송 없음' },
+  qc: { panel: 'panelQc', btn: 'mtQc', hash: '#qc', theme: 'qctheme', icon: 'icoQc', color: '#2b6cb0', chip: '시약 · 인력 · 장비 계획/평가결과', fx: false, topics: 'topicsQc',
+    title: '내부정도관리 — 시약 · 인력 · 장비', sub: '내부정도관리(시약/인력/장비)의 계획·평가결과를 입력해 결과서(HWPX)로 내보내요.', doc: '내부정도관리', foot: '내부정도관리 — 시약 · 인력 · 장비 계획/평가결과',
+    beta: '<b>내부정도관리</b> 탭입니다. 입력한 내용은 서버로 전송되지 않고 저장도 되지 않아요(새로고침하면 사라져요) — 다 입력했으면 바로 HWPX로 내보내 두세요.',
+    about: '<b>내부정도관리(시약 · 인력 · 장비)</b>의 계획·평가결과를 입력하는 화면. 시약은 간편 입력·스프레드시트 두 가지로, 인력은 인원수만큼 이름 칸이, 장비는 기존·신규 장비명을 입력해 각각 결과서(HWPX)로 내보내요.', abeta: '서버 전송 없음 · 저장 안 됨' },
 };
 let currentTab = 'main';
 function showMenu(m) {
@@ -765,12 +770,13 @@ $('mtMain').addEventListener('click', () => showMenu('main'));
 $('mtEds').addEventListener('click', () => showMenu('eds'));
 $('mtPrnt').addEventListener('click', () => showMenu('prnt'));
 $('mtLog').addEventListener('click', () => showMenu('logger'));
+$('mtQc').addEventListener('click', () => showMenu('qc'));
 $('mtProbit').addEventListener('click', () => { showMenu('probit'); recalcPb(); });
 $('pbCi').addEventListener('change', recalc);
 const pbTsv = (sep) => ['Probability', 'Dose', '95% CI lower', '95% CI upper'].join(sep) + '\n' + pbRows.map(([p, c]) => [p.toFixed(3), c.c, c.bounded ? c.lo : '', c.bounded ? c.hi : ''].join(sep)).join('\n');
 $('pbCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(pbTsv('\t')); $('pbCopy').textContent = '✅ 복사됨'; setTimeout(() => { $('pbCopy').textContent = '📋 표 복사'; }, 1500); } catch { $('pbCopy').textContent = '복사 실패'; } });
 $('pbCsv').addEventListener('click', () => saveBlob(new Blob(['\ufeff' + pbTsv(',')], { type: 'text/csv;charset=utf-8' }), 'Probit_dose_response.csv'));
-if (location.hash === '#probit') showMenu('probit'); else if (location.hash === '#7500fast') showMenu('eds'); else if (location.hash === '#prnt') showMenu('prnt'); else if (location.hash === '#log') showMenu('logger');
+if (location.hash === '#probit') showMenu('probit'); else if (location.hash === '#7500fast') showMenu('eds'); else if (location.hash === '#prnt') showMenu('prnt'); else if (location.hash === '#log') showMenu('logger'); else if (location.hash === '#qc') showMenu('qc');
 const logger = initLogger({ $, saveBlob });
 async function logPreview() {
   const msg = $('logExpMsg'); msg.textContent = '';
@@ -790,6 +796,40 @@ $('logPreview').addEventListener('click', logPreview);
 $('logHwpx').addEventListener('click', logExport);
 $('dlLogHwpx').addEventListener('click', () => $('logHwpx').click());
 $('dlLogPreview').addEventListener('click', () => $('logPreview').click());
+const qc = initQc({ $, saveBlob });
+function qcPreview(kind, mode, which, noteText) {
+  return async () => {
+    const msg = $(`${kind}ExpMsg`); msg.textContent = '';
+    try {
+      const r = await qc[which].report();
+      pvMode = mode; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`;
+      $('pvNote').innerHTML = noteText;
+      $('preview').showModal();
+    } catch (e) { msg.textContent = '미리보기 실패: ' + e.message; }
+  };
+}
+function qcExport(kind, mode, which) {
+  return async () => {
+    const msg = $(`${kind}ExpMsg`); msg.textContent = 'HWPX 만드는 중…';
+    try { await qc[which].exportHwpx(pvMode === mode ? pvOverrideBase() : ''); msg.textContent = '✅ HWPX로 저장했어요. 한글에서 열어 확인해 주세요 (아직 한글에서 직접 열어 보지는 못했어요).'; $('pvNote').textContent = ''; }
+    catch (e) { msg.textContent = 'HWPX 내보내기 실패: ' + e.message; }
+  };
+}
+const qcrExport = qcExport('qcr', 'qcr', 'reagent');
+const qcpExport = qcExport('qcp', 'qcp', 'personnel');
+const qceExport = qcExport('qce', 'qce', 'equipment');
+$('qcrPreview').addEventListener('click', qcPreview('qcr', 'qcr', 'reagent', '내부정도관리(시약) 결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
+$('qcrHwpx').addEventListener('click', qcrExport);
+$('dlQcrHwpx').addEventListener('click', () => $('qcrHwpx').click());
+$('dlQcrPreview').addEventListener('click', () => $('qcrPreview').click());
+$('qcpPreview').addEventListener('click', qcPreview('qcp', 'qcp', 'personnel', '내부정도관리(인력) 결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
+$('qcpHwpx').addEventListener('click', qcpExport);
+$('dlQcpHwpx').addEventListener('click', () => $('qcpHwpx').click());
+$('dlQcpPreview').addEventListener('click', () => $('qcpPreview').click());
+$('qcePreview').addEventListener('click', qcPreview('qce', 'qce', 'equipment', '내부정도관리(장비) 결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
+$('qceHwpx').addEventListener('click', qceExport);
+$('dlQceHwpx').addEventListener('click', () => $('qceHwpx').click());
+$('dlQcePreview').addEventListener('click', () => $('qcePreview').click());
 const eds = initEds({ $, saveBlob });
 async function edsPreview() {
   const msg = $('edsExpMsg'); msg.textContent = '';
@@ -949,7 +989,7 @@ $('plotPng').addEventListener('click', downloadPlotPng);
 $('btnXlsx').addEventListener('click', downloadXlsx);
 document.addEventListener('click', (e) => { if (e.target.id === 'stockReset') { const s = $('stock'); s.value = String(BASE_STOCK); s.dispatchEvent(new Event('input', { bubbles: true })); refreshNum(); } });
 $('btnExport').addEventListener('click', doExport);
-$('pvExport').addEventListener('click', () => (pvMode === 'eds' ? edsExport() : pvMode === 'pb' ? pbExport() : pvMode === 'prnt' ? prntExport() : pvMode === 'log' ? logExport() : doExport()));
+$('pvExport').addEventListener('click', () => (pvMode === 'eds' ? edsExport() : pvMode === 'pb' ? pbExport() : pvMode === 'prnt' ? prntExport() : pvMode === 'log' ? logExport() : pvMode === 'qcr' ? qcrExport() : pvMode === 'qcp' ? qcpExport() : pvMode === 'qce' ? qceExport() : doExport()));
 
 // 정보 창 (제작자 · 라이선스 · 서드파티 · 변경 이력)
 $('ver').textContent = `v${VERSION}`;

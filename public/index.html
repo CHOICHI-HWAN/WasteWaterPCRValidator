@@ -215,10 +215,15 @@
   body.logtheme { --bg:#fdf5f8; --card:#ffffff; --fg:#3a1526; --mut:#9a5c76; --line:#f3dbe4; --acc:#c2255c; --acc2:#e8578a; --accsoft:#fbe4ec; --inbg:#fdeef3; --inbd:#eeb8cd; --shadow:0 8px 28px rgba(194,37,92,.09); --shadow-s:0 2px 8px rgba(194,37,92,.08); color-scheme:light; }
   body.logtheme .hero { background:linear-gradient(135deg,#9d1c53 0%,#e8578a 100%); }
   body.logtheme .step, body.logtheme button.primary { box-shadow:0 3px 8px rgba(194,37,92,.35); }
+  /* 내부정도관리(시약/인력/장비) 테마 (슬레이트 블루) */
+  body.qctheme { --bg:#f2f6fb; --card:#ffffff; --fg:#17273d; --mut:#5e7692; --line:#dde7f3; --acc:#2b6cb0; --acc2:#4299e1; --accsoft:#e6eff9; --shadow:0 8px 28px rgba(30,70,130,.09); --shadow-s:0 2px 8px rgba(30,70,130,.08); }
+  @media (prefers-color-scheme: dark) { body.qctheme { --bg:#0d1621; --card:#152233; --fg:#e4edf8; --mut:#9bb3cf; --line:#223548; --acc:#7eb6f0; --acc2:#9ad0ff; --accsoft:#1c2e42; } }
+  body.qctheme .hero { background:linear-gradient(135deg,#1e4e8c 0%,#4299e1 100%); }
+  body.qctheme .step, body.qctheme button.primary { box-shadow:0 3px 8px rgba(43,108,176,.35); }
   /* 스프레드시트(Jspreadsheet CE): 직선성 검증 탭의 표준곡선 Ct 입력(#ctSheetWrap)과 같은 방식 —
      래퍼에만 밝은 배경·여백을 주고 칸 하나하나를 따로 칠하지 않는다(다크 모드에서도 또렷하게 보임). */
-  #logSheets .scroll { color-scheme:light; background:#fff; color:#000; border:1px solid var(--line); border-radius:14px; padding:10px; overflow-x:auto; box-shadow:var(--shadow-s); }
-  #logSheets .scroll td { font-size:13px; font-variant-numeric:tabular-nums; }
+  #logSheets .scroll, #qcrSheets .scroll { color-scheme:light; background:#fff; color:#000; border:1px solid var(--line); border-radius:14px; padding:10px; overflow-x:auto; box-shadow:var(--shadow-s); }
+  #logSheets .scroll td, #qcrSheets .scroll td { font-size:13px; font-variant-numeric:tabular-nums; }
   .simple-row { border:1px solid var(--line); border-radius:12px; padding:10px 14px 2px; margin-bottom:10px; background:var(--accsoft); }
   .simple-row-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
   .logrec-list { display:flex; flex-direction:column; gap:8px; }
@@ -407,6 +412,7 @@
         <svg id="icoProbit" style="display:none" width="36" height="36" viewBox="0 0 48 48" fill="none"><path d="M5 40h38" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/><path d="M5 38C14 38 16 10 24 10s10 28 19 28" stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M24 10v28" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-dasharray="3 3"/><circle cx="24" cy="10" r="3.2" fill="#fff"/></svg>
         <svg id="icoPrnt" style="display:none" width="36" height="36" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17" stroke="#fff" stroke-width="3"/><circle cx="18" cy="19" r="2" fill="#fff"/><circle cx="27" cy="16" r="1.6" fill="#fff" fill-opacity=".8"/><circle cx="31" cy="24" r="2.2" fill="#fff"/><circle cx="20" cy="29" r="1.8" fill="#fff" fill-opacity=".8"/><circle cx="26" cy="31" r="1.4" fill="#fff" fill-opacity=".7"/></svg>
         <svg id="icoLog" style="display:none" width="36" height="36" viewBox="0 0 48 48" fill="none"><rect x="8" y="6" width="32" height="36" rx="4" stroke="#fff" stroke-width="3"/><path d="M15 15h18M15 22h18M15 29h12" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-opacity=".85"/><path d="M30 33l9-9 3 3-9 9-4 1 1-4z" fill="#fff"/></svg>
+        <svg id="icoQc" style="display:none" width="36" height="36" viewBox="0 0 48 48" fill="none"><path d="M24 5l15 5v12c0 11-6.5 18.5-15 21-8.5-2.5-15-10-15-21V10l15-5z" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M16 24l6 6 11-13" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </div>
       <div>
         <div class="brand" id="brand">Park&amp;Choi Heavenly Lab(LabPhobia)</div>
@@ -435,6 +441,7 @@
     <button id="mtLog" role="tab">📓 LabLoger</button>
     <button id="mtEds" role="tab">🧫 7500FAST</button>
     <button id="mtPrnt" role="tab">🦠 PRNT 플라크</button>
+    <button id="mtQc" role="tab">🛡️ 내부정도관리</button>
   </div>
   <div id="panelMain">
   <details class="card guide" open>
@@ -755,6 +762,104 @@
     <p class="note" id="logExpMsg"></p>
   </section>
   </div>
+
+  <div id="panelQc" hidden>
+  <div class="seg" role="tablist" aria-label="내부정도관리 종류" style="margin-bottom:16px">
+    <button id="qcSubReagent" role="tab" class="on">🧪 시약</button>
+    <button id="qcSubPersonnel" role="tab">👥 인력</button>
+    <button id="qcSubEquipment" role="tab">🔧 장비</button>
+  </div>
+
+  <div id="qcReagentSection">
+    <section class="card">
+      <div class="chead"><h2>🧪 내부정도관리(시약)</h2><span class="hint">간편 입력 또는 스프레드시트로 기존시약·신규시약을 입력해요. 다 되면 미리보기 후 HWPX로 저장해요.</span></div>
+      <div class="row">
+        <label style="flex:0 0 220px">작성자<input id="qcrAuthor" class="txt" type="text" placeholder="이름"></label>
+        <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcrDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcrDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
+        <button id="qcrSample" type="button" style="align-self:flex-end">🧪 샘플 불러오기 (가상 데이터)</button>
+      </div>
+      <div class="seg" role="tablist" aria-label="입력 방식" style="margin:12px 0 0">
+        <button id="qcrTabSimple" role="tab" class="on">✏️ 간편 입력</button>
+        <button id="qcrTabSheet" role="tab">📊 스프레드시트</button>
+      </div>
+    </section>
+    <div id="qcrSheets"></div>
+    <section class="card">
+      <div class="chead"><h2>📤 결과 저장</h2><span class="hint">기존시약·신규시약 표를 하나의 결과서로 미리보고 HWPX로 내보내요.</span></div>
+      <div class="row" style="margin-bottom:0">
+        <button id="qcrPreview" type="button">👀 보고서 미리보기 (인쇄 · PDF · PNG)</button>
+        <button id="qcrHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
+      </div>
+      <p class="note" id="qcrExpMsg"></p>
+    </section>
+  </div>
+
+  <div id="qcPersonnelSection" hidden>
+    <section class="card">
+      <div class="chead"><h2>👥 내부정도관리(인력)</h2><span class="hint">기존·신규 인력의 주실험자·대체자 인원수를 입력하면 그 수만큼 이름 입력칸이 나와요.</span></div>
+      <div class="row">
+        <label style="flex:0 0 220px">작성자<input id="qcpAuthor" class="txt" type="text" placeholder="이름"></label>
+        <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcpDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcpDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="chead"><h2>1. 기존 인력</h2></div>
+      <div class="row">
+        <label style="flex:0 0 160px">주실험자 수<input id="qcpExMainCnt" type="number" class="txt" min="0" max="99" value="0"></label>
+        <label style="flex:0 0 160px">대체자 수<input id="qcpExSubCnt" type="number" class="txt" min="0" max="99" value="0"></label>
+      </div>
+      <div id="qcPersonnelLists">
+        <div class="row" id="qcpExMainList"></div>
+        <div class="row" id="qcpExSubList"></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="chead"><h2>2. 신규 인력</h2></div>
+      <div class="row">
+        <label style="flex:0 0 160px">주실험자 수<input id="qcpNewMainCnt" type="number" class="txt" min="0" max="99" value="0"></label>
+        <label style="flex:0 0 160px">대체자 수<input id="qcpNewSubCnt" type="number" class="txt" min="0" max="99" value="0"></label>
+      </div>
+      <div class="row" id="qcpNewMainList"></div>
+      <div class="row" id="qcpNewSubList"></div>
+    </section>
+    <section class="card">
+      <div class="chead"><h2>📤 결과 저장</h2><span class="hint">기존·신규 인력 표를 하나의 결과서로 미리보고 HWPX로 내보내요.</span></div>
+      <div class="row" style="margin-bottom:0">
+        <button id="qcpPreview" type="button">👀 보고서 미리보기 (인쇄 · PDF · PNG)</button>
+        <button id="qcpHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
+      </div>
+      <p class="note" id="qcpExpMsg"></p>
+    </section>
+  </div>
+
+  <div id="qcEquipmentSection" hidden>
+    <section class="card">
+      <div class="chead"><h2>🔧 내부정도관리(장비)</h2><span class="hint">기존장비·신규장비의 장비명을 입력해요. 행을 추가해 여러 대를 적을 수 있어요.</span></div>
+      <div class="row">
+        <label style="flex:0 0 220px">작성자<input id="qceAuthor" class="txt" type="text" placeholder="이름"></label>
+        <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qceDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qceDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
+      </div>
+    </section>
+    <section class="card">
+      <div class="chead"><h2>1. 기존장비</h2></div>
+      <div id="qceExistingList"></div>
+      <div class="row" style="margin-top:4px"><button id="qceExistingAdd" type="button">➕ 행 추가</button></div>
+    </section>
+    <section class="card">
+      <div class="chead"><h2>2. 신규장비</h2></div>
+      <div id="qceNewList"></div>
+      <div class="row" style="margin-top:4px"><button id="qceNewAdd" type="button">➕ 행 추가</button></div>
+    </section>
+    <section class="card">
+      <div class="chead"><h2>📤 결과 저장</h2><span class="hint">기존장비·신규장비 표를 하나의 결과서로 미리보고 HWPX로 내보내요.</span></div>
+      <div class="row" style="margin-bottom:0">
+        <button id="qcePreview" type="button">👀 보고서 미리보기 (인쇄 · PDF · PNG)</button>
+        <button id="qceHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
+      </div>
+      <p class="note" id="qceExpMsg"></p>
+    </section>
+  </div>
+  </div>
   </div>
 
   <aside class="side" id="releases" aria-label="저장소 정보와 다운로드">
@@ -787,6 +892,12 @@
         <a class="dlitem" data-tabs="prnt" id="dlPrntSample" href="samples/demo_prnt.png" download="demo_prnt.png" hidden><span class="ai">🧪</span><span>샘플 플레이트 사진 (가상 데이터)<small>PRNT 탭 체험용</small></span></a>
         <button class="dlitem" data-tabs="logger" id="dlLogHwpx" type="button" hidden><span class="ai">📝</span><span>LabLoger 결과서 HWPX<small>검체 접수부터 유전자증폭까지</small></span></button>
         <button class="dlitem" data-tabs="logger" id="dlLogPreview" type="button" hidden><span class="ai">👀</span><span>결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
+        <button class="dlitem" data-tabs="qc" id="dlQcrHwpx" type="button" hidden><span class="ai">📝</span><span>내부정도관리(시약) HWPX<small>기존시약 · 신규시약</small></span></button>
+        <button class="dlitem" data-tabs="qc" id="dlQcrPreview" type="button" hidden><span class="ai">👀</span><span>시약 결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
+        <button class="dlitem" data-tabs="qc" id="dlQcpHwpx" type="button" hidden><span class="ai">📝</span><span>내부정도관리(인력) HWPX<small>기존 · 신규 인력</small></span></button>
+        <button class="dlitem" data-tabs="qc" id="dlQcpPreview" type="button" hidden><span class="ai">👀</span><span>인력 결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
+        <button class="dlitem" data-tabs="qc" id="dlQceHwpx" type="button" hidden><span class="ai">📝</span><span>내부정도관리(장비) HWPX<small>기존 · 신규 장비</small></span></button>
+        <button class="dlitem" data-tabs="qc" id="dlQcePreview" type="button" hidden><span class="ai">👀</span><span>장비 결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
       </section>
       <section class="sbox">
         <h3>Contributors <span class="count">2</span></h3>
@@ -809,6 +920,7 @@
         <div class="topics" id="topicsPb" style="display:none"><span>probit</span><span>LoD</span><span>C95</span><span>dose-response</span><span>Fieller</span><span>binomial</span></div>
         <div class="topics" id="topicsPrnt" style="display:none"><span>PRNT</span><span>plaque</span><span>crystal violet</span><span>neutralization</span><span>PRNT50</span></div>
         <div class="topics" id="topicsLog" style="display:none"><span>진단검사 기록</span><span>spreadsheet</span><span>검체 접수</span><span>핵산추출</span><span>유전자증폭</span></div>
+        <div class="topics" id="topicsQc" style="display:none"><span>내부정도관리</span><span>시약</span><span>인력</span><span>장비</span><span>계획/평가</span></div>
       </section>
     </div>
   </aside>
