@@ -1,0 +1,14 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // PRNT 학습용 데이터셋 사진(개인정보 없음 — 플레이트 사진 + 보정된 점 좌표만). 로그인한 사람만 올릴 수 있고,
+    // 클라이언트에서는 아무도 읽을 수 없다(관리자는 Firebase 콘솔에서 직접 봄).
+    match /prntTraining/{fileName} {
+      allow read: if false;
+      allow write: if request.auth != null
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if false;
+    }
+  }
+}

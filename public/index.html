@@ -705,6 +705,11 @@
 
   <div id="panelPrnt" hidden>
   <section class="card">
+    <div class="chead"><h2>📋 임시저장된 사진</h2><span class="hint">웰·보정 작업 중인 사진을 "임시저장"하면 아래에 쌓이고, 눌러서 이어서 보정할 수 있어요(이 브라우저에만 저장돼요).</span></div>
+    <div id="prntRecordList" class="logrec-list"></div>
+    <div class="row" style="margin-top:10px"><button id="prntNewDraft" type="button">➕ 새로 시작</button></div>
+  </section>
+  <section class="card">
     <div class="chead"><h2>🦠 PRNT 플라크 세기 <span class="tag opt" id="prntVerTag">베타</span></h2><span class="hint">크리스탈 바이올렛으로 염색한 웰 플레이트 사진을 올리면 웰을 찾아 플라크(흰 반점)를 세요. <b>정확도는 실제 사람이 센 값과 비교해야만 확인돼요</b> — 지금은 검증 전이에요.</span></div>
     <label class="drop" id="prntDrop" style="cursor:pointer"><span style="font-size:28px">📷</span><span><b>플레이트 사진을 끌어다 놓거나 눌러서 선택</b><br><small class="note" style="margin:0">사진은 이 컴퓨터의 브라우저 안에서만 읽어요. 서버로 올라가지 않아요.</small></span><input id="prntFile" type="file" accept="image/*" hidden></label>
     <div class="row" style="margin:10px 0 0">
@@ -738,8 +743,9 @@
         <label title="웰 지름(이미 찾은 웰의 화면 지름 ÷ 이 플레이트 규격의 표준 지름)으로 자동 환산해요. 자를 따로 댈 필요 없어요.">최소 플라크 직경(mm)<input id="prntMinDiam" class="txt" type="text" inputmode="decimal" placeholder="선택" style="width:90px"></label>
         <label class="chk" title="공개 데이터셋으로 학습한 작은 모델(118K 파라미터, ~480KB)로 색상 임계값 방식 대신 플라크를 찾아요. 처음 켤 때 모델을 한 번 불러와요(기기 안에서만 계산, 서버로 사진을 보내지 않음)."><input type="checkbox" id="prntUseAi"> 🤖 AI 보정 사용(실험적)</label>
         <button id="prntRunDetect" class="primary" type="button">▶ 검출 실행</button>
-        <label class="chk" title="켜고 사진을 클릭하면 그 위치에 플라크를 추가하고, 기존 표시를 클릭하면 삭제해요."><input type="checkbox" id="prntCorrect"> ✏️ 보정 모드(클릭으로 추가·삭제)</label>
+        <label class="chk" title="켜고 사진에서 웰을 누르면 그 웰을 크게 확대한 창이 떠요 — 거기서 정밀하게 추가·삭제해요."><input type="checkbox" id="prntCorrect"> ✏️ 보정 모드(눌러서 웰 확대 보정)</label>
         <button id="prntSavePng" type="button">🖼️ 검출 결과 사진 저장 (PNG)</button>
+        <button id="prntSaveDraft" type="button">💾 임시저장</button>
       </div>
       <p class="note" id="prntScaleNote">웰을 먼저 자동 검출하면 그 웰의 표준 지름을 기준으로 1mm당 픽셀 수를 자동으로 계산해요(자 없이도 가능).</p>
     </section>
@@ -758,6 +764,11 @@
         <button id="prntHwpx" class="primary">📥 HWPX로 내보내기</button>
       </div>
       <p class="note" id="prntExpMsg"></p>
+    </section>
+    <section class="card">
+      <div class="chead"><h2>🧠 모델 학습에 보태기 (선택)</h2><span class="hint">로그인한 상태에서 누르면, 이 플레이트 사진과 지금까지 보정한 점 좌표만(검체명·파일명·작성자 등은 빼고) 모델을 더 학습시키는 데 영구 보관돼요. 나중에 다시 꺼내거나 고칠 수 없어요.</span></div>
+      <div class="row" style="margin-bottom:0"><button id="prntSubmitTraining" type="button">🧠 학습용으로 영구 제공</button></div>
+      <p class="note" id="prntTrainMsg"></p>
     </section>
   </div>
   </div>
@@ -940,6 +951,25 @@
       <div style="position:absolute;inset:8%;border:2px dashed #fff;border-radius:12px;pointer-events:none;box-shadow:0 0 0 2000px rgba(0,0,0,.25)"></div>
     </div>
     <p class="note" id="prntCamLiveMsg" style="margin-top:6px">실시간 미리보기 — 참고용 어림값이에요. 정확한 개수는 "촬영" 후 "검출 실행" 결과를 봐 주세요.</p>
+  </dialog>
+
+  <dialog id="prntZoom" class="wide">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">🔍 웰 정밀 보정 — <span id="prntZoomWell"></span> <span id="prntZoomBadge" class="tag opt"></span></h2>
+      <div class="row" style="margin:0;flex:0 0 auto;gap:8px">
+        <button id="prntZoomPrev" type="button" title="이전 웰">◀</button>
+        <button id="prntZoomNext" type="button" title="다음 웰">▶</button>
+        <button id="prntZoomClose" type="button">닫기</button>
+      </div>
+    </div>
+    <div class="seg" role="tablist" aria-label="보정 동작" style="margin:10px 0">
+      <button id="prntZoomAdd" role="tab" class="on" type="button">➕ 추가</button>
+      <button id="prntZoomDel" role="tab" type="button">🗑️ 삭제</button>
+    </div>
+    <p class="note" id="prntZoomMsg">➕ 추가 모드에서는 어디를 눌러도 새 플라크가 생겨요(기존 표시는 안 지워져요). 🗑️ 삭제 모드에서는 지우고 싶은 표시를 눌러요.</p>
+    <div class="prntwrap" style="display:flex;justify-content:center;background:#000">
+      <canvas id="prntZoomCanvas" width="560" height="560" style="max-width:100%;touch-action:none"></canvas>
+    </div>
   </dialog>
 
   <footer class="foot">

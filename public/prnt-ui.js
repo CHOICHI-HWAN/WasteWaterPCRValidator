@@ -6,6 +6,7 @@ import { buildModel } from './prnt-report.js';
 import { renderPages, buildHwpx } from './eds-report.js';
 import { VERSION, APP_INFO } from './version.js';
 import { preloadPlaqueModel, runPlaqueProbability } from './prnt-ai.js';
+import { available as trainAvailable, submitTrainingSample } from './prnt-training.js';
 
 // AI 모델이 매긴 확률(0~255 채널)에 적용하는 문턱값 — 학습 때 쓴 공개 데이터셋으로 비교해 본 결과
 // 0.5(=127)가 평균오차·상관계수 모두 가장 낫더(sweep_threshold.mjs). 색상 임계값 방식과 달리 웰마다 자동 조정하지 않는다.
@@ -26,10 +27,11 @@ export function initPrnt({ $, saveBlob }) {
     bbox: null, dragBbox: null,
     wellType: 12, wells: [], results: new Map(), // key = `${row},${col}`
     meta: new Map(), // key -> { dilution: number|null, isControl: bool }
-    correctMode: false, dragWell: null,
+    correctMode: false, correctAction: 'add', dragWell: null,
     channels: ['green', 'invSat'], minDiamMm: '', pxPerMm: null, worker: null, lastTotalRuns: 0, swapRC: false, useAi: false,
     prnt: null, controlMean: null, magnifyMode: false, magnifyLook: false,
   };
+  let activeDraftId = null;
   const key = (row, col) => `${row},${col}`;
   const canvas = $('prntCanvas'), ctx = canvas.getContext('2d');
   // 분석(웰 검출·플라크 검출)은 항상 이 "깨끗한" 오프스크린 캔버스에서 픽셀을 읽는다 — 화면용 canvas/ctx는
@@ -282,7 +284,7 @@ export function initPrnt({ $, saveBlob }) {
     if (!S.img) return;
     e.preventDefault(); // 터치에서 페이지 스크롤·확대 대신 캔버스 드래그로 쓴다
     const p = pt(e), c = clientXY(e);
-    if (S.correctMode && S.wells.length) { correctClick(p); return; }
+    if (S.correctMode && S.wells.length) { const well = wellAt(p.x, p.y); if (well) openZoomModal(well); return; }
     if (S.wells.length) { // 웰 중심 드래그로 위치 수정
       const handle = touchRadiusPx(DRAG_HANDLE_CSS_PX);
       const w = S.wells.find((w0) => { const dx = p.x - w0.cx, dy = p.y - w0.cy; return Math.sqrt(dx * dx + dy * dy) < handle; });
@@ -449,15 +451,84 @@ export function initPrnt({ $, saveBlob }) {
       saveBlob(blob, `${baseName()}_검출결과.png`);
     }, 'image/png');
   });
-  function correctClick(p) {
-    const well = wellAt(p.x, p.y); if (!well) return;
-    const k = key(well.row, well.col), r = S.results.get(k) ?? { count: 0, judge: 'ok', blobs: [], confidence: 1, manual: true };
-    const minHit = touchRadiusPx(14);
-    const hit = r.blobs.findIndex((b) => { const dx = b.cx - p.x, dy = b.cy - p.y; return Math.sqrt(dx * dx + dy * dy) <= Math.max(minHit, Math.sqrt(b.area / Math.PI) + 3); });
-    if (hit >= 0) r.blobs.splice(hit, 1); else r.blobs.push({ cx: p.x, cy: p.y, area: Math.PI * 9, confidence: 1, manual: true, merged: false, estCount: 1 });
-    r.count = r.blobs.reduce((a, b) => a + (b.estCount ?? 1), 0); r.judge = judgeCountability(r.count, S.wellType); r.manual = true;
-    S.results.set(k, r); drawOverlay(); renderTable();
+  // ---------- 웰 정밀 보정(확대 모달): 추가는 늘 새로 생기고, 기존 표시는 "삭제" 모드에서만 지워진다 ----------
+  const zoomDlg = $('prntZoom'), zoomCanvas = $('prntZoomCanvas'), zoomCtx = zoomCanvas.getContext('2d');
+  const ZOOM_SIZE = 560, ZOOM_MARGIN = 1.35; // 웰 반지름의 1.35배 여유를 두고 정사각형으로 자른다
+  let zoomCrop = null; // { sx, sy, side, scale } — 지금 모달에 보이는 원본 이미지 좌표계 ↔ 확대 캔버스 좌표계 변환
+  function wellResult(well) {
+    const k = key(well.row, well.col);
+    let r = S.results.get(k);
+    if (!r) { r = { count: 0, judge: 'ok', blobs: [], confidence: 1, manual: true }; S.results.set(k, r); }
+    return r;
   }
+  function renderZoom() {
+    const well = S.zoomWell; if (!well) return;
+    const side = Math.min(S.w, S.h, well.r * 2 * ZOOM_MARGIN);
+    const sx = Math.max(0, Math.min(S.w - side, well.cx - side / 2)), sy = Math.max(0, Math.min(S.h - side, well.cy - side / 2));
+    const scale = ZOOM_SIZE / side;
+    zoomCrop = { sx, sy, side, scale };
+    zoomCtx.clearRect(0, 0, ZOOM_SIZE, ZOOM_SIZE);
+    zoomCtx.drawImage(base, sx, sy, side, side, 0, 0, ZOOM_SIZE, ZOOM_SIZE);
+    const toZ = (x, y) => [(x - sx) * scale, (y - sy) * scale];
+    const [wcx, wcy] = toZ(well.cx, well.cy);
+    zoomCtx.save(); zoomCtx.strokeStyle = 'rgba(57,255,106,.8)'; zoomCtx.lineWidth = 2;
+    zoomCtx.beginPath(); zoomCtx.arc(wcx, wcy, well.r * scale, 0, Math.PI * 2); zoomCtx.stroke(); zoomCtx.restore();
+    const r = wellResult(well);
+    r.blobs.forEach((b) => {
+      const [bx, by] = toZ(b.cx, b.cy);
+      zoomCtx.save(); zoomCtx.strokeStyle = b.manual ? '#12804a' : 'rgba(255,70,20,.85)'; zoomCtx.lineWidth = 2.5;
+      zoomCtx.beginPath(); zoomCtx.arc(bx, by, Math.max(6, Math.sqrt(b.area / Math.PI) * scale), 0, Math.PI * 2); zoomCtx.stroke(); zoomCtx.restore();
+    });
+    $('prntZoomWell').textContent = wellName(well.row, well.col);
+    const badge = JUDGE_BADGE[r.judge] ?? ['–', '#666'];
+    $('prntZoomBadge').textContent = `${r.count}개 · ${badge[0]}`;
+    $('prntZoomBadge').style.color = badge[1];
+  }
+  function openZoomModal(well) {
+    S.zoomWell = well;
+    renderZoom();
+    zoomDlg.showModal();
+  }
+  function zoomPt(e) {
+    const c = e.touches?.[0] ?? e.changedTouches?.[0] ?? e, b = zoomCanvas.getBoundingClientRect();
+    const zx = (c.clientX - b.left) * (ZOOM_SIZE / b.width), zy = (c.clientY - b.top) * (ZOOM_SIZE / b.height);
+    return { x: zoomCrop.sx + zx / zoomCrop.scale, y: zoomCrop.sy + zy / zoomCrop.scale, zx, zy };
+  }
+  function zoomCommit(well, r) {
+    r.count = r.blobs.reduce((a, b) => a + (b.estCount ?? 1), 0); r.judge = judgeCountability(r.count, S.wellType); r.manual = true;
+    S.results.set(key(well.row, well.col), r);
+    renderZoom(); drawOverlay(); renderTable();
+  }
+  function zoomClick(e) {
+    e.preventDefault();
+    const well = S.zoomWell; if (!well || !zoomCrop) return;
+    const p = zoomPt(e), r = wellResult(well);
+    if (S.correctAction === 'delete') {
+      const hit = r.blobs.findIndex((b) => { const dx = (b.cx - p.x) * zoomCrop.scale, dy = (b.cy - p.y) * zoomCrop.scale; return Math.sqrt(dx * dx + dy * dy) <= Math.max(14, Math.sqrt(b.area / Math.PI) * zoomCrop.scale); });
+      if (hit >= 0) r.blobs.splice(hit, 1);
+    } else {
+      r.blobs.push({ cx: p.x, cy: p.y, area: Math.PI * 9, confidence: 1, manual: true, merged: false, estCount: 1 });
+    }
+    zoomCommit(well, r);
+  }
+  zoomCanvas.addEventListener('mousedown', zoomClick);
+  zoomCanvas.addEventListener('touchstart', zoomClick, { passive: false });
+  function setZoomAction(a) {
+    S.correctAction = a;
+    $('prntZoomAdd').classList.toggle('on', a === 'add');
+    $('prntZoomDel').classList.toggle('on', a === 'delete');
+  }
+  $('prntZoomAdd').addEventListener('click', () => setZoomAction('add'));
+  $('prntZoomDel').addEventListener('click', () => setZoomAction('delete'));
+  function zoomNav(dir) {
+    const sorted = S.wells.slice().sort((a, b) => a.row - b.row || a.col - b.col);
+    const i = sorted.findIndex((w) => w === S.zoomWell);
+    const next = sorted[(i + dir + sorted.length) % sorted.length];
+    if (next) openZoomModal(next);
+  }
+  $('prntZoomPrev').addEventListener('click', () => zoomNav(-1));
+  $('prntZoomNext').addEventListener('click', () => zoomNav(1));
+  $('prntZoomClose').addEventListener('click', () => zoomDlg.close());
 
   // ---------- 결과표(희석·대조군 지정 + PRNT 계산) ----------
   function renderTable() {
@@ -513,5 +584,115 @@ export function initPrnt({ $, saveBlob }) {
     const blob = await buildHwpx(r.model, r.images, { JSZip: window.JSZip, program: APP_INFO.name });
     saveBlob(blob, `${(nameOverride || r.name).replace(/[\\/:*?"<>|]/g, '_')}_PRNT_결과서.hwpx`);
   }
+
+  // ---------- 임시저장(이 브라우저에만, localStorage) — 보정 중인 사진을 이어서 할 수 있게 ----------
+  const DRAFT_KEY = 'prnt.records.v1';
+  function loadDrafts() { try { const a = JSON.parse(localStorage.getItem(DRAFT_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } }
+  function saveDrafts(arr) { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(arr)); } catch { /* 저장 공간 부족 등은 무시 */ } }
+  function fmtTime(iso) {
+    const d = new Date(iso); if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  function collectSnapshot() {
+    return {
+      fileName: S.fileName, wellType: S.wellType, channels: S.channels, minDiamMm: S.minDiamMm, swapRC: S.swapRC, pxPerMm: S.pxPerMm,
+      wells: S.wells, results: [...S.results.entries()], meta: [...S.meta.entries()],
+      img: base.toDataURL('image/jpeg', 0.82),
+    };
+  }
+  function loadImageForDraft(dataUrl) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        S.img = img; S.w = img.naturalWidth; S.h = img.naturalHeight;
+        canvas.width = S.w; canvas.height = S.h; base.width = S.w; base.height = S.h;
+        baseCtx.drawImage(S.img, 0, 0, S.w, S.h);
+        resolve();
+      };
+      img.onerror = reject; img.src = dataUrl;
+    });
+  }
+  async function applySnapshot(data) {
+    await loadImageForDraft(data.img);
+    S.fileName = data.fileName || ''; S.wellType = data.wellType ?? 12; S.channels = data.channels ?? ['green', 'invSat'];
+    S.minDiamMm = data.minDiamMm ?? ''; S.swapRC = !!data.swapRC; S.pxPerMm = data.pxPerMm ?? null;
+    S.wells = data.wells ?? []; S.results = new Map(data.results ?? []); S.meta = new Map(data.meta ?? []);
+    $('prntWellType').value = String(S.wellType);
+    $('prntMinDiam').value = S.minDiamMm;
+    $('prntSwapRC').checked = S.swapRC;
+    $('prntChannels').querySelectorAll('input[type=checkbox]').forEach((c) => { c.checked = S.channels.includes(c.value); });
+    $('prntMsg').className = 'note'; $('prntMsg').textContent = `${S.fileName || '임시저장된 사진'} — 이 컴퓨터의 브라우저 안에서만 읽어요.`;
+    $('prntBody').hidden = false; $('prntDeletePhoto').hidden = false;
+    drawBase(); drawOverlay(); renderTable();
+  }
+  function renderDraftList() {
+    const host = $('prntRecordList');
+    const list = loadDrafts().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    if (!list.length) { host.innerHTML = '<p class="logrec-empty">아직 임시저장한 사진이 없어요.</p>'; return; }
+    host.innerHTML = list.map((rec) => {
+      const n = rec.data.wells?.length ? `웰 ${rec.data.wells.length}개 · 결과 ${rec.data.results?.length ?? 0}개` : '웰 미검출';
+      return `
+      <div class="logrec-item${rec.id === activeDraftId ? ' on' : ''}" data-open="${rec.id}" role="button" tabindex="0">
+        <div class="lr-main">
+          <div class="lr-title">${esc(rec.data.fileName || '(이름 없음)')}</div>
+          <div class="lr-sub">마지막 저장 ${fmtTime(rec.updatedAt)}</div>
+        </div>
+        <span class="lr-badge">${esc(n)}</span>
+        <button type="button" class="lr-del" data-del="${rec.id}" title="목록에서 삭제">✕</button>
+      </div>`;
+    }).join('');
+  }
+  function saveDraft() {
+    const drafts = loadDrafts();
+    const now = new Date().toISOString();
+    const data = collectSnapshot();
+    if (activeDraftId) {
+      const rec = drafts.find((r) => r.id === activeDraftId);
+      if (rec) { rec.data = data; rec.updatedAt = now; } else drafts.push({ id: activeDraftId, data, updatedAt: now });
+    } else {
+      activeDraftId = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      drafts.push({ id: activeDraftId, data, updatedAt: now });
+    }
+    saveDrafts(drafts); renderDraftList();
+    $('prntMsg').className = 'note'; $('prntMsg').textContent = '💾 임시저장했어요. 목록에서 눌러 이어서 보정할 수 있어요.';
+  }
+  async function openDraft(id) {
+    const rec = loadDrafts().find((r) => r.id === id); if (!rec) return;
+    activeDraftId = id;
+    await applySnapshot(rec.data);
+    renderDraftList();
+  }
+  function removeDraft(id) {
+    saveDrafts(loadDrafts().filter((r) => r.id !== id));
+    if (activeDraftId === id) activeDraftId = null;
+    renderDraftList();
+  }
+  renderDraftList();
+  $('prntSaveDraft').addEventListener('click', () => { if (!S.img) { $('prntMsg').className = 'pberr'; $('prntMsg').textContent = '먼저 사진을 올려 주세요.'; return; } saveDraft(); });
+  $('prntNewDraft').addEventListener('click', () => { activeDraftId = null; deletePhoto(); renderDraftList(); });
+  $('prntRecordList').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del) { e.stopPropagation(); if (confirm('이 임시저장을 지울까요? 되돌릴 수 없어요.')) removeDraft(del.dataset.del); return; }
+    const open = e.target.closest('[data-open]');
+    if (open) openDraft(open.dataset.open);
+  });
+
+  // ---------- 모델 학습용 영구 제공(선택, 로그인 필요) ----------
+  if (!trainAvailable()) { $('prntSubmitTraining').closest('section').hidden = true; }
+  $('prntSubmitTraining').addEventListener('click', async () => {
+    const msg = $('prntTrainMsg');
+    if (!S.wells.length || !S.results.size) { msg.className = 'pberr'; msg.textContent = '먼저 웰을 검출(또는 보정)해 주세요.'; return; }
+    if (!confirm('이 플레이트 사진과 보정된 점 좌표를 모델 학습용으로 영구 제공할까요? 검체명·파일명 등은 빼고 올라가고, 나중에 되돌릴 수 없어요.')) return;
+    msg.className = 'note'; msg.textContent = '올리는 중…';
+    try {
+      const wells = S.wells.map((w) => ({ row: w.row, col: w.col, r: w.r }));
+      const blobsByWell = [...S.results.entries()].map(([k, r]) => { const [row, col] = k.split(',').map(Number); return { row, col, points: r.blobs.map((b) => ({ cx: b.cx, cy: b.cy, area: b.area, manual: !!b.manual })) }; });
+      const blob = await new Promise((resolve, reject) => base.toBlob((b) => (b ? resolve(b) : reject(new Error('사진 변환 실패'))), 'image/jpeg', 0.9));
+      await submitTrainingSample({ wellType: S.wellType, pxPerMm: S.pxPerMm, wells, blobsByWell }, blob);
+      msg.className = 'note'; msg.textContent = '✅ 고마워요! 모델 학습용으로 영구 제공했어요.';
+    } catch (e) { msg.className = 'pberr'; msg.textContent = '제공 실패: ' + e.message; }
+  });
+
   return { report, exportHwpx, loadImage, name: () => baseName(), has: () => S.wells.length > 0 && S.results.size > 0 };
 }
