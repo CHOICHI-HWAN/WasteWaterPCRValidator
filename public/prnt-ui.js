@@ -27,7 +27,7 @@ export function initPrnt({ $, saveBlob }) {
     bbox: null, dragBbox: null,
     wellType: 12, wells: [], results: new Map(), // key = `${row},${col}`
     meta: new Map(), // key -> { dilution: number|null, isControl: bool }
-    correctMode: false, correctAction: 'add', dragWell: null,
+    correctMode: false, correctAction: 'add', dragWell: null, resizeWell: null,
     channels: ['green', 'invSat'], minDiamMm: '', pxPerMm: null, worker: null, lastTotalRuns: 0, swapRC: false, useAi: false,
     prnt: null, controlMean: null, magnifyMode: false, magnifyLook: false,
   };
@@ -285,10 +285,13 @@ export function initPrnt({ $, saveBlob }) {
     e.preventDefault(); // 터치에서 페이지 스크롤·확대 대신 캔버스 드래그로 쓴다
     const p = pt(e), c = clientXY(e);
     if (S.correctMode && S.wells.length) { const well = wellAt(p.x, p.y); if (well) openZoomModal(well); return; }
-    if (S.wells.length) { // 웰 중심 드래그로 위치 수정
+    if (S.wells.length) { // 웰 중심 드래그로 위치 수정 (Alt를 누른 채 드래그하면 크기 조절)
       const handle = touchRadiusPx(DRAG_HANDLE_CSS_PX);
       const w = S.wells.find((w0) => { const dx = p.x - w0.cx, dy = p.y - w0.cy; return Math.sqrt(dx * dx + dy * dy) < handle; });
-      if (w) { S.dragWell = w; showMagnifier(p, c.clientX, c.clientY); return; }
+      if (w) {
+        if (e.altKey) { S.resizeWell = w; showMagnifier(p, c.clientX, c.clientY); return; }
+        S.dragWell = w; showMagnifier(p, c.clientX, c.clientY); return;
+      }
     }
     if (S.magnifyMode) { S.magnifyLook = true; showMagnifier(p, c.clientX, c.clientY); return; } // 그냥 둘러보기 — 아무것도 옮기지 않는다
     S.dragBbox = { a: p, b: p };
@@ -296,6 +299,13 @@ export function initPrnt({ $, saveBlob }) {
   function dragMove(e) {
     if (!S.img) return;
     if (S.dragWell) { e.preventDefault(); const p = pt(e), c = clientXY(e); S.dragWell.cx = p.x; S.dragWell.cy = p.y; drawOverlay(); showMagnifier(p, c.clientX, c.clientY); return; }
+    if (S.resizeWell) {
+      e.preventDefault(); const p = pt(e), c = clientXY(e), w = S.resizeWell;
+      const dx = p.x - w.cx, dy = p.y - w.cy;
+      w.r = Math.max(8, Math.min(Math.min(S.w, S.h) / 2, Math.sqrt(dx * dx + dy * dy)));
+      drawOverlay(); showMagnifier(p, c.clientX, c.clientY);
+      return;
+    }
     if (S.magnifyLook) { e.preventDefault(); const p = pt(e), c = clientXY(e); showMagnifier(p, c.clientX, c.clientY); return; }
     if (!S.dragBbox) return;
     e.preventDefault();
@@ -305,6 +315,7 @@ export function initPrnt({ $, saveBlob }) {
   }
   function dragEnd() {
     if (S.dragWell) { S.dragWell = null; recountAfterMove(); }
+    if (S.resizeWell) { S.resizeWell = null; recountAfterMove(); }
     S.dragBbox = null;
     S.magnifyLook = false;
     hideMagnifier();
