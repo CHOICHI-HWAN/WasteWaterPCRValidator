@@ -453,8 +453,10 @@ export function initPrnt({ $, saveBlob }) {
   });
   // ---------- 웰 정밀 보정(확대 모달): 추가는 늘 새로 생기고, 기존 표시는 "삭제" 모드에서만 지워진다 ----------
   const zoomDlg = $('prntZoom'), zoomCanvas = $('prntZoomCanvas'), zoomCtx = zoomCanvas.getContext('2d');
-  const ZOOM_SIZE = 640, ZOOM_MARGIN = 1.12; // 웰 지름에 아주 약간만 여유를 두고 정사각형으로 자른다 — 더 확대해서 보여 달라는 요청
+  const ZOOM_SIZE = 640, ZOOM_BASE_MARGIN = 1.15; // 배율 1배일 때 웰 지름 기준 여유
+  const ZOOM_MIN = 1, ZOOM_MAX = 8, ZOOM_STEP = 1.35;
   let zoomCrop = null; // { sx, sy, side, scale } — 지금 모달에 보이는 원본 이미지 좌표계 ↔ 확대 캔버스 좌표계 변환
+  let zoomLevel = 2.2; // "➕/➖"나 마우스 휠로 바꿀 수 있다 — 웰 사이를 이동해도 그대로 유지된다
   function wellResult(well) {
     const k = key(well.row, well.col);
     let r = S.results.get(k);
@@ -463,7 +465,7 @@ export function initPrnt({ $, saveBlob }) {
   }
   function renderZoom() {
     const well = S.zoomWell; if (!well) return;
-    const side = Math.min(S.w, S.h, well.r * 2 * ZOOM_MARGIN);
+    const side = Math.max(20, Math.min(S.w, S.h, (well.r * 2 * ZOOM_BASE_MARGIN) / zoomLevel));
     const sx = Math.max(0, Math.min(S.w - side, well.cx - side / 2)), sy = Math.max(0, Math.min(S.h - side, well.cy - side / 2));
     const scale = ZOOM_SIZE / side;
     zoomCrop = { sx, sy, side, scale };
@@ -483,7 +485,15 @@ export function initPrnt({ $, saveBlob }) {
     const badge = JUDGE_BADGE[r.judge] ?? ['–', '#666'];
     $('prntZoomBadge').textContent = `${r.count}개 · ${badge[0]}`;
     $('prntZoomBadge').style.color = badge[1];
+    $('prntZoomLevel').textContent = `${zoomLevel.toFixed(1)}×`;
   }
+  function setZoomLevel(next) {
+    zoomLevel = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, next));
+    renderZoom();
+  }
+  $('prntZoomIn').addEventListener('click', () => setZoomLevel(zoomLevel * ZOOM_STEP));
+  $('prntZoomOut').addEventListener('click', () => setZoomLevel(zoomLevel / ZOOM_STEP));
+  zoomCanvas.addEventListener('wheel', (e) => { e.preventDefault(); setZoomLevel(zoomLevel * (e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP)); }, { passive: false });
   function openZoomModal(well) {
     S.zoomWell = well;
     renderZoom();
