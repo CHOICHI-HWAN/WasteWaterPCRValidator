@@ -772,11 +772,31 @@ $('mtPrnt').addEventListener('click', () => showMenu('prnt'));
 $('mtLog').addEventListener('click', () => showMenu('logger'));
 $('mtQc').addEventListener('click', () => showMenu('qc'));
 $('mtProbit').addEventListener('click', () => { showMenu('probit'); recalcPb(); });
+// ---- 도구 선택 화면(검은 바탕 카드): 처음 들어올 때는 카드를 골라야 hero/탭이 보인다 ----
+function enterTool(key) {
+  $('landing').hidden = true;
+  document.querySelector('.hero').hidden = false;
+  document.querySelector('.betabox').hidden = false;
+  document.querySelector('.layout').hidden = false;
+  $('mbHome').hidden = false;
+  showMenu(key);
+  if (key === 'probit') recalcPb();
+}
+function showLanding() {
+  $('landing').hidden = false;
+  document.querySelector('.hero').hidden = true;
+  document.querySelector('.betabox').hidden = true;
+  document.querySelector('.layout').hidden = true;
+  $('mbHome').hidden = true;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+}
+document.querySelectorAll('#landing .lp-card').forEach((btn) => btn.addEventListener('click', () => enterTool(btn.dataset.enter)));
+$('mbHome').addEventListener('click', showLanding);
 $('pbCi').addEventListener('change', recalc);
 const pbTsv = (sep) => ['Probability', 'Dose', '95% CI lower', '95% CI upper'].join(sep) + '\n' + pbRows.map(([p, c]) => [p.toFixed(3), c.c, c.bounded ? c.lo : '', c.bounded ? c.hi : ''].join(sep)).join('\n');
 $('pbCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(pbTsv('\t')); $('pbCopy').textContent = '✅ 복사됨'; setTimeout(() => { $('pbCopy').textContent = '📋 표 복사'; }, 1500); } catch { $('pbCopy').textContent = '복사 실패'; } });
 $('pbCsv').addEventListener('click', () => saveBlob(new Blob(['\ufeff' + pbTsv(',')], { type: 'text/csv;charset=utf-8' }), 'Probit_dose_response.csv'));
-if (location.hash === '#probit') showMenu('probit'); else if (location.hash === '#7500fast') showMenu('eds'); else if (location.hash === '#prnt') showMenu('prnt'); else if (location.hash === '#log') showMenu('logger'); else if (location.hash === '#qc') showMenu('qc');
+if (location.hash === '#probit') enterTool('probit'); else if (location.hash === '#7500fast') enterTool('eds'); else if (location.hash === '#prnt') enterTool('prnt'); else if (location.hash === '#log') enterTool('logger'); else if (location.hash === '#qc') enterTool('qc');
 const logger = initLogger({ $, saveBlob });
 async function logPreview() {
   const msg = $('logExpMsg'); msg.textContent = '';

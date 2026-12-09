@@ -59,6 +59,19 @@
   .wave path { fill:var(--bg); }
   .betabox { display:flex; gap:10px; align-items:flex-start; background:var(--warnbg); color:var(--warn); border-radius:14px; padding:10px 14px; margin:0 0 14px; font-size:13.5px; }
 
+  /* ===== 도구 선택 화면(검은 바탕 카드) ===== */
+  #landing { background:#07080b; color:#f2f3f5; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:48px 16px; }
+  #landing .lp-wrap { max-width:960px; width:100%; text-align:center; }
+  #landing .lp-brand { font-size:13px; font-weight:700; letter-spacing:.02em; color:#9aa4b2; margin-bottom:10px; }
+  #landing .lp-title { font-size:26px; margin:0 0 8px; }
+  #landing .lp-sub { color:#9aa4b2; font-size:13.5px; margin:0 0 30px; }
+  #landing .lp-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; }
+  #landing .lp-card { background:#121620; border:1px solid #262c38; border-radius:18px; padding:24px 20px; cursor:pointer; text-align:left; color:#f2f3f5; font:inherit; transition:transform .15s ease,border-color .15s ease,background .15s ease; }
+  #landing .lp-card:hover, #landing .lp-card:focus-visible { border-color:#4c74ff; background:#161b28; transform:translateY(-3px); outline:none; }
+  #landing .lp-card .lp-ico { font-size:28px; display:block; margin-bottom:10px; }
+  #landing .lp-card h3 { margin:0 0 6px; font-size:16px; }
+  #landing .lp-card p { margin:0; font-size:12.5px; color:#9aa4b2; line-height:1.45; }
+
   /* ===== 카드 ===== */
   .card { background:var(--card); border-radius:var(--r); padding:20px 22px; margin-bottom:18px; box-shadow:var(--shadow), inset 0 1px 0 var(--hi); border:1px solid var(--line); }
   .chead { display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
@@ -359,7 +372,8 @@
     #mainTabs { flex-wrap:wrap; }
   }
   /* ===== 로그인·승인 게이트 (wwpcr.web.app 웹 전용, Tauri 앱은 건너뜀) ===== */
-  body:not(.auth-ok) .menubar, body:not(.auth-ok) .hero, body:not(.auth-ok) .betabox, body:not(.auth-ok) .layout { display:none; }
+  body:not(.auth-ok) .menubar, body:not(.auth-ok) .hero, body:not(.auth-ok) .betabox, body:not(.auth-ok) .layout, body:not(.auth-ok) #landing { display:none; }
+  .hero[hidden], .betabox[hidden], .layout[hidden] { display:none; }
   #authGate { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:var(--bg); padding:20px; }
   #authGate .box { max-width:360px; width:100%; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px 24px; text-align:center; box-shadow:0 8px 30px rgba(0,0,0,.12); }
   #authGate h1 { margin:0 0 8px; font-size:20px; color:var(--fg); }
@@ -403,8 +417,24 @@
       </div>
     </div>
     <input id="mbFileInput" type="file" accept=".hwpx,.eds,image/*" hidden>
+    <button id="mbHome" type="button" title="도구 선택 화면으로" style="margin-left:6px;background:none;border:0;color:inherit;opacity:.7;font-size:14px;cursor:pointer;" hidden>🏠 도구 선택</button>
   </nav>
-  <header class="hero">
+  <div id="landing">
+    <div class="lp-wrap">
+      <div class="lp-brand">Park&amp;Choi Heavenly Lab(LabPhobia)</div>
+      <h1 class="lp-title">어떤 도구를 쓸까요?</h1>
+      <p class="lp-sub">카드를 하나 골라서 들어가요. 각 도구의 자세한 설명은 들어간 뒤에 볼 수 있어요.</p>
+      <div class="lp-grid">
+        <button type="button" class="lp-card" data-enter="main"><span class="lp-ico">📈</span><h3>직선성 검증</h3><p>Linearity Test · 표준곡선 · 증폭효율 · 회수율</p></button>
+        <button type="button" class="lp-card" data-enter="probit"><span class="lp-ico">🧬</span><h3>Probit 분석</h3><p>검출한계(LoD) · C05 · C50 · C95</p></button>
+        <button type="button" class="lp-card" data-enter="logger"><span class="lp-ico">📓</span><h3>LabLoger</h3><p>검체 접수 → 전처리 → 핵산추출 → 유전자증폭 기록</p></button>
+        <button type="button" class="lp-card" data-enter="eds"><span class="lp-ico">🧫</span><h3>7500FAST</h3><p>Applied Biosystems 7500 Fast .eds 결과 보기</p></button>
+        <button type="button" class="lp-card" data-enter="prnt"><span class="lp-ico">🦠</span><h3>PRNT 플라크 세기</h3><p>웰 자동 검출 · 앙상블 검출 · PRNT50/80/90</p></button>
+        <button type="button" class="lp-card" data-enter="qc"><span class="lp-ico">🛡️</span><h3>내부정도관리</h3><p>시약 · 인력 · 장비 계획/평가결과</p></button>
+      </div>
+    </div>
+  </div>
+  <header class="hero" hidden>
     <div class="hero-in">
       <div class="ico" aria-hidden="true">
         <svg id="icoWater" width="36" height="36" viewBox="0 0 48 48" fill="none"><path d="M24 5C24 5 10 20.5 10 30a14 14 0 0028 0C38 20.5 24 5 24 5z" fill="#fff" fill-opacity=".92"/><path d="M17 31c0 3.9 3.1 7 7 7" stroke="#2f80ed" stroke-width="3" stroke-linecap="round"/></svg>
@@ -431,9 +461,9 @@
     <svg class="wave" viewBox="0 0 1440 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34V14C120 30 240 32 360 22S600 0 720 8s240 24 360 20 240-16 360-12v18z"/></svg>
   </header>
 
-  <div class="betabox" role="note"><span>⚠️</span><span id="betaTxt"><b>베타 테스트 버전</b>입니다. 숙련도 평가를 위한 <b>임시 사용</b> 목적이며, 계산 결과와 내보낸 결과서는 제출 전에 반드시 직접 검토·확인해 주세요.</span></div>
+  <div class="betabox" role="note" hidden><span>⚠️</span><span id="betaTxt"><b>베타 테스트 버전</b>입니다. 숙련도 평가를 위한 <b>임시 사용</b> 목적이며, 계산 결과와 내보낸 결과서는 제출 전에 반드시 직접 검토·확인해 주세요.</span></div>
 
-  <div class="layout">
+  <div class="layout" hidden>
   <div id="appRoot">
   <div class="seg" role="tablist" aria-label="분석 메뉴" id="mainTabs" style="margin-bottom:16px">
     <button id="mtMain" role="tab" class="on">📈 직선성 검증 (Linearity Test)</button>
