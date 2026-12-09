@@ -453,7 +453,7 @@ export function initPrnt({ $, saveBlob }) {
   });
   // ---------- 웰 정밀 보정(확대 모달): 추가는 늘 새로 생기고, 기존 표시는 "삭제" 모드에서만 지워진다 ----------
   const zoomDlg = $('prntZoom'), zoomCanvas = $('prntZoomCanvas'), zoomCtx = zoomCanvas.getContext('2d');
-  const ZOOM_SIZE = 560, ZOOM_MARGIN = 1.35; // 웰 반지름의 1.35배 여유를 두고 정사각형으로 자른다
+  const ZOOM_SIZE = 640, ZOOM_MARGIN = 1.12; // 웰 지름에 아주 약간만 여유를 두고 정사각형으로 자른다 — 더 확대해서 보여 달라는 요청
   let zoomCrop = null; // { sx, sy, side, scale } — 지금 모달에 보이는 원본 이미지 좌표계 ↔ 확대 캔버스 좌표계 변환
   function wellResult(well) {
     const k = key(well.row, well.col);
