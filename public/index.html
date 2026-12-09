@@ -35,7 +35,7 @@
   ::-webkit-scrollbar-thumb:hover { background:color-mix(in srgb, var(--mut) 65%, transparent); background-clip:content-box; }
   ::selection { background:color-mix(in srgb, var(--acc) 35%, transparent); }
   body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 "Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
-  main { max-width:1360px; margin:0 auto; padding:0 16px 56px; }
+  main { max-width:1600px; margin:0 auto; padding:0 16px 56px; }
   h1,h2,h3 { margin:0; letter-spacing:-.01em; }
 
   /* ===== 히어로 ===== */
@@ -45,9 +45,9 @@
   body.pbtheme .hero { background:linear-gradient(135deg,#4a3bc4 0%,#9b5cf0 100%); }
   body.pbtheme .step, body.pbtheme button.primary { box-shadow:0 3px 8px rgba(91,75,213,.35); }
   .hero { margin:0 -16px 18px; padding:30px 16px 0; background:linear-gradient(135deg,#0e8fa0 0%,#2f80ed 100%); color:#fff; position:relative; overflow:hidden; }
-  @media (min-width:1392px) { .hero { margin:0 calc(50% - 50vw); padding-left:calc(50vw - 680px + 16px); padding-right:calc(50vw - 680px + 16px); } }
-  .hero-in { max-width:1328px; display:flex; gap:18px; align-items:center; padding-bottom:40px; position:relative; z-index:1; }
-  .hero .ico { flex:0 0 64px; width:64px; height:64px; border-radius:20px; background:rgba(255,255,255,.18); display:grid; place-items:center; box-shadow:inset 0 0 0 1px rgba(255,255,255,.3); }
+  @media (min-width:1632px) { .hero { margin:0 calc(50% - 50vw); padding-left:calc(50vw - 800px + 16px); padding-right:calc(50vw - 800px + 16px); } }
+  .hero-in { max-width:1568px; display:flex; gap:18px; align-items:center; padding-bottom:40px; position:relative; z-index:1; }
+  .hero .ico { display:none; } /* 본질(입력·출력)에 집중 — 코드는 남겨 두고(아까우니까) 화면에서만 접어 둠 */
   .hero .brand { font-size:12.5px; font-weight:800; letter-spacing:.06em; opacity:.88; margin-bottom:2px; }
   .hero h1 { font-size:28px; font-weight:800; }
   .hero p { margin:4px 0 12px; opacity:.92; font-size:15px; }
@@ -61,7 +61,7 @@
 
   /* ===== 도구 선택 화면(검은 바탕 카드) ===== */
   #landing { background:#07080b; color:#f2f3f5; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:48px 16px; }
-  #landing .lp-wrap { max-width:960px; width:100%; text-align:center; }
+  #landing .lp-wrap { max-width:1200px; width:100%; text-align:center; }
   #landing .lp-brand { font-size:13px; font-weight:700; letter-spacing:.02em; color:#9aa4b2; margin-bottom:10px; }
   #landing .lp-title { font-size:26px; margin:0 0 8px; }
   #landing .lp-sub { color:#9aa4b2; font-size:13.5px; margin:0 0 30px; }

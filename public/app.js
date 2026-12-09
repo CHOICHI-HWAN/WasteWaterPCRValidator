@@ -818,6 +818,7 @@ function enterTool(key) {
   $('mbHome').hidden = false;
   showMenu(key);
   if (key === 'probit') recalcPb();
+  window.scrollTo(0, 0); // 카드를 눌러도 화면이 그대로처럼 보이지 않게 — 들어간 도구의 맨 위로 이동
 }
 function showLanding() {
   $('landing').hidden = false;
@@ -825,6 +826,7 @@ function showLanding() {
   document.querySelector('.layout').hidden = true;
   $('mbHome').hidden = true;
   try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  window.scrollTo(0, 0);
 }
 document.querySelectorAll('#landing .lp-card').forEach((btn) => btn.addEventListener('click', () => enterTool(btn.dataset.enter)));
 $('mbHome').addEventListener('click', showLanding);
