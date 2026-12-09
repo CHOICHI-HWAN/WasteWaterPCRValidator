@@ -60,13 +60,15 @@
   .betabox { display:flex; gap:10px; align-items:flex-start; background:var(--warnbg); color:var(--warn); border-radius:14px; padding:10px 14px; margin:0 0 14px; font-size:13.5px; }
 
   /* ===== 도구 선택 화면(검은 바탕 카드) ===== */
-  #landing { background:#07080b; color:#f2f3f5; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:48px 16px; }
+  /* 모바일에서 주소창이 접히면서 100vh가 뒤늦게 바뀌면, 그 순간의 레이아웃 이동 때문에 탭이 스크롤로 취소돼 "눌러도 안 되는" 것처럼 보일 수 있다 —
+     100dvh(동적 뷰포트)를 쓰면 처음부터 실제 보이는 높이로 계산돼 이 흔들림이 없다(지원 안 하는 구형 브라우저는 100vh로 자동 대체). */
+  #landing { background:#07080b; color:#f2f3f5; min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:48px 16px; }
   #landing .lp-wrap { max-width:1200px; width:100%; text-align:center; }
   #landing .lp-brand { font-size:13px; font-weight:700; letter-spacing:.02em; color:#9aa4b2; margin-bottom:10px; }
   #landing .lp-title { font-size:26px; margin:0 0 8px; }
   #landing .lp-sub { color:#9aa4b2; font-size:13.5px; margin:0 0 30px; }
   #landing .lp-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; }
-  #landing .lp-card { background:#121620; border:1px solid #262c38; border-radius:18px; padding:24px 20px; cursor:pointer; text-align:left; color:#f2f3f5; font:inherit; transition:transform .15s ease,border-color .15s ease,background .15s ease; }
+  #landing .lp-card { background:#121620; border:1px solid #262c38; border-radius:18px; padding:24px 20px; cursor:pointer; text-align:left; color:#f2f3f5; font:inherit; transition:transform .15s ease,border-color .15s ease,background .15s ease; touch-action:manipulation; }
   #landing .lp-card:hover, #landing .lp-card:focus-visible { border-color:#4c74ff; background:#161b28; transform:translateY(-3px); outline:none; }
   #landing .lp-card .lp-ico { font-size:28px; display:block; margin-bottom:10px; }
   #landing .lp-card h3 { margin:0 0 6px; font-size:16px; }
