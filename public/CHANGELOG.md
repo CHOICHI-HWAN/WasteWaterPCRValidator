@@ -2,6 +2,10 @@
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## [0.38.2] - 2026-12-09
+### 수정
+- **모든 HWPX 결과서에 쪽번호(화면 아래 가운데) 추가** — 직선성 검증 탭은 서식(template.hwpx)에 이미 있던 쪽번호 필드가 숨김 처리(`hidePageNum="1"`)돼 있던 걸 켰고, Probit·7500FAST·PRNT·LabLoger·내부정도관리(공용 `eds-report.js`의 `buildHwpx`를 함께 씀) 결과서는 서식의 쪽번호 컨트롤을 가져오지 않고 있어서 새로 넣었다(`public/hwpx.js`, `public/eds-report.js`).
+
 ## [0.38.1] - 2026-12-09
 ### 변경
 - **입구 화면을 검은 바탕 카드 선택으로 교체** — 전에는 들어오자마자 색색의 hero·탭 바가 바로 보였는데, 너무 현란하다는 의견을 받아 처음 열면 검은 바탕에 6개 도구(직선성 검증·Probit·LabLoger·7500FAST·PRNT·내부정도관리) 카드만 보이게 했다. 카드를 고르면 그 도구의 화면(기존 hero·탭)으로 들어가고, 메뉴바의 "🏠 도구 선택"을 누르면 다시 카드 화면으로 돌아온다. 깊은 링크(`#qc`, `#probit` 등)로 바로 들어오면 카드 화면 없이 바로 그 도구로 들어간다.

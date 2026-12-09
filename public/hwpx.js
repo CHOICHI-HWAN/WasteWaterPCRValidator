@@ -209,6 +209,8 @@ export async function exportHwpx(f, meta = {}) {
     if (k < f.rec.length) skipped.push(`회수율 반복 ${f.rec.length - k}개 (서식에 칸 없음)`);
     put(rec, 1, 5, f.mean, '평균', flags.mean); put(rec, 1, 6, f.sd, 'SD', flags.sd); put(rec, 1, 7, f.rsd, 'RSD', flags.rsd);
   }
+  // 서식에 미리 들어있는 쪽번호(화면 아래 가운데) 필드는 기본적으로 숨겨져 있어서(hidePageNum="1") 켠다.
+  for (const ph of [...doc.getElementsByTagNameNS(NS, 'pageHiding')]) ph.setAttribute('hidePageNum', '0');
   let xml = new XMLSerializer().serializeToString(doc);
   if (!xml.startsWith('<?xml')) xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>' + xml;
   const zip = tpl.zip;

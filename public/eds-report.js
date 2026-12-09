@@ -168,8 +168,10 @@ export async function buildHwpx(model, images, { JSZip, templateUrl = 'template.
   // 본문
   const sec0 = await zip.file('Contents/section0.xml').async('string');
   const open = /^[\s\S]*?<hs:sec [^>]*>/.exec(sec0)[0], secRun = /<hp:run charPrIDRef="\d+"><hp:secPr[\s\S]*?<\/hp:secPr>[\s\S]*?<\/hp:run>/.exec(sec0)[0];
+  // 서식(template.hwpx)에 이미 있는 쪽번호(화면 아래 가운데) 컨트롤을 그대로 가져와 쓴다 — 뒤에 숨김(pageHiding) 런은 가져오지 않으므로 계속 보인다.
+  const pageNumRun = (/<hp:run charPrIDRef="\d+"><hp:ctrl><hp:pageNum[\s\S]*?<\/hp:ctrl><\/hp:run>/.exec(sec0) || [''])[0];
   const first = model.find((b) => b.t === 'title');
-  let body = `<hp:p id="0" paraPrIDRef="${PCENTER}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0">${secRun}<hp:run charPrIDRef="${cp(1600, true)}"><hp:t>${X(first?.text ?? '')}</hp:t></hp:run></hp:p>`;
+  let body = `<hp:p id="0" paraPrIDRef="${PCENTER}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0">${secRun}${pageNumRun}<hp:run charPrIDRef="${cp(1600, true)}"><hp:t>${X(first?.text ?? '')}</hp:t></hp:run></hp:p>`;
   const bins = []; let imgIdx = 1;
   for (const b of model) {
     if (b === first) continue;
