@@ -814,93 +814,245 @@
   </div>
 
   <div id="qcReagentSection">
-    <section class="card">
-      <div class="chead"><h2>🧪 내부정도관리(시약)</h2><span class="hint">간편 입력 또는 스프레드시트로 기존시약·신규시약을 입력해요. 다 되면 미리보기 후 HWPX로 저장해요.</span></div>
-      <div class="row">
-        <label style="flex:0 0 220px">작성자<input id="qcrAuthor" class="txt" type="text" placeholder="이름"></label>
-        <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcrDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcrDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
-        <button id="qcrSample" type="button" style="align-self:flex-end">🧪 샘플 불러오기 (가상 데이터)</button>
-      </div>
-      <div class="seg" role="tablist" aria-label="입력 방식" style="margin:12px 0 0">
-        <button id="qcrTabSimple" role="tab" class="on">✏️ 간편 입력</button>
-        <button id="qcrTabSheet" role="tab">📊 스프레드시트</button>
-      </div>
-    </section>
-    <div id="qcrSheets"></div>
-    <section class="card">
-      <div class="chead"><h2>📤 결과 저장</h2><span class="hint">기존시약·신규시약 표를 하나의 결과서로 미리보고 HWPX로 내보내요.</span></div>
-      <div class="row" style="margin-bottom:0">
-        <button id="qcrPreview" type="button">👀 보고서 미리보기 (인쇄 · PDF · PNG)</button>
-        <button id="qcrHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
-      </div>
-      <p class="note" id="qcrExpMsg"></p>
-    </section>
+    <div class="seg" role="tablist" aria-label="시약: 계획/평가결과" style="margin-bottom:16px">
+      <button id="qcrPhasePlan" role="tab" class="on">📋 계획</button>
+      <button id="qcrPhaseEval" role="tab">✅ 평가결과</button>
+    </div>
+    <div id="qcrPlanPanel">
+      <section class="card">
+        <div class="chead"><h2>🧪 내부정도관리(시약) — 계획</h2><span class="hint">간편 입력 또는 스프레드시트로 기존시약·신규시약을 입력해요. 시약명은 입력하면 검색되고, 목록에서 골라 쓸 수도 있어요.</span></div>
+        <div class="row">
+          <label style="flex:0 0 220px">작성자<input id="qcrAuthor" class="txt" type="text" placeholder="이름"></label>
+          <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcrDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcrDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
+          <button id="qcrSample" type="button" style="align-self:flex-end">🧪 샘플 불러오기 (가상 데이터)</button>
+        </div>
+        <div class="seg" role="tablist" aria-label="입력 방식" style="margin:12px 0 0">
+          <button id="qcrTabSimple" role="tab" class="on">✏️ 간편 입력</button>
+          <button id="qcrTabSheet" role="tab">📊 스프레드시트</button>
+        </div>
+      </section>
+      <div id="qcrSheets"></div>
+      <datalist id="qcrReagentNames"></datalist>
+      <section class="card">
+        <div class="chead"><h2>📤 계획서 저장</h2><span class="hint">기존시약·신규시약 표를 하나의 계획서로 미리보고 HWPX로 내보내요.</span></div>
+        <div class="row" style="margin-bottom:0">
+          <button id="qcrPreview" type="button">👀 미리보기 (인쇄 · PDF · PNG)</button>
+          <button id="qcrHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
+        </div>
+        <p class="note" id="qcrExpMsg"></p>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>💾 임시저장 · 🌐 영구저장</h2><span class="hint">임시저장은 이 브라우저(로그인 시 30일 서버 백업)에만, 영구저장은 승인된 모두가 볼 수 있어요(되돌릴 수 없음).</span></div>
+        <div class="row">
+          <button id="qcr_plan_saveDraft" type="button">💾 임시저장</button>
+          <button id="qcr_plan_newDraft" type="button">➕ 새로 시작</button>
+          <button id="qcr_plan_saveShared" type="button">🌐 영구저장(공유)</button>
+        </div>
+        <p class="note">📋 임시저장 목록</p>
+        <div id="qcr_plan_draftList" class="logrec-list"></div>
+        <p class="note">🌐 공유 문서함(다른 사람 포함)</p>
+        <div id="qcr_plan_sharedList" class="logrec-list"></div>
+      </section>
+    </div>
+    <div id="qcrEvalPanel" hidden>
+      <section class="card">
+        <div class="chead"><h2>✅ 내부정도관리(시약) — 평가결과</h2><span class="hint">계획서(HWPX)를 첨부하고, 실제 증폭에 쓴 .eds 파일을 올리면 결과를 요약해 넣어요. 의견과 판정을 적어 주세요.</span></div>
+        <div class="row">
+          <label style="flex:0 0 220px">작성자<input id="qcr_eval_author" class="txt" type="text" placeholder="이름"></label>
+          <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcr_eval_date" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcr_eval_datePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
+        </div>
+        <div class="row">
+          <label class="drop" style="cursor:pointer;flex:1"><span>📄 계획서(HWPX) 첨부<input id="qcr_eval_planFile" type="file" accept=".hwpx" hidden></span></label>
+          <label class="drop" style="cursor:pointer;flex:1"><span>🧫 .eds 파일 업로드<input id="qcr_eval_edsFile" type="file" accept=".eds" hidden></span></label>
+        </div>
+        <p class="note" id="qcr_eval_fileMsg"></p>
+        <div class="scroll" id="qcr_eval_edsTable"></div>
+        <label>평가 의견<textarea id="qcr_eval_opinion" class="txt" rows="3" placeholder="평가 의견을 적어 주세요"></textarea></label>
+        <label style="flex:0 0 220px">판정<select id="qcr_eval_verdict" class="txt"><option value="">선택</option><option value="적합">적합</option><option value="조건부 적합">조건부 적합</option><option value="부적합">부적합</option></select></label>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>📤 평가결과서 저장</h2></div>
+        <div class="row" style="margin-bottom:0">
+          <button id="qcr_eval_preview" type="button">👀 미리보기 (인쇄 · PDF · PNG)</button>
+          <button id="qcr_eval_hwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
+        </div>
+        <p class="note" id="qcr_eval_expMsg"></p>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>💾 임시저장 · 🌐 영구저장</h2></div>
+        <div class="row">
+          <button id="qcr_eval_saveDraft" type="button">💾 임시저장</button>
+          <button id="qcr_eval_newDraft" type="button">➕ 새로 시작</button>
+          <button id="qcr_eval_saveShared" type="button">🌐 영구저장(공유)</button>
+        </div>
+        <p class="note">📋 임시저장 목록</p>
+        <div id="qcr_eval_draftList" class="logrec-list"></div>
+        <p class="note">🌐 공유 문서함(다른 사람 포함)</p>
+        <div id="qcr_eval_sharedList" class="logrec-list"></div>
+      </section>
+    </div>
   </div>
 
   <div id="qcPersonnelSection" hidden>
-    <section class="card">
-      <div class="chead"><h2>👥 내부정도관리(인력)</h2><span class="hint">기존·신규 인력의 주실험자·대체자 인원수를 입력하면 그 수만큼 이름 입력칸이 나와요.</span></div>
-      <div class="row">
-        <label style="flex:0 0 220px">작성자<input id="qcpAuthor" class="txt" type="text" placeholder="이름"></label>
-        <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcpDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcpDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
-      </div>
-    </section>
-    <section class="card">
-      <div class="chead"><h2>1. 기존 인력</h2></div>
-      <div class="row">
-        <label style="flex:0 0 160px">주실험자 수<input id="qcpExMainCnt" type="number" class="txt" min="0" max="99" value="0"></label>
-        <label style="flex:0 0 160px">대체자 수<input id="qcpExSubCnt" type="number" class="txt" min="0" max="99" value="0"></label>
-      </div>
-      <div id="qcPersonnelLists">
-        <div class="row" id="qcpExMainList"></div>
-        <div class="row" id="qcpExSubList"></div>
-      </div>
-    </section>
-    <section class="card">
-      <div class="chead"><h2>2. 신규 인력</h2></div>
-      <div class="row">
-        <label style="flex:0 0 160px">주실험자 수<input id="qcpNewMainCnt" type="number" class="txt" min="0" max="99" value="0"></label>
-        <label style="flex:0 0 160px">대체자 수<input id="qcpNewSubCnt" type="number" class="txt" min="0" max="99" value="0"></label>
-      </div>
-      <div class="row" id="qcpNewMainList"></div>
-      <div class="row" id="qcpNewSubList"></div>
-    </section>
-    <section class="card">
-      <div class="chead"><h2>📤 결과 저장</h2><span class="hint">기존·신규 인력 표를 하나의 결과서로 미리보고 HWPX로 내보내요.</span></div>
-      <div class="row" style="margin-bottom:0">
-        <button id="qcpPreview" type="button">👀 보고서 미리보기 (인쇄 · PDF · PNG)</button>
-        <button id="qcpHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
-      </div>
-      <p class="note" id="qcpExpMsg"></p>
-    </section>
+    <div class="seg" role="tablist" aria-label="인력: 계획/평가결과" style="margin-bottom:16px">
+      <button id="qcpPhasePlan" role="tab" class="on">📋 계획</button>
+      <button id="qcpPhaseEval" role="tab">✅ 평가결과</button>
+    </div>
+    <div id="qcpPlanPanel">
+      <section class="card">
+        <div class="chead"><h2>👥 내부정도관리(인력) — 계획</h2><span class="hint">개인정보 보호를 위해 이름은 입력하지 않아요 — 인원수만 입력하고, 이름은 출력한 문서에 수기로 적어요.</span></div>
+        <div class="row">
+          <label style="flex:0 0 220px">작성자<input id="qcpAuthor" class="txt" type="text" placeholder="이름"></label>
+          <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcpDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcpDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
+        </div>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>1. 기존 인력</h2></div>
+        <div class="row">
+          <label style="flex:0 0 160px">주실험자 수<input id="qcpExMainCnt" type="number" class="txt" min="0" max="99" value="0"></label>
+          <label style="flex:0 0 160px">대체자 수<input id="qcpExSubCnt" type="number" class="txt" min="0" max="99" value="0"></label>
+        </div>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>2. 신규 인력</h2></div>
+        <div class="row">
+          <label style="flex:0 0 160px">주실험자 수<input id="qcpNewMainCnt" type="number" class="txt" min="0" max="99" value="0"></label>
+          <label style="flex:0 0 160px">대체자 수<input id="qcpNewSubCnt" type="number" class="txt" min="0" max="99" value="0"></label>
+        </div>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>📤 계획서 저장</h2><span class="hint">기존·신규 인력 표를 하나의 계획서로 미리보고 HWPX로 내보내요.</span></div>
+        <div class="row" style="margin-bottom:0">
+          <button id="qcpPreview" type="button">👀 미리보기 (인쇄 · PDF · PNG)</button>
+          <button id="qcpHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
+        </div>
+        <p class="note" id="qcpExpMsg"></p>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>💾 임시저장 · 🌐 영구저장</h2></div>
+        <div class="row">
+          <button id="qcp_plan_saveDraft" type="button">💾 임시저장</button>
+          <button id="qcp_plan_newDraft" type="button">➕ 새로 시작</button>
+          <button id="qcp_plan_saveShared" type="button">🌐 영구저장(공유)</button>
+        </div>
+        <p class="note">📋 임시저장 목록</p>
+        <div id="qcp_plan_draftList" class="logrec-list"></div>
+        <p class="note">🌐 공유 문서함(다른 사람 포함)</p>
+        <div id="qcp_plan_sharedList" class="logrec-list"></div>
+      </section>
+    </div>
+    <div id="qcpEvalPanel" hidden>
+      <section class="card">
+        <div class="chead"><h2>✅ 내부정도관리(인력) — 평가결과</h2><span class="hint">계획서(HWPX)를 첨부하고 의견·판정을 적어 주세요.</span></div>
+        <div class="row">
+          <label style="flex:0 0 220px">작성자<input id="qcp_eval_author" class="txt" type="text" placeholder="이름"></label>
+          <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcp_eval_date" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcp_eval_datePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
+        </div>
+        <label class="drop" style="cursor:pointer">📄 계획서(HWPX) 첨부<input id="qcp_eval_planFile" type="file" accept=".hwpx" hidden></label>
+        <p class="note" id="qcp_eval_fileMsg"></p>
+        <label>평가 의견<textarea id="qcp_eval_opinion" class="txt" rows="3" placeholder="평가 의견을 적어 주세요"></textarea></label>
+        <label style="flex:0 0 220px">판정<select id="qcp_eval_verdict" class="txt"><option value="">선택</option><option value="적합">적합</option><option value="조건부 적합">조건부 적합</option><option value="부적합">부적합</option></select></label>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>📤 평가결과서 저장</h2></div>
+        <div class="row" style="margin-bottom:0">
+          <button id="qcp_eval_preview" type="button">👀 미리보기 (인쇄 · PDF · PNG)</button>
+          <button id="qcp_eval_hwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
+        </div>
+        <p class="note" id="qcp_eval_expMsg"></p>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>💾 임시저장 · 🌐 영구저장</h2></div>
+        <div class="row">
+          <button id="qcp_eval_saveDraft" type="button">💾 임시저장</button>
+          <button id="qcp_eval_newDraft" type="button">➕ 새로 시작</button>
+          <button id="qcp_eval_saveShared" type="button">🌐 영구저장(공유)</button>
+        </div>
+        <p class="note">📋 임시저장 목록</p>
+        <div id="qcp_eval_draftList" class="logrec-list"></div>
+        <p class="note">🌐 공유 문서함(다른 사람 포함)</p>
+        <div id="qcp_eval_sharedList" class="logrec-list"></div>
+      </section>
+    </div>
   </div>
 
   <div id="qcEquipmentSection" hidden>
-    <section class="card">
-      <div class="chead"><h2>🔧 내부정도관리(장비)</h2><span class="hint">기존장비·신규장비의 장비명을 입력해요. 행을 추가해 여러 대를 적을 수 있어요.</span></div>
-      <div class="row">
-        <label style="flex:0 0 220px">작성자<input id="qceAuthor" class="txt" type="text" placeholder="이름"></label>
-        <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qceDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qceDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
-      </div>
-    </section>
-    <section class="card">
-      <div class="chead"><h2>1. 기존장비</h2></div>
-      <div id="qceExistingList"></div>
-      <div class="row" style="margin-top:4px"><button id="qceExistingAdd" type="button">➕ 행 추가</button></div>
-    </section>
-    <section class="card">
-      <div class="chead"><h2>2. 신규장비</h2></div>
-      <div id="qceNewList"></div>
-      <div class="row" style="margin-top:4px"><button id="qceNewAdd" type="button">➕ 행 추가</button></div>
-    </section>
-    <section class="card">
-      <div class="chead"><h2>📤 결과 저장</h2><span class="hint">기존장비·신규장비 표를 하나의 결과서로 미리보고 HWPX로 내보내요.</span></div>
-      <div class="row" style="margin-bottom:0">
-        <button id="qcePreview" type="button">👀 보고서 미리보기 (인쇄 · PDF · PNG)</button>
-        <button id="qceHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
-      </div>
-      <p class="note" id="qceExpMsg"></p>
-    </section>
+    <div class="seg" role="tablist" aria-label="장비: 계획/평가결과" style="margin-bottom:16px">
+      <button id="qcePhasePlan" role="tab" class="on">📋 계획</button>
+      <button id="qcePhaseEval" role="tab">✅ 평가결과</button>
+    </div>
+    <div id="qcePlanPanel">
+      <section class="card">
+        <div class="chead"><h2>🔧 내부정도관리(장비) — 계획</h2><span class="hint">기존장비·신규장비의 장비명을 입력해요. 행을 추가해 여러 대를 적을 수 있어요.</span></div>
+        <div class="row">
+          <label style="flex:0 0 220px">작성자<input id="qceAuthor" class="txt" type="text" placeholder="이름"></label>
+          <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qceDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qceDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
+        </div>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>1. 기존장비</h2></div>
+        <div id="qceExistingList"></div>
+        <div class="row" style="margin-top:4px"><button id="qceExistingAdd" type="button">➕ 행 추가</button></div>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>2. 신규장비</h2></div>
+        <div id="qceNewList"></div>
+        <div class="row" style="margin-top:4px"><button id="qceNewAdd" type="button">➕ 행 추가</button></div>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>📤 계획서 저장</h2><span class="hint">기존장비·신규장비 표를 하나의 계획서로 미리보고 HWPX로 내보내요.</span></div>
+        <div class="row" style="margin-bottom:0">
+          <button id="qcePreview" type="button">👀 미리보기 (인쇄 · PDF · PNG)</button>
+          <button id="qceHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
+        </div>
+        <p class="note" id="qceExpMsg"></p>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>💾 임시저장 · 🌐 영구저장</h2></div>
+        <div class="row">
+          <button id="qce_plan_saveDraft" type="button">💾 임시저장</button>
+          <button id="qce_plan_newDraft" type="button">➕ 새로 시작</button>
+          <button id="qce_plan_saveShared" type="button">🌐 영구저장(공유)</button>
+        </div>
+        <p class="note">📋 임시저장 목록</p>
+        <div id="qce_plan_draftList" class="logrec-list"></div>
+        <p class="note">🌐 공유 문서함(다른 사람 포함)</p>
+        <div id="qce_plan_sharedList" class="logrec-list"></div>
+      </section>
+    </div>
+    <div id="qceEvalPanel" hidden>
+      <section class="card">
+        <div class="chead"><h2>✅ 내부정도관리(장비) — 평가결과</h2><span class="hint">계획서(HWPX)를 첨부하고 의견·판정을 적어 주세요.</span></div>
+        <div class="row">
+          <label style="flex:0 0 220px">작성자<input id="qce_eval_author" class="txt" type="text" placeholder="이름"></label>
+          <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qce_eval_date" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qce_eval_datePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
+        </div>
+        <label class="drop" style="cursor:pointer">📄 계획서(HWPX) 첨부<input id="qce_eval_planFile" type="file" accept=".hwpx" hidden></label>
+        <p class="note" id="qce_eval_fileMsg"></p>
+        <label>평가 의견<textarea id="qce_eval_opinion" class="txt" rows="3" placeholder="평가 의견을 적어 주세요"></textarea></label>
+        <label style="flex:0 0 220px">판정<select id="qce_eval_verdict" class="txt"><option value="">선택</option><option value="적합">적합</option><option value="조건부 적합">조건부 적합</option><option value="부적합">부적합</option></select></label>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>📤 평가결과서 저장</h2></div>
+        <div class="row" style="margin-bottom:0">
+          <button id="qce_eval_preview" type="button">👀 미리보기 (인쇄 · PDF · PNG)</button>
+          <button id="qce_eval_hwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
+        </div>
+        <p class="note" id="qce_eval_expMsg"></p>
+      </section>
+      <section class="card">
+        <div class="chead"><h2>💾 임시저장 · 🌐 영구저장</h2></div>
+        <div class="row">
+          <button id="qce_eval_saveDraft" type="button">💾 임시저장</button>
+          <button id="qce_eval_newDraft" type="button">➕ 새로 시작</button>
+          <button id="qce_eval_saveShared" type="button">🌐 영구저장(공유)</button>
+        </div>
+        <p class="note">📋 임시저장 목록</p>
+        <div id="qce_eval_draftList" class="logrec-list"></div>
+        <p class="note">🌐 공유 문서함(다른 사람 포함)</p>
+        <div id="qce_eval_sharedList" class="logrec-list"></div>
+      </section>
+    </div>
   </div>
   </div>
   </div>

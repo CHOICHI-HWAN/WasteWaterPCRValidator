@@ -532,10 +532,10 @@ function cell(newS, old, flag, attrs = '') {
 
 let pvMode = 'lin';
 // 보고서 파일 이름: 미리보기 창의 "파일 이름" 칸을 채워 두면(비우면 자동 이름) 미리보기 · PDF/PNG 다운로드 · HWPX 내보내기에 모두 같이 쓴다.
-const pvDefaultBase = () => (pvMode === 'eds' ? eds.name() : pvMode === 'pb' ? 'Probit_LoD_결과서' : pvMode === 'prnt' ? prnt.name() : pvMode === 'log' ? logger.name() : pvMode === 'qcr' ? qc.reagent.name() : pvMode === 'qcp' ? qc.personnel.name() : pvMode === 'qce' ? qc.equipment.name() : 'BCoV_숙련도평가_결과서');
+const pvDefaultBase = () => (pvMode === 'eds' ? eds.name() : pvMode === 'pb' ? 'Probit_LoD_결과서' : pvMode === 'prnt' ? prnt.name() : pvMode === 'log' ? logger.name() : pvMode === 'qcr' ? qc.reagent.name() : pvMode === 'qcp' ? qc.personnel.name() : pvMode === 'qce' ? qc.equipment.name() : pvMode === 'qcre' ? qc.reagentEval.name() : pvMode === 'qcpe' ? qc.personnelEval.name() : pvMode === 'qcee' ? qc.equipmentEval.name() : 'BCoV_숙련도평가_결과서');
 const pvOverrideBase = () => $('pvFileName').value.trim().replace(/[\\/:*?"<>|]/g, '_');
 const pvBase = () => pvOverrideBase() || pvDefaultBase();
-const pvName = (ext) => (pvMode === 'eds' ? `${pvBase()}_7500FAST_결과서.${ext}` : pvMode === 'prnt' ? `${pvBase()}_PRNT_결과서.${ext}` : pvMode === 'log' ? `${pvBase()}_진단검사기록.${ext}` : pvMode === 'qcr' ? `${pvBase()}_내부정도관리(시약)_결과서.${ext}` : pvMode === 'qcp' ? `${pvBase()}_내부정도관리(인력)_결과서.${ext}` : pvMode === 'qce' ? `${pvBase()}_내부정도관리(장비)_결과서.${ext}` : `${pvBase()}.${ext}`);
+const pvName = (ext) => (pvMode === 'eds' ? `${pvBase()}_7500FAST_결과서.${ext}` : pvMode === 'prnt' ? `${pvBase()}_PRNT_결과서.${ext}` : pvMode === 'log' ? `${pvBase()}_진단검사기록.${ext}` : pvMode === 'qcr' ? `${pvBase()}_내부정도관리(시약)_계획서.${ext}` : pvMode === 'qcp' ? `${pvBase()}_내부정도관리(인력)_계획서.${ext}` : pvMode === 'qce' ? `${pvBase()}_내부정도관리(장비)_계획서.${ext}` : pvMode === 'qcre' ? `${pvBase()}_내부정도관리(시약)_평가결과서.${ext}` : pvMode === 'qcpe' ? `${pvBase()}_내부정도관리(인력)_평가결과서.${ext}` : pvMode === 'qcee' ? `${pvBase()}_내부정도관리(장비)_평가결과서.${ext}` : `${pvBase()}.${ext}`);
 async function renderPreview() {
   pvMode = 'lin'; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = false;
   try { await ensureTemplate(); } catch (e) { $('pvNote').textContent = e.message; }
@@ -880,6 +880,33 @@ $('qcpPreview').addEventListener('click', qcPreview('qcp', 'qcp', 'personnel', '
 $('qcpHwpx').addEventListener('click', qcpExport);
 $('qcePreview').addEventListener('click', qcPreview('qce', 'qce', 'equipment', '내부정도관리(장비) 결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
 $('qceHwpx').addEventListener('click', qceExport);
+function qcEvalPreview(prefix, mode, which, noteText) {
+  return async () => {
+    const msg = $(`${prefix}_expMsg`); msg.textContent = '';
+    try {
+      const r = await qc[which].report();
+      pvMode = mode; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`;
+      $('pvNote').innerHTML = noteText;
+      $('preview').showModal();
+    } catch (e) { msg.textContent = '미리보기 실패: ' + e.message; }
+  };
+}
+function qcEvalExport(prefix, mode, which) {
+  return async () => {
+    const msg = $(`${prefix}_expMsg`); msg.textContent = 'HWPX 만드는 중…';
+    try { await qc[which].exportHwpx(pvMode === mode ? pvOverrideBase() : ''); msg.textContent = '✅ HWPX로 저장했어요. 한글에서 열어 확인해 주세요 (아직 한글에서 직접 열어 보지는 못했어요).'; $('pvNote').textContent = ''; }
+    catch (e) { msg.textContent = 'HWPX 내보내기 실패: ' + e.message; }
+  };
+}
+const qcrEvalExport = qcEvalExport('qcr_eval', 'qcre', 'reagentEval');
+const qcpEvalExport = qcEvalExport('qcp_eval', 'qcpe', 'personnelEval');
+const qceEvalExport = qcEvalExport('qce_eval', 'qcee', 'equipmentEval');
+$('qcr_eval_preview').addEventListener('click', qcEvalPreview('qcr_eval', 'qcre', 'reagentEval', '내부정도관리(시약) 평가결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
+$('qcr_eval_hwpx').addEventListener('click', qcrEvalExport);
+$('qcp_eval_preview').addEventListener('click', qcEvalPreview('qcp_eval', 'qcpe', 'personnelEval', '내부정도관리(인력) 평가결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
+$('qcp_eval_hwpx').addEventListener('click', qcpEvalExport);
+$('qce_eval_preview').addEventListener('click', qcEvalPreview('qce_eval', 'qcee', 'equipmentEval', '내부정도관리(장비) 평가결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
+$('qce_eval_hwpx').addEventListener('click', qceEvalExport);
 const eds = initEds({ $, saveBlob });
 async function edsPreview() {
   const msg = $('edsExpMsg'); msg.textContent = '';
@@ -1036,7 +1063,7 @@ $('plotPng').addEventListener('click', downloadPlotPng);
 $('btnXlsx').addEventListener('click', downloadXlsx);
 document.addEventListener('click', (e) => { if (e.target.id === 'stockReset') { const s = $('stock'); s.value = String(BASE_STOCK); s.dispatchEvent(new Event('input', { bubbles: true })); refreshNum(); } });
 $('btnExport').addEventListener('click', doExport);
-$('pvExport').addEventListener('click', () => (pvMode === 'eds' ? edsExport() : pvMode === 'pb' ? pbExport() : pvMode === 'prnt' ? prntExport() : pvMode === 'log' ? logExport() : pvMode === 'qcr' ? qcrExport() : pvMode === 'qcp' ? qcpExport() : pvMode === 'qce' ? qceExport() : doExport()));
+$('pvExport').addEventListener('click', () => (pvMode === 'eds' ? edsExport() : pvMode === 'pb' ? pbExport() : pvMode === 'prnt' ? prntExport() : pvMode === 'log' ? logExport() : pvMode === 'qcr' ? qcrExport() : pvMode === 'qcp' ? qcpExport() : pvMode === 'qce' ? qceExport() : pvMode === 'qcre' ? qcrEvalExport() : pvMode === 'qcpe' ? qcpEvalExport() : pvMode === 'qcee' ? qceEvalExport() : doExport()));
 
 // 정보 창 (제작자 · 라이선스 · 서드파티 · 변경 이력)
 $('ver').textContent = `v${VERSION}`;

@@ -1,8 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 치치박사&박박사
-// 내부정도관리 탭: 시약 / 인력 / 장비 3종의 계획·평가결과를 입력해 미리보기·HWPX로 내보낸다.
-// 가볍게: 다른 베타 탭(Probit·7500FAST·PRNT)처럼 서버·저장 없음 — 입력 뒤 바로 내보내는 용도.
-import { buildReagentModel, buildPersonnelModel, buildEquipmentModel, renderPages, buildHwpx } from './qc-report.js';
+// 내부정도관리 탭: 시약 / 인력 / 장비 3종을 각각 "계획"과 "평가결과"로 나눠 입력해 미리보기·HWPX로 내보낸다.
+// 계획: 지금까지처럼 바로 입력해서 문서로 만든다.
+// 평가결과: 계획서(HWPX)를 첨부(참고용 — 내용을 다시 읽지는 않고 파일명만 남김)하고, 시약의 경우 .eds 파일을 올리면
+// 실제 증폭 결과 요약을 더해서 의견·판정과 함께 하나의 평가결과서로 만든다.
+// 임시저장(이 브라우저 + 로그인 시 서버 30일)과 영구저장(승인된 모두에게 공개, 되돌릴 수 없음)을 모두 지원한다.
+import { buildReagentModel, buildPersonnelModel, buildEquipmentModel, buildEvalModel, renderPages, buildHwpx } from './qc-report.js';
+import { readEds, summarize } from './eds.js';
+import {
+  available as qcCloudAvailable,
+  pushDraft, deleteDraftRemote, pullDrafts,
+  pushShared, pullShared,
+  noteReagentName, listReagentNames,
+} from './qc-cloud.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const todayStr = () => {
@@ -11,6 +21,12 @@ const todayStr = () => {
 };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const safeName = (s) => String(s ?? '').replace(/[\\/:*?"<>|]/g, '_');
+const newId = () => (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const fmtTime = (iso) => {
+  const d = new Date(iso); if (Number.isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 function wireDateField($, idText, idPick) {
   $(idText).value = todayStr();
@@ -25,20 +41,107 @@ function wireDateField($, idText, idPick) {
   });
 }
 
-// ---------- 1. 시약: 간편 입력 + 스프레드시트(기존시약/신규시약) ----------
+// ---------- 임시저장(이 브라우저 + 로그인 시 서버 30일) / 영구저장(공유, 되돌릴 수 없음) 공용 ----------
+function wireStore($, kind, prefix, { collectData, applyData }) {
+  const DRAFT_KEY = `qc.${kind}.drafts.v1`;
+  let activeId = null;
+  const loadDrafts = () => { try { const a = JSON.parse(localStorage.getItem(DRAFT_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+  const saveDrafts = (arr) => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(arr)); } catch { /* 저장 공간 부족 등은 무시 */ } };
+
+  function renderDraftList() {
+    const host = $(`${prefix}_draftList`); if (!host) return;
+    const list = loadDrafts().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    if (!list.length) { host.innerHTML = '<p class="logrec-empty">아직 임시저장한 문서가 없어요.</p>'; return; }
+    host.innerHTML = list.map((rec) => `
+      <div class="logrec-item${rec.id === activeId ? ' on' : ''}" data-open="${rec.id}" role="button" tabindex="0">
+        <div class="lr-main"><div class="lr-title">${esc(rec.data.author || '(이름 없음)')} · ${esc(rec.data.date || '')}</div><div class="lr-sub">마지막 저장 ${fmtTime(rec.updatedAt)}</div></div>
+        <button type="button" class="lr-del" data-del="${rec.id}" title="목록에서 삭제">✕</button>
+      </div>`).join('');
+  }
+  async function saveDraft() {
+    const drafts = loadDrafts(); const now = new Date().toISOString(); const data = collectData();
+    if (activeId) {
+      const rec = drafts.find((r) => r.id === activeId);
+      if (rec) { rec.data = data; rec.updatedAt = now; } else drafts.push({ id: activeId, data, updatedAt: now });
+    } else { activeId = newId(); drafts.push({ id: activeId, data, updatedAt: now }); }
+    saveDrafts(drafts); renderDraftList();
+    if (qcCloudAvailable()) pushDraft(kind, activeId, data);
+    return activeId;
+  }
+  async function openDraft(id) {
+    const rec = loadDrafts().find((r) => r.id === id); if (!rec) return;
+    activeId = id; await applyData(rec.data); renderDraftList();
+  }
+  function removeDraft(id) {
+    saveDrafts(loadDrafts().filter((r) => r.id !== id));
+    if (activeId === id) activeId = null;
+    renderDraftList();
+    if (qcCloudAvailable()) deleteDraftRemote(id);
+  }
+  function newDraft() { activeId = null; applyData({}); renderDraftList(); }
+
+  async function renderSharedList() {
+    const host = $(`${prefix}_sharedList`); if (!host) return;
+    host.innerHTML = '<p class="logrec-empty">불러오는 중…</p>';
+    const list = await pullShared(kind);
+    if (!list.length) { host.innerHTML = '<p class="logrec-empty">아직 영구저장된 문서가 없어요.</p>'; return; }
+    host.innerHTML = list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).map((rec) => `
+      <div class="logrec-item" data-sopen="${rec.id}" role="button" tabindex="0">
+        <div class="lr-main"><div class="lr-title">${esc(rec.data.author || '(이름 없음)')} · ${esc(rec.data.date || '')}</div><div class="lr-sub">${esc(rec.ownerName || '')} · ${fmtTime(rec.createdAt)}</div></div>
+      </div>`).join('');
+  }
+  async function saveShared() {
+    if (!confirm('완성된 문서로 영구저장해서 승인된 다른 사람도 볼 수 있게 할까요? 되돌릴 수 없어요.')) return;
+    try {
+      await pushShared(kind, collectData());
+      await renderSharedList();
+    } catch (e) { alert('영구저장 실패: ' + e.message); }
+  }
+
+  if ($(`${prefix}_draftList`)) renderDraftList();
+  if ($(`${prefix}_saveDraft`)) $(`${prefix}_saveDraft`).addEventListener('click', saveDraft);
+  if ($(`${prefix}_newDraft`)) $(`${prefix}_newDraft`).addEventListener('click', newDraft);
+  if ($(`${prefix}_draftList`)) $(`${prefix}_draftList`).addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del) { e.stopPropagation(); if (confirm('이 임시저장을 지울까요? 되돌릴 수 없어요.')) removeDraft(del.dataset.del); return; }
+    const open = e.target.closest('[data-open]');
+    if (open) openDraft(open.dataset.open);
+  });
+  if ($(`${prefix}_saveShared`)) $(`${prefix}_saveShared`).addEventListener('click', saveShared);
+  if ($(`${prefix}_sharedList`)) {
+    renderSharedList();
+    $(`${prefix}_sharedList`).addEventListener('click', async (e) => {
+      const open = e.target.closest('[data-sopen]'); if (!open) return;
+      const list = await pullShared(kind);
+      const rec = list.find((r) => r.id === open.dataset.sopen);
+      if (rec) await applyData(rec.data);
+    });
+  }
+  return { saveDraft, saveShared };
+}
+
+// ---------- 시약: 간편 입력 + 스프레드시트(기존시약/신규시약) — 시약명은 검색·선택 가능 ----------
+const STARTER_REAGENT_NAMES = ['RealStar Filovirus Screen RT-PCR Kit', 'Qiagen QIAamp Viral RNA Mini Kit', 'Promega Maxwell RSC Viral Total Nucleic Acid Kit', 'Thermo Fisher TaqPath COVID-19 Kit'];
 const REAGENT_SHEETS = [
   { id: 'qcrExisting', title: '기존시약', example: '예) RealStar Filovirus Screen RT-PCR Kit, LOT2026B, 2027-03-31',
-    columns: [{ title: '시약명', width: 240 }, { title: 'Lot', width: 140 }, { title: 'Expire date (YYYY-MM-DD)', width: 190 }],
+    columns: [{ title: '시약명', width: 240, nameCol: true }, { title: 'Lot', width: 140 }, { title: 'Expire date (YYYY-MM-DD)', width: 190 }],
     sample: [['RealStar Filovirus Screen RT-PCR Kit (가상 예시)', 'LOT2026B', '2027-03-31']] },
   { id: 'qcrNew', title: '신규시약', example: '',
-    columns: [{ title: '시약명', width: 240 }, { title: 'Lot', width: 140 }, { title: 'Expire date (YYYY-MM-DD)', width: 190 }],
+    columns: [{ title: '시약명', width: 240, nameCol: true }, { title: 'Lot', width: 140 }, { title: 'Expire date (YYYY-MM-DD)', width: 190 }],
     sample: [['Qiagen QIAamp Viral RNA Mini Kit (가상 예시)', 'LOT2026C', '2028-01-31']] },
 ];
 
-function initReagent({ $, saveBlob }) {
+function initReagentPlan({ $, saveBlob }) {
   const sheets = new Map();
   let mode = 'simple';
   wireDateField($, 'qcrDate', 'qcrDatePick');
+
+  const reagentNames = new Set(STARTER_REAGENT_NAMES);
+  function refreshDatalist() {
+    $('qcrReagentNames').innerHTML = [...reagentNames].map((n) => `<option value="${esc(n)}">`).join('');
+  }
+  refreshDatalist();
+  if (qcCloudAvailable()) listReagentNames().then((names) => { names.forEach((n) => reagentNames.add(n)); refreshDatalist(); });
 
   function padded(spec, rows, min = 1) {
     const base = rows.map((r) => r.slice(0, spec.columns.length));
@@ -61,8 +164,6 @@ function initReagent({ $, saveBlob }) {
       toolbar: false,
     });
     sheets.set(spec.id, Array.isArray(r) ? r[0] : r.worksheets?.[0] ?? r);
-    // Jspreadsheet CE의 변경 이벤트가 이 버전에서 자동으로는 안 불려서(logger-ui.js와 같은 문제),
-    // 편집 조작(mouseup/keyup) 뒤에 간편 입력 쪽을 직접 다시 그려서 값을 맞춘다.
     host.addEventListener('mouseup', () => setTimeout(() => { if (mode === 'simple') renderSimple(spec); }, 30));
     host.addEventListener('keyup', () => setTimeout(() => { if (mode === 'simple') renderSimple(spec); }, 30));
   }
@@ -75,6 +176,7 @@ function initReagent({ $, saveBlob }) {
         <div class="simple-row-head"><b>#${ri + 1}</b><button type="button" class="linkbtn" data-delrow="${spec.id}" data-ri="${ri}">✕ 삭제</button></div>
         <div class="row">${spec.columns.map((c, ci) => {
           const name = `${spec.id}__${ri}__${ci}`;
+          if (c.nameCol) return `<label>${esc(c.title)}<input class="txt" list="qcrReagentNames" data-cell="${spec.id}" data-ri="${ri}" data-ci="${ci}" name="${name}" value="${esc(row[ci] ?? '')}" placeholder="입력하면 검색돼요"></label>`;
           return `<label>${esc(c.title)}<input class="txt" data-cell="${spec.id}" data-ri="${ri}" data-ci="${ci}" name="${name}" value="${esc(row[ci] ?? '')}"></label>`;
         }).join('')}</div>
       </div>`).join('');
@@ -145,61 +247,54 @@ function initReagent({ $, saveBlob }) {
       new: sheets.get('qcrNew')?.getData() ?? [],
     };
   }
+  async function applyData(data) {
+    $('qcrAuthor').value = data.author || '';
+    $('qcrDate').value = data.date || todayStr();
+    $('qcrDatePick').value = DATE_RE.test($('qcrDate').value) ? $('qcrDate').value : todayStr();
+    REAGENT_SHEETS.forEach((s) => {
+      const rows = (s.id === 'qcrExisting' ? data.existing : s.id === 'qcrNew' ? data.new : null) ?? [];
+      sheets.get(s.id)?.setData(padded(s, rows));
+      if (mode === 'simple') renderSimple(s);
+    });
+  }
   function name() { return safeName(`내부정도관리_시약_${($('qcrDate').value || todayStr()).replaceAll('-', '')}`); }
   async function report() { const model = buildReagentModel(collectData()); return { model, pages: renderPages(model, {}) }; }
   async function exportHwpx(nameOverride) {
     if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패 (네트워크 확인)');
     const { model } = await report();
     const blob = await buildHwpx(model, {}, { JSZip });
-    saveBlob(blob, `${safeName(nameOverride) || name()}_내부정도관리(시약)_결과서.hwpx`);
+    saveBlob(blob, `${safeName(nameOverride) || name()}_계획서.hwpx`);
   }
-  return { report, exportHwpx, name };
+
+  wireStore($, 'reagent-plan', 'qcr_plan', { collectData, applyData });
+
+  return { report, exportHwpx, name, collectData };
 }
 
-// ---------- 2. 인력: 기존/신규 × 주실험자/대체자 인원수 → 이름 입력칸 ----------
-const PERSON_CATS = [
-  { key: 'existingMain', label: '기존 주실험자', countId: 'qcpExMainCnt', listId: 'qcpExMainList' },
-  { key: 'existingSub', label: '기존 대체자', countId: 'qcpExSubCnt', listId: 'qcpExSubList' },
-  { key: 'newMain', label: '신규 주실험자', countId: 'qcpNewMainCnt', listId: 'qcpNewMainList' },
-  { key: 'newSub', label: '신규 대체자', countId: 'qcpNewSubCnt', listId: 'qcpNewSubList' },
-];
-
-function initPersonnel({ $, saveBlob }) {
+// ---------- 인력(계획): 인원수만 — 개인정보라 이름은 받지 않고 수기 작성 ----------
+function initPersonnelPlan({ $, saveBlob }) {
   wireDateField($, 'qcpDate', 'qcpDatePick');
-  const names = { existingMain: [], existingSub: [], newMain: [], newSub: [] };
-  const clampCount = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(0, Math.min(99, n)) : 0; };
-
-  function renderList(cat) {
-    const n = clampCount($(cat.countId).value);
-    const arr = names[cat.key];
-    arr.length = n;
-    for (let i = 0; i < n; i++) if (!arr[i]) arr[i] = '';
-    $(cat.listId).innerHTML = n
-      ? Array.from({ length: n }, (_, i) => `<label>${esc(cat.label)} ${i + 1} 이름<input class="txt" data-pname="${cat.key}" data-pi="${i}" value="${esc(arr[i] || '')}" placeholder="이름"></label>`).join('')
-      : '<p class="note">인원수를 입력하면 이름 입력칸이 나와요.</p>';
-  }
-
-  PERSON_CATS.forEach((cat) => {
-    $(cat.countId).value = '0';
-    renderList(cat);
-    $(cat.countId).addEventListener('input', () => renderList(cat));
-  });
-
-  $('qcPersonnelLists').addEventListener('input', (e) => {
-    const input = e.target.closest('[data-pname]');
-    if (!input) return;
-    names[input.dataset.pname][+input.dataset.pi] = input.value;
-  });
+  const CNT_IDS = { existingMain: 'qcpExMainCnt', existingSub: 'qcpExSubCnt', newMain: 'qcpNewMainCnt', newSub: 'qcpNewSubCnt' };
+  const clamp = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(0, Math.min(99, n)) : 0; };
 
   function collectData() {
     return {
       author: $('qcpAuthor').value.trim(),
       date: $('qcpDate').value,
-      existingMain: names.existingMain.slice(),
-      existingSub: names.existingSub.slice(),
-      newMain: names.newMain.slice(),
-      newSub: names.newSub.slice(),
+      existingMain: clamp($(CNT_IDS.existingMain).value),
+      existingSub: clamp($(CNT_IDS.existingSub).value),
+      newMain: clamp($(CNT_IDS.newMain).value),
+      newSub: clamp($(CNT_IDS.newSub).value),
     };
+  }
+  async function applyData(data) {
+    $('qcpAuthor').value = data.author || '';
+    $('qcpDate').value = data.date || todayStr();
+    $('qcpDatePick').value = DATE_RE.test($('qcpDate').value) ? $('qcpDate').value : todayStr();
+    $(CNT_IDS.existingMain).value = String(data.existingMain ?? 0);
+    $(CNT_IDS.existingSub).value = String(data.existingSub ?? 0);
+    $(CNT_IDS.newMain).value = String(data.newMain ?? 0);
+    $(CNT_IDS.newSub).value = String(data.newSub ?? 0);
   }
   function name() { return safeName(`내부정도관리_인력_${($('qcpDate').value || todayStr()).replaceAll('-', '')}`); }
   async function report() { const model = buildPersonnelModel(collectData()); return { model, pages: renderPages(model, {}) }; }
@@ -207,13 +302,14 @@ function initPersonnel({ $, saveBlob }) {
     if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패 (네트워크 확인)');
     const { model } = await report();
     const blob = await buildHwpx(model, {}, { JSZip });
-    saveBlob(blob, `${safeName(nameOverride) || name()}_내부정도관리(인력)_결과서.hwpx`);
+    saveBlob(blob, `${safeName(nameOverride) || name()}_계획서.hwpx`);
   }
-  return { report, exportHwpx, name };
+  wireStore($, 'personnel-plan', 'qcp_plan', { collectData, applyData });
+  return { report, exportHwpx, name, collectData };
 }
 
-// ---------- 3. 장비: 기존장비/신규장비 장비명 목록 ----------
-function initEquipment({ $, saveBlob }) {
+// ---------- 장비(계획): 기존장비/신규장비 장비명 목록 ----------
+function initEquipmentPlan({ $, saveBlob }) {
   wireDateField($, 'qceDate', 'qceDatePick');
   const lists = { existing: [''], new: [''] };
 
@@ -253,21 +349,106 @@ function initEquipment({ $, saveBlob }) {
       new: lists.new.slice(),
     };
   }
+  async function applyData(data) {
+    $('qceAuthor').value = data.author || '';
+    $('qceDate').value = data.date || todayStr();
+    $('qceDatePick').value = DATE_RE.test($('qceDate').value) ? $('qceDate').value : todayStr();
+    lists.existing = (data.existing?.length ? data.existing.slice() : ['']);
+    lists.new = (data.new?.length ? data.new.slice() : ['']);
+    render('existing', 'qceExistingList');
+    render('new', 'qceNewList');
+  }
   function name() { return safeName(`내부정도관리_장비_${($('qceDate').value || todayStr()).replaceAll('-', '')}`); }
   async function report() { const model = buildEquipmentModel(collectData()); return { model, pages: renderPages(model, {}) }; }
   async function exportHwpx(nameOverride) {
     if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패 (네트워크 확인)');
     const { model } = await report();
     const blob = await buildHwpx(model, {}, { JSZip });
-    saveBlob(blob, `${safeName(nameOverride) || name()}_내부정도관리(장비)_결과서.hwpx`);
+    saveBlob(blob, `${safeName(nameOverride) || name()}_계획서.hwpx`);
   }
-  return { report, exportHwpx, name };
+  wireStore($, 'equipment-plan', 'qce_plan', { collectData, applyData });
+  return { report, exportHwpx, name, collectData };
+}
+
+// ---------- 평가결과(공통): 계획서(HWPX) 첨부 + (시약만) .eds 업로드 + 의견·판정 ----------
+function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}) {
+  wireDateField($, `${prefix}_date`, `${prefix}_datePick`);
+  let planFileName = '', edsFileName = '', edsSummary = null;
+
+  function updateFileMsg() {
+    const parts = [];
+    parts.push(planFileName ? `📄 계획서: ${planFileName}` : '📄 계획서 첨부 안 됨');
+    if (withEds) parts.push(edsFileName ? `🧫 eds: ${edsFileName}` : '🧫 eds 첨부 안 됨');
+    $(`${prefix}_fileMsg`).textContent = parts.join(' · ');
+  }
+  updateFileMsg();
+
+  $(`${prefix}_planFile`).addEventListener('change', (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    planFileName = file.name; updateFileMsg();
+  });
+
+  function renderEdsTable() {
+    const host = $(`${prefix}_edsTable`); if (!host) return;
+    if (!edsSummary || !edsSummary.length) { host.innerHTML = ''; return; }
+    host.innerHTML = `<table class="drt"><thead><tr><th>시료</th><th>표적</th><th>반복</th><th>양성</th><th>Ct 평균</th></tr></thead><tbody>${
+      edsSummary.map((r) => `<tr><td>${esc(r.sample)}</td><td>${esc(r.target)}</td><td>${r.n}</td><td>${r.pos}</td><td>${r.mean != null ? r.mean.toFixed(2) : '–'}</td></tr>`).join('')
+    }</tbody></table>`;
+  }
+  if (withEds) {
+    $(`${prefix}_edsFile`).addEventListener('change', async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패');
+        const data = await readEds(await file.arrayBuffer(), JSZip);
+        edsFileName = file.name; edsSummary = summarize(data);
+        renderEdsTable(); updateFileMsg();
+      } catch (err) { $(`${prefix}_fileMsg`).textContent = 'eds 읽기 실패: ' + err.message; }
+    });
+  }
+
+  function collectData() {
+    const d = {
+      author: $(`${prefix}_author`).value.trim(),
+      date: $(`${prefix}_date`).value,
+      planFileName, opinion: $(`${prefix}_opinion`).value.trim(), verdict: $(`${prefix}_verdict`).value,
+    };
+    if (withEds) { d.edsFileName = edsFileName; d.edsSummary = edsSummary; }
+    return d;
+  }
+  async function applyData(data) {
+    $(`${prefix}_author`).value = data.author || '';
+    $(`${prefix}_date`).value = data.date || todayStr();
+    $(`${prefix}_datePick`).value = DATE_RE.test($(`${prefix}_date`).value) ? $(`${prefix}_date`).value : todayStr();
+    planFileName = data.planFileName || '';
+    if (withEds) { edsFileName = data.edsFileName || ''; edsSummary = data.edsSummary || null; renderEdsTable(); }
+    $(`${prefix}_opinion`).value = data.opinion || '';
+    $(`${prefix}_verdict`).value = data.verdict || '';
+    updateFileMsg();
+  }
+  function name() { return safeName(`내부정도관리_${topic}_${($(`${prefix}_date`).value || todayStr()).replaceAll('-', '')}`); }
+  async function report() {
+    const topicKey = topic === '시약' ? 'reagent' : topic === '인력' ? 'personnel' : 'equipment';
+    const model = buildEvalModel(topicKey, collectData());
+    return { model, pages: renderPages(model, {}) };
+  }
+  async function exportHwpx(nameOverride) {
+    if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패 (네트워크 확인)');
+    const { model } = await report();
+    const blob = await buildHwpx(model, {}, { JSZip });
+    saveBlob(blob, `${safeName(nameOverride) || name()}_평가결과서.hwpx`);
+  }
+  wireStore($, kind, prefix, { collectData, applyData });
+  return { report, exportHwpx, name, collectData };
 }
 
 export function initQc({ $, saveBlob }) {
-  const reagent = initReagent({ $, saveBlob });
-  const personnel = initPersonnel({ $, saveBlob });
-  const equipment = initEquipment({ $, saveBlob });
+  const reagentPlan = initReagentPlan({ $, saveBlob });
+  const personnelPlan = initPersonnelPlan({ $, saveBlob });
+  const equipmentPlan = initEquipmentPlan({ $, saveBlob });
+  const reagentEval = initEval({ $, saveBlob }, '시약', 'qcr_eval', 'reagent-eval', { withEds: true });
+  const personnelEval = initEval({ $, saveBlob }, '인력', 'qcp_eval', 'personnel-eval', { withEds: false });
+  const equipmentEval = initEval({ $, saveBlob }, '장비', 'qce_eval', 'equipment-eval', { withEds: false });
 
   function setSub(next) {
     $('qcSubReagent').classList.toggle('on', next === 'reagent');
@@ -282,5 +463,31 @@ export function initQc({ $, saveBlob }) {
   $('qcSubEquipment').addEventListener('click', () => setSub('equipment'));
   setSub('reagent');
 
-  return { reagent, personnel, equipment };
+  function wirePhase(planBtn, evalBtn, planPanel, evalPanel) {
+    const set = (phase) => {
+      $(planBtn).classList.toggle('on', phase === 'plan');
+      $(evalBtn).classList.toggle('on', phase === 'eval');
+      $(planPanel).hidden = phase !== 'plan';
+      $(evalPanel).hidden = phase !== 'eval';
+    };
+    $(planBtn).addEventListener('click', () => set('plan'));
+    $(evalBtn).addEventListener('click', () => set('eval'));
+  }
+  wirePhase('qcrPhasePlan', 'qcrPhaseEval', 'qcrPlanPanel', 'qcrEvalPanel');
+  wirePhase('qcpPhasePlan', 'qcpPhaseEval', 'qcpPlanPanel', 'qcpEvalPanel');
+  wirePhase('qcePhasePlan', 'qcePhaseEval', 'qcePlanPanel', 'qceEvalPanel');
+
+  // 시약 계획을 저장(임시/영구)할 때 입력된 시약명을 자동완성 목록에도 같이 남긴다
+  function noteNames() {
+    if (!qcCloudAvailable()) return;
+    const d = reagentPlan.collectData();
+    [...(d.existing || []), ...(d.new || [])].forEach((row) => { const n = row?.[0]; if (n && n.trim()) noteReagentName(n.trim()); });
+  }
+  $('qcr_plan_saveDraft').addEventListener('click', noteNames);
+  $('qcr_plan_saveShared').addEventListener('click', noteNames);
+
+  return {
+    reagent: reagentPlan, personnel: personnelPlan, equipment: equipmentPlan,
+    reagentEval, personnelEval, equipmentEval,
+  };
 }

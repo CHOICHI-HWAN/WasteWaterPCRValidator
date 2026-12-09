@@ -5,6 +5,10 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.token.email in ['jihyunenim@gmail.com', 'c.mario8609@gmail.com'];
     }
+    function isApproved() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved';
+    }
 
     match /users/{userId} {
       allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
@@ -26,6 +30,11 @@ service cloud.firestore {
       match /probitBackup/{docId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
+
+      // 내부정도관리 임시저장(이 사람 본인만, 30일 지나면 클라이언트/TTL이 지움)
+      match /qcDrafts/{draftId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
     }
 
     // PRNT 학습용 데이터셋(개인정보 없음 — 사진 경로 + 보정된 점 좌표만). 로그인한 사람은 추가만 할 수 있고,
@@ -33,6 +42,21 @@ service cloud.firestore {
     match /prntTraining/{docId} {
       allow create: if request.auth != null;
       allow read, update, delete: if isAdmin();
+    }
+
+    // 내부정도관리 영구저장(승인된 모두가 읽을 수 있음). 올린 사람만(또는 관리자) 지울 수 있고, 고칠 수는 없다 — 완성된 문서라 그대로 둔다.
+    match /qcShared/{docId} {
+      allow read: if isApproved();
+      allow create: if isApproved() && request.resource.data.ownerUid == request.auth.uid;
+      allow delete: if isApproved() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow update: if false;
+    }
+
+    // 내부정도관리 시약명 자동완성(승인된 모두가 같이 씀 — 검색·선택 목록을 풍부하게 하는 용도)
+    match /qcReagentNames/{nameId} {
+      allow read: if isApproved();
+      allow create, update: if isApproved();
+      allow delete: if isAdmin();
     }
   }
 }
