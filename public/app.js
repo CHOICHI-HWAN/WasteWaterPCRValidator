@@ -7,7 +7,6 @@ import { VERSION } from './version.js';
 import { parseStrict, explainInvalid, fixed } from './num.js';
 import { curvePng, drawStandardCurve } from './chart.js';
 import { buildWorkbook } from './xlsx-export.js';
-import { initSidePanel } from './releases.js';
 import { initReorder } from './reorder.js';
 import { initMinimize } from './minimize.js';
 import { initFileMenu } from './filemenu.js';
@@ -17,6 +16,7 @@ import { initEds } from './eds-ui.js';
 import { initPrnt } from './prnt-ui.js';
 import { initLogger } from './logger-ui.js';
 import { initQc } from './qc-ui.js';
+import { available as pbCloudAvailable, pushData as pbCloudPush, pullData as pbCloudPull } from './probit-cloud.js';
 import { buildProbitModel, svgToPng } from './probit-report.js';
 import { renderPages, buildHwpx } from './eds-report.js';
 import { APP_INFO } from './version.js';
@@ -688,6 +688,43 @@ function recalcPb() {
   $('pbPlot').innerHTML = plotSvg(fit, unit);
   const dt = doseTable(fit); $('pbTable').innerHTML = dt.html; pbRows = dt.rows;
   pbLast = fit;
+  schedulePbSave();
+}
+// ---- Probit 입력 저장(이 브라우저 + 로그인 시 서버에 30일) ----
+const PB_STORE_KEY = 'probit.input.v1';
+function collectPbData() {
+  return {
+    unit: $('pbUnit').value, ci: $('pbCi').value,
+    rows: [...pbBody.rows].map((tr) => ({ conc: tr.querySelector('.pbc').value, n: tr.querySelector('.pbn').value, k: tr.querySelector('.pbk').value })),
+  };
+}
+function applyPbData(data) {
+  $('pbUnit').value = data.unit ?? '';
+  $('pbCi').value = data.ci ?? $('pbCi').value;
+  pbBody.innerHTML = '';
+  (data.rows?.length ? data.rows : Array.from({ length: 5 }, () => ({}))).forEach((r) => addPbRow({ conc: parseStrict(r.conc), n: parseStrict(r.n), k: parseStrict(r.k) }));
+}
+let pbSaveTimer = null, pbLastSaved = '';
+function schedulePbSave() {
+  clearTimeout(pbSaveTimer);
+  pbSaveTimer = setTimeout(() => {
+    const data = collectPbData();
+    const json = JSON.stringify(data);
+    if (json === pbLastSaved) return; // 다른 탭에서 입력 중일 때마다 불필요하게 다시 저장하지 않음
+    pbLastSaved = json;
+    try { localStorage.setItem(PB_STORE_KEY, JSON.stringify({ data, updatedAt: new Date().toISOString() })); } catch { /* 저장 공간 부족 등은 무시 */ }
+    if (pbCloudAvailable()) pbCloudPush(data);
+  }, 600);
+}
+async function restorePb() {
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem(PB_STORE_KEY) || 'null'); } catch { /* 무시 */ }
+  let best = local;
+  if (pbCloudAvailable()) {
+    const remote = await pbCloudPull();
+    if (remote && (!local || (remote.updatedAt || '') > (local.updatedAt || ''))) best = remote;
+  }
+  if (best?.data) { applyPbData(best.data); recalcPb(); }
 }
 async function pbPngSave() {
   const svg = $('pbPlot').querySelector('svg');
@@ -728,6 +765,7 @@ async function pbExport() {
 $('pbPreview').addEventListener('click', pbPreview);
 $('pbHwpx').addEventListener('click', pbExport);
 setPb();
+restorePb();
 const MENUS = {
   main: { panel: 'panelMain', btn: 'mtMain', hash: '', theme: '', icon: 'icoWater', color: '#0e8fa0', chip: 'BETA · 숙련도 평가 임시 사용', fx: true, topics: 'topicsMain' },
   probit: { panel: 'panelProbit', btn: 'mtProbit', hash: '#probit', theme: 'pbtheme', icon: 'icoProbit', color: '#5b4bd5', chip: 'BETA · 검출한계(LoD) 분석', fx: false, topics: 'topicsPb',
@@ -776,7 +814,6 @@ $('mtProbit').addEventListener('click', () => { showMenu('probit'); recalcPb(); 
 function enterTool(key) {
   $('landing').hidden = true;
   document.querySelector('.hero').hidden = false;
-  document.querySelector('.betabox').hidden = false;
   document.querySelector('.layout').hidden = false;
   $('mbHome').hidden = false;
   showMenu(key);
@@ -785,7 +822,6 @@ function enterTool(key) {
 function showLanding() {
   $('landing').hidden = false;
   document.querySelector('.hero').hidden = true;
-  document.querySelector('.betabox').hidden = true;
   document.querySelector('.layout').hidden = true;
   $('mbHome').hidden = true;
   try { history.replaceState(null, '', location.pathname + location.search); } catch {}
@@ -814,8 +850,6 @@ async function logExport() {
 }
 $('logPreview').addEventListener('click', logPreview);
 $('logHwpx').addEventListener('click', logExport);
-$('dlLogHwpx').addEventListener('click', () => $('logHwpx').click());
-$('dlLogPreview').addEventListener('click', () => $('logPreview').click());
 const qc = initQc({ $, saveBlob });
 function qcPreview(kind, mode, which, noteText) {
   return async () => {
@@ -840,16 +874,10 @@ const qcpExport = qcExport('qcp', 'qcp', 'personnel');
 const qceExport = qcExport('qce', 'qce', 'equipment');
 $('qcrPreview').addEventListener('click', qcPreview('qcr', 'qcr', 'reagent', '내부정도관리(시약) 결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
 $('qcrHwpx').addEventListener('click', qcrExport);
-$('dlQcrHwpx').addEventListener('click', () => $('qcrHwpx').click());
-$('dlQcrPreview').addEventListener('click', () => $('qcrPreview').click());
 $('qcpPreview').addEventListener('click', qcPreview('qcp', 'qcp', 'personnel', '내부정도관리(인력) 결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
 $('qcpHwpx').addEventListener('click', qcpExport);
-$('dlQcpHwpx').addEventListener('click', () => $('qcpHwpx').click());
-$('dlQcpPreview').addEventListener('click', () => $('qcpPreview').click());
 $('qcePreview').addEventListener('click', qcPreview('qce', 'qce', 'equipment', '내부정도관리(장비) 결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
 $('qceHwpx').addEventListener('click', qceExport);
-$('dlQceHwpx').addEventListener('click', () => $('qceHwpx').click());
-$('dlQcePreview').addEventListener('click', () => $('qcePreview').click());
 const eds = initEds({ $, saveBlob });
 async function edsPreview() {
   const msg = $('edsExpMsg'); msg.textContent = '';
@@ -886,9 +914,6 @@ async function prntExport() {
 }
 $('prntPreview').addEventListener('click', prntPreview);
 $('prntHwpx').addEventListener('click', prntExport);
-$('dlPrntHwpx').addEventListener('click', () => $('prntHwpx').click());
-$('dlPrntPreview').addEventListener('click', () => $('prntPreview').click());
-$('dlPrntPng').addEventListener('click', () => $('prntSavePng').click());
 
 // 엑셀 계산 시트: 현재 입력값이 채워진, 수식이 살아 있는 .xlsx (매크로 없음)
 function excelState() {
@@ -1045,23 +1070,6 @@ if (!LOCAL) import("./firebase.js").catch(() => {});
     if (q.get('view') === 'sheet') $('tabSheet').click();
   }
 }
-// 오른쪽 사이드 패널(About · Releases · 받을 수 있는 파일)
-const openChangelog = () => { $('about').showModal(); showDoc('CHANGELOG.md'); };
-initSidePanel({ local: location.hostname === '127.0.0.1', openChangelog }).catch(() => {});   // 127.0.0.1 = exe 실행
-$('sideChangelog').addEventListener('click', openChangelog);
-
-// "정보 패널 보기" — About·Releases 사이드바를 통째로 숨길 수 있게(안 보면 본문이 한 칸 전체를 씀). 브라우저에 저장.
-{
-  const SIDE_KEY = 'hl_side_hidden';
-  const sideToggle = $('sideToggle');
-  const hidden = localStorage.getItem(SIDE_KEY) === '1';
-  sideToggle.checked = !hidden;
-  document.body.classList.toggle('sideHidden', hidden);
-  sideToggle.addEventListener('change', () => {
-    document.body.classList.toggle('sideHidden', !sideToggle.checked);
-    try { localStorage.setItem(SIDE_KEY, sideToggle.checked ? '0' : '1'); } catch { /* 무시 */ }
-  });
-}
 // "배치 바꾸기" — 켜면 각 카드에 드래그 손잡이(⠿)가 보이고 순서를 바꿀 수 있다(세션 동안만, 다시 열면 꺼진 채 시작).
 $('reorderToggle').addEventListener('change', () => { document.body.classList.toggle('reorderOn', $('reorderToggle').checked); });
 // 탭(패널)마다 카드 순서를 기억한다 — panelMain/panelProbit/panelPrnt는 탭 전체, 7500FAST는 결과 영역(edsBody)만
@@ -1113,22 +1121,10 @@ initFileMenu({
   onHowTo: onMenuHowTo,
   onAbout: () => $('aboutOpen').click(),
 });
-$('dlXlsx').addEventListener('click', () => $('btnXlsx').click());
-$('dlReport').addEventListener('click', () => $('btnPreview').click());
-$('dlCsv').addEventListener('click', downloadCsv);
-$('dlPlot').addEventListener('click', downloadPlotPng);
 $('pbSample').addEventListener('click', () => { setPb(PB_SAMPLE); recalc(); });
 $('pbAdd').addEventListener('click', () => { addPbRow({}); recalc(); });
 $('pbClear').addEventListener('click', () => { setPb(); recalc(); });
 $('pbPng').addEventListener('click', pbPngSave);
-$('dlPb').addEventListener('click', pbPngSave);
-$('dlPbCsv').addEventListener('click', () => $('pbCsv').click());
-$('dlEdsHwpx').addEventListener('click', () => $('edsHwpx').click());
-$('dlEdsPreview').addEventListener('click', () => $('edsPreview').click());
-$('dlPbPreview').addEventListener('click', () => $('pbPreview').click());
-$('dlPbHwpx').addEventListener('click', () => $('pbHwpx').click());
-$('dlEdsCsv').addEventListener('click', () => $('edsCsv').click());
-$('dlEdsPng').addEventListener('click', () => $('edsPng').click());
 // exe(로컬 서버) 모드: 브라우저 탭이 열려 있는 동안 신호를 보내고, 마지막 탭을 닫으면 서버가 스스로 종료된다.
 if (LOCAL && location.protocol === 'http:') {
   const tabId = Math.random().toString(36).slice(2, 12);

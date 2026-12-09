@@ -2,6 +2,12 @@
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## [0.39.0] - 2026-12-09
+### 변경
+- **설명·릴리즈·다운로드·만든이 정보를 별도 안내 페이지(info.html)로 분리** — 각 도구 화면(hero 설명 문단, 베타 안내 상자, 오른쪽 정보 사이드바)이 너무 번잡하다는 의견을 받아, 도구 화면에는 입력·출력(결과 저장) 카드만 남기고 설명·Releases·받을 수 있는 파일·Contributors·라이선스 안내는 새 `info.html`로 옮겼다. 도구 화면 맨 끝에는 저작권 한 줄만 남겼고, 메뉴바·푸터·첫 카드 선택 화면에 "ℹ️ 안내" 링크를 둬서 찾아갈 수 있게 했다. 사이드바의 "받을 수 있는 파일" 중 현재 탭 데이터를 내보내던 버튼들은 각 도구 화면 안의 "📤 결과 저장" 버튼과 100% 중복이라 없앴다(`public/info.html` 신설, `public/index.html`, `public/app.js`).
+### 추가
+- **Probit 입력도 로그인 시 30일간 서버에 백업** — LabLoger처럼 Probit 탭에 입력한 농도·시행수·양성수 표/단위/신뢰구간 방식을 이 브라우저(localStorage)에 항상 저장하고, 로그인 상태면 Firestore(`users/{uid}/probitBackup/current`, 30일 후 자동 삭제)에도 같이 백업한다. 다음에 열 때(또는 다른 기기에서 로그인) 더 최신 쪽을 불러와 이어서 쓸 수 있다(`public/probit-cloud.js` 신설, `firestore.rules`).
+
 ## [0.38.2] - 2026-12-09
 ### 수정
 - **모든 HWPX 결과서에 쪽번호(화면 아래 가운데) 추가** — 직선성 검증 탭은 서식(template.hwpx)에 이미 있던 쪽번호 필드가 숨김 처리(`hidePageNum="1"`)돼 있던 걸 켰고, Probit·7500FAST·PRNT·LabLoger·내부정도관리(공용 `eds-report.js`의 `buildHwpx`를 함께 씀) 결과서는 서식의 쪽번호 컨트롤을 가져오지 않고 있어서 새로 넣었다(`public/hwpx.js`, `public/eds-report.js`).

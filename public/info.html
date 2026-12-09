@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e8fa0">
+<title>안내 · Park&amp;Choi Heavenly Lab(LabPhobia)</title>
+<style>
+  :root {
+    --bg:#f1f8fa; --card:#ffffff; --fg:#14313b; --mut:#6a8590; --line:#dfeaef;
+    --acc:#0e8fa0; --acc2:#2f80ed; --accsoft:#e2f4f7;
+    --ok:#12804a; --shadow:0 1px 1px rgba(18,72,92,.04), 0 10px 30px -6px rgba(18,72,92,.12); --shadow-s:0 1px 2px rgba(18,72,92,.06), 0 3px 10px -2px rgba(18,72,92,.1);
+    --hi:rgba(255,255,255,.6); --r:14px;
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg:#0d171b; --card:#15232a; --fg:#e3f0f4; --mut:#8fa9b3; --line:#243842;
+    --acc:#3cc4d6; --acc2:#6ea8ff; --accsoft:#173039;
+    --ok:#5fd18b; --shadow:0 1px 1px rgba(0,0,0,.2), 0 10px 30px -6px rgba(0,0,0,.45); --shadow-s:0 1px 2px rgba(0,0,0,.25), 0 3px 10px -2px rgba(0,0,0,.35);
+    --hi:rgba(255,255,255,.06);
+  } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 "Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:28px 16px 60px; }
+  h1,h2,h3 { margin:0; letter-spacing:-.01em; }
+  a { color:var(--acc); }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:22px; flex-wrap:wrap; }
+  .brand { font-size:13px; font-weight:700; color:var(--mut); }
+  .backlink { font-size:13.5px; text-decoration:none; font-weight:700; }
+  h1.title { font-size:24px; margin:4px 0 24px; }
+  .card { background:var(--card); border-radius:var(--r); padding:20px 22px; margin-bottom:18px; box-shadow:var(--shadow), inset 0 1px 0 var(--hi); border:1px solid var(--line); }
+  .card h2 { font-size:17px; font-weight:800; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  .count { background:var(--accsoft); color:var(--acc); border-radius:99px; padding:0 8px; font-size:12px; font-weight:800; }
+  .tools { display:grid; gap:14px; }
+  .tool { border:1px solid var(--line); border-radius:12px; padding:14px 16px; background:var(--bg); }
+  .tool h3 { font-size:14.5px; margin-bottom:4px; }
+  .tool p { margin:0 0 6px; font-size:13px; color:var(--fg); }
+  .tool .note { margin:0; font-size:12px; color:var(--mut); }
+  .rel-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .rel-head b { font-size:15px; }
+  .latest { border:1px solid var(--ok); color:var(--ok); border-radius:99px; padding:0 9px; font-size:11px; font-weight:800; }
+  .rel-date { color:var(--mut); font-size:12px; margin:2px 0 8px; }
+  .rel-notes { margin:0 0 10px; padding-left:18px; font-size:12.5px; color:var(--mut); }
+  .rel-notes li { margin:2px 0; }
+  .assets { display:flex; flex-direction:column; gap:7px; margin:8px 0; }
+  .asset { display:flex; align-items:center; gap:10px; padding:9px 11px; border:1px solid var(--line); border-radius:13px; text-decoration:none; color:var(--fg); background:var(--bg); transition:transform .12s, background .15s, border-color .15s; }
+  .asset:hover { background:var(--accsoft); border-color:var(--acc); transform:translateY(-1px); }
+  .asset .ai { font-size:20px; flex:0 0 24px; text-align:center; }
+  .asset .an { flex:1; min-width:0; font-size:12.5px; font-weight:700; word-break:break-all; line-height:1.35; }
+  .asset .an small { display:block; font-weight:400; color:var(--mut); font-size:11.5px; margin-top:1px; }
+  .asset .ad { color:var(--acc); font-weight:800; }
+  .sha { display:inline-flex; gap:6px; align-items:center; font-size:11px; color:var(--mut); }
+  .sha code { background:var(--bg); padding:1px 6px; border-radius:6px; }
+  .older { list-style:none; margin:8px 0 0; padding:0; font-size:12.5px; }
+  .older li { display:flex; justify-content:space-between; padding:3px 0; color:var(--mut); }
+  .older b { color:var(--fg); }
+  .dl-empty { font-size:12.5px; color:var(--mut); background:var(--bg); border-radius:12px; padding:10px 12px; margin:6px 0; }
+  button.linkbtn { background:none; border:0; padding:0; color:var(--acc); font:inherit; font-weight:700; cursor:pointer; font-size:12.5px; }
+  .avatars { display:flex; gap:8px; align-items:center; }
+  .avatar { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:800; color:#fff; background:linear-gradient(135deg,var(--acc),var(--acc2)); font-size:14px; box-shadow:var(--shadow-s); }
+  .avatar.b { background:linear-gradient(135deg,#f0883e,#e0555c); }
+  .meta { list-style:none; margin:0; padding:0; font-size:13px; }
+  .meta li { display:flex; align-items:center; gap:8px; padding:4px 0; }
+  .foot { text-align:center; color:var(--mut); font-size:12.5px; margin-top:30px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <span class="brand">Park&amp;Choi Heavenly Lab(LabPhobia)</span>
+    <a class="backlink" href="index.html">← 도구로 돌아가기</a>
+  </div>
+  <h1 class="title">ℹ️ 안내</h1>
+
+  <section class="card">
+    <h2>프로그램 소개</h2>
+    <p>하수 내 병원체 PCR 검사 관련 실험을 돕는 베타 테스트 도구 모음이에요. 모든 계산은 <b>이 브라우저 안에서만</b> 처리되고, 입력한 계산 데이터는 서버로 전송되거나 저장되지 않아요(로그인 계정 정보는 승인을 위해서만 저장돼요). 아래 6개 도구가 있어요.</p>
+    <div class="tools">
+      <div class="tool">
+        <h3>📈 직선성 검증 (Linearity Test)</h3>
+        <p>Ct 값만 넣으면 표준곡선 · 증폭효율 · 회수율을 한 번에 확인하고, 결과서(HWPX)까지 만들어요.</p>
+        <p class="note">BETA · 숙련도 평가를 위한 임시 사용 목적이며, 계산 결과와 내보낸 결과서는 제출 전에 반드시 직접 검토·확인해 주세요.</p>
+      </div>
+      <div class="tool">
+        <h3>🧬 Probit 분석 (LoD)</h3>
+        <p>농도별 검출(양성) 횟수로 Probit 회귀 · 검출한계(LoD)를 구해요. C05 · C50 · C95와 95% 신뢰구간, Dose-Response 그래프 · 표를 만들어요.</p>
+        <p class="note">BETA · 통계 소프트웨어(예: MedCalc, R)와 교차 확인 권장. 신뢰구간 계산 방식에 따라 값이 다를 수 있어요.</p>
+      </div>
+      <div class="tool">
+        <h3>📓 LabLoger — 진단검사 기록</h3>
+        <p>검체 접수 → 전처리 → 핵산추출 → 유전자증폭을 스프레드시트 형식으로 빠르게 입력해요. 목록에 저장하면 이 브라우저(이 기기)에 남고, 로그인한 상태면 서버에도 30일간 백업돼서 다른 기기에서도 보여요.</p>
+      </div>
+      <div class="tool">
+        <h3>🧫 7500FAST 결과 뷰어</h3>
+        <p>Applied Biosystems 7500 Fast의 .eds 결과 파일을 끌어다 놓으면 플레이트 · 증폭 곡선 · Ct 결과를 바로 보여줘요.</p>
+        <p class="note">BETA · 장비 소프트웨어(7500 Software)의 화면·내보내기 값과 대조해 확인해 주세요. 파일은 이 브라우저 안에서만 읽어요.</p>
+      </div>
+      <div class="tool">
+        <h3>🦠 PRNT 플라크 세기</h3>
+        <p>크리스탈 바이올렛으로 염색한 웰 플레이트 사진을 올리면 웰을 찾아 플라크(흰 반점)를 세고 PRNT50/80/90을 계산해요.</p>
+        <p class="note">BETA · v1 · 자동 검출은 아직 실제 사람이 센 값과 비교 검증하지 못했어요. 결과를 그대로 쓰지 말고 눈으로 확인·보정한 뒤 사용해 주세요.</p>
+      </div>
+      <div class="tool">
+        <h3>🛡️ 내부정도관리 — 시약 · 인력 · 장비</h3>
+        <p>내부정도관리(시약/인력/장비)의 계획·평가결과를 입력해 결과서(HWPX)로 내보내요. 시약은 간편 입력·스프레드시트 두 가지, 인력은 인원수만큼 이름 칸, 장비는 기존·신규 장비명을 입력해요.</p>
+        <p class="note">입력한 내용은 서버로 전송되지 않고 저장도 되지 않아요 — 다 입력했으면 바로 HWPX로 내보내 두세요.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Releases <span class="count" id="relCount">…</span></h2>
+    <div id="relLatest"><div class="dl-empty">불러오는 중…</div></div>
+    <ul class="older" id="relOlder"></ul>
+    <button class="linkbtn" id="relAll" type="button"></button>
+  </section>
+
+  <section class="card">
+    <h2>받을 수 있는 파일</h2>
+    <div class="assets">
+      <a class="asset" href="template.hwpx" download="BCoV_숙련도평가_입력템플릿.hwpx"><span class="ai">📄</span><span class="an">HWPX 입력 템플릿<small>녹색 칸에 입력 후 직선성 검증 탭에 다시 업로드</small></span><span class="ad">⬇</span></a>
+      <a class="asset" href="samples/demo_7500fast.eds" download="demo_7500fast.eds"><span class="ai">🧪</span><span class="an">샘플 .eds (가상 데이터)<small>7500FAST 탭 체험용</small></span><span class="ad">⬇</span></a>
+      <a class="asset" href="samples/demo_prnt.png" download="demo_prnt.png"><span class="ai">🧪</span><span class="an">샘플 플레이트 사진 (가상 데이터)<small>PRNT 탭 체험용</small></span><span class="ad">⬇</span></a>
+    </div>
+    <p class="note" style="font-size:12.5px;color:var(--mut)">각 도구 자체의 결과서(HWPX·PDF·PNG)·CSV 내보내기는 그 도구 화면 안의 "📤 결과 저장" 영역에서 바로 받을 수 있어요.</p>
+  </section>
+
+  <section class="card">
+    <h2>Contributors <span class="count">2</span></h2>
+    <div class="avatars"><span class="avatar" title="치치박사">치</span><span class="avatar b" title="박박사">박</span><span style="font-size:13px;color:var(--mut)">치치박사 &amp; 박박사</span></div>
+  </section>
+
+  <section class="card">
+    <h2>정보</h2>
+    <ul class="meta">
+      <li>🌐 <a href="https://wwpcr.web.app">wwpcr.web.app</a></li>
+      <li>📦 <a href="https://github.com/CHOICHI-HWAN/WasteWaterPCRValidator" target="_blank" rel="noopener">GitHub 저장소</a></li>
+      <li>📖 <a href="CHANGELOG.md" target="_blank">변경 이력 (CHANGELOG.md)</a></li>
+      <li>📘 <a href="manual.html" target="_blank" rel="noopener">사용자 매뉴얼</a> (<a href="manual.pdf" target="_blank" rel="noopener">PDF</a>)</li>
+      <li>⚖️ <a href="LICENSE.txt" target="_blank">GPL v3 라이선스 전문</a></li>
+      <li>🧾 <a href="THIRD_PARTY_NOTICES.md" target="_blank">서드파티 고지</a></li>
+    </ul>
+  </section>
+
+  <p class="foot">© 2026 치치박사&amp;박박사 · Park&amp;Choi Heavenly Lab(LabPhobia) · 이 프로그램은 자유 소프트웨어이며 GPL v3 조건으로 배포됩니다. 보증은 제공되지 않습니다.</p>
+</main>
+<script type="module">
+  import { initSidePanel } from './releases.js';
+  initSidePanel({ local: location.hostname === '127.0.0.1', openChangelog: () => window.open('CHANGELOG.md', '_blank') }).catch(() => {});
+</script>
+</body>
+</html>

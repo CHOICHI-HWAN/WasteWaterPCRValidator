@@ -21,6 +21,11 @@ service cloud.firestore {
       match /labRecords/{recordId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
+
+      // Probit 입력 백업(이 사람 본인만, 30일 지나면 클라이언트/TTL이 지움)
+      match /probitBackup/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
     }
   }
 }

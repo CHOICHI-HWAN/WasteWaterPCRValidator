@@ -71,6 +71,8 @@
   #landing .lp-card .lp-ico { font-size:28px; display:block; margin-bottom:10px; }
   #landing .lp-card h3 { margin:0 0 6px; font-size:16px; }
   #landing .lp-card p { margin:0; font-size:12.5px; color:#9aa4b2; line-height:1.45; }
+  #landing .lp-foot { margin:30px 0 0; font-size:12px; color:#6b7686; }
+  #landing .lp-foot a { color:#9aa4b2; }
 
   /* ===== 카드 ===== */
   .card { background:var(--card); border-radius:var(--r); padding:20px 22px; margin-bottom:18px; box-shadow:var(--shadow), inset 0 1px 0 var(--hi); border:1px solid var(--line); }
@@ -413,7 +415,8 @@
         <button role="menuitem" id="mbHowTo" type="button">❓ 사용 방법</button>
         <a role="menuitem" id="mbManual" href="manual.html" target="_blank" rel="noopener">📘 사용자 매뉴얼 (웹)</a>
         <a role="menuitem" id="mbManualPdf" href="manual.pdf" target="_blank" rel="noopener">📄 사용자 매뉴얼 (PDF)</a>
-        <button role="menuitem" id="mbAbout" type="button">ℹ️ 정보</button>
+        <a role="menuitem" id="mbInfo" href="info.html" target="_blank" rel="noopener">ℹ️ 안내 · 다운로드 · Releases</a>
+        <button role="menuitem" id="mbAbout" type="button">ⓘ 라이선스 · 서드파티 · 변경 이력</button>
       </div>
     </div>
     <input id="mbFileInput" type="file" accept=".hwpx,.eds,image/*" hidden>
@@ -432,6 +435,7 @@
         <button type="button" class="lp-card" data-enter="prnt"><span class="lp-ico">🦠</span><h3>PRNT 플라크 세기</h3><p>웰 자동 검출 · 앙상블 검출 · PRNT50/80/90</p></button>
         <button type="button" class="lp-card" data-enter="qc"><span class="lp-ico">🛡️</span><h3>내부정도관리</h3><p>시약 · 인력 · 장비 계획/평가결과</p></button>
       </div>
+      <p class="lp-foot">© 2026 치치박사&amp;박박사 · GPL v3 · <a href="info.html" target="_blank" rel="noopener">ℹ️ 안내 · 다운로드 · Releases</a></p>
     </div>
   </div>
   <header class="hero" hidden>
@@ -447,14 +451,12 @@
       <div>
         <div class="brand" id="brand">Park&amp;Choi Heavenly Lab(LabPhobia)</div>
         <h1 id="heroTitle">직선성 검증 (Linearity Test)</h1>
-        <p id="heroSub">Ct 값만 넣으면 표준곡선 · 증폭효율 · 회수율을 한 번에 확인하고, 결과서(HWPX)까지 만들어 드려요.</p>
+        <p id="heroSub" style="display:none"></p>
         <div class="chips">
-          <span class="chip beta" id="betaChip">BETA · 숙련도 평가 임시 사용</span>
-          <span class="chip">🔒 브라우저 안에서만 처리 · 서버에 저장되지 않아요</span>
+          <span class="chip beta" id="betaChip" style="display:none"></span>
           <label class="chip sw" id="fxChip"><input type="checkbox" id="fxToggle" checked> 계산식 보기</label>
-          <a class="chip" href="#releases" style="text-decoration:none;color:#fff">⬇ 다운로드 · Releases</a>
-          <label class="chip sw" id="sideChip"><input type="checkbox" id="sideToggle" checked> 🧩 정보 패널 보기</label>
           <label class="chip sw" id="reorderChip" title="켜면 모든 카드에 드래그 손잡이(⠿)가 생겨요. 끈 채로도 Alt를 누르고 카드를 바로 끌면 순서를 바꿀 수 있어요."><input type="checkbox" id="reorderToggle"> ✥ 배치 바꾸기 <small style="opacity:.75;font-weight:500">(Alt+드래그도 가능)</small></label>
+          <a class="chip" href="info.html" target="_blank" rel="noopener" style="text-decoration:none;color:#fff">ℹ️ 안내 · 다운로드</a>
         </div>
       </div>
     </div>
@@ -892,68 +894,18 @@
   </div>
   </div>
 
-  <aside class="side" id="releases" aria-label="저장소 정보와 다운로드">
-    <div class="sidecard" id="sidecard">
-      <section class="sbox">
-        <h3>Releases <span class="count" id="relCount">…</span></h3>
-        <div id="relLatest"><div class="dl-empty">불러오는 중…</div></div>
-        <ul class="older" id="relOlder"></ul>
-        <button class="linkbtn" id="relAll" type="button"></button>
-      </section>
-      <section class="sbox">
-        <h3>받을 수 있는 파일</h3>
-        <a class="dlitem" data-tabs="main" href="template.hwpx" download="BCoV_숙련도평가_입력템플릿.hwpx"><span class="ai">📄</span><span>HWPX 입력 템플릿<small>녹색 칸에 입력 후 다시 업로드</small></span></a>
-        <button class="dlitem" data-tabs="main" id="dlXlsx" type="button"><span class="ai">📗</span><span>엑셀 계산 시트 (.xlsx)<small>현재 입력값 포함 · 수식 · 매크로 없음</small></span></button>
-        <button class="dlitem" data-tabs="main" id="dlReport" type="button"><span class="ai">📝</span><span>결과서 HWPX · PDF · PNG<small>미리보기에서 저장</small></span></button>
-        <button class="dlitem" data-tabs="main" id="dlCsv" type="button"><span class="ai">🗒️</span><span>표준곡선 Ct CSV<small>엑셀에서 열림</small></span></button>
-        <button class="dlitem" data-tabs="main" id="dlPlot" type="button"><span class="ai">🖼️</span><span>표준곡선 그래프 PNG<small>2074 × 1212</small></span></button>
-        <button class="dlitem" data-tabs="probit" id="dlPb" type="button" hidden><span class="ai">📈</span><span>Probit 검출률 곡선 PNG<small>C05 · C50 · C95 표시</small></span></button>
-        <button class="dlitem" data-tabs="probit" id="dlPbHwpx" type="button" hidden><span class="ai">📝</span><span>Probit 결과서 HWPX<small>조건 · 자료 · C05/C50/C95 · 그래프 · 표</small></span></button>
-        <button class="dlitem" data-tabs="probit" id="dlPbPreview" type="button" hidden><span class="ai">👀</span><span>결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
-        <button class="dlitem" data-tabs="probit" id="dlPbCsv" type="button" hidden><span class="ai">🗒️</span><span>Dose-Response 표 CSV<small>확률별 용량과 95% 신뢰구간</small></span></button>
-        <button class="dlitem" data-tabs="eds" id="dlEdsHwpx" type="button" hidden><span class="ai">📝</span><span>7500FAST 결과서 HWPX<small>임계값 · 결과 · 증폭 곡선 포함</small></span></button>
-        <button class="dlitem" data-tabs="eds" id="dlEdsPreview" type="button" hidden><span class="ai">👀</span><span>결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
-        <button class="dlitem" data-tabs="eds" id="dlEdsCsv" type="button" hidden><span class="ai">🗒️</span><span>결과표 CSV<small>현재 필터 · 정렬 · 방향 그대로</small></span></button>
-        <button class="dlitem" data-tabs="eds" id="dlEdsPng" type="button" hidden><span class="ai">🖼️</span><span>증폭 곡선 PNG<small>1560 × 880</small></span></button>
-        <a class="dlitem" data-tabs="eds" id="dlEdsSample" href="samples/demo_7500fast.eds" download="demo_7500fast.eds" hidden><span class="ai">🧪</span><span>샘플 .eds (가상 데이터)<small>7500FAST 탭 체험용</small></span></a>
-        <button class="dlitem" data-tabs="prnt" id="dlPrntHwpx" type="button" hidden><span class="ai">📝</span><span>PRNT 결과서 HWPX<small>웰별 결과 · PRNT50/80/90 · 사진</small></span></button>
-        <button class="dlitem" data-tabs="prnt" id="dlPrntPreview" type="button" hidden><span class="ai">👀</span><span>결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
-        <button class="dlitem" data-tabs="prnt" id="dlPrntPng" type="button" hidden><span class="ai">🖼️</span><span>검출 결과 사진 PNG<small>웰 원 · 플라크 표시 포함</small></span></button>
-        <a class="dlitem" data-tabs="prnt" id="dlPrntSample" href="samples/demo_prnt.png" download="demo_prnt.png" hidden><span class="ai">🧪</span><span>샘플 플레이트 사진 (가상 데이터)<small>PRNT 탭 체험용</small></span></a>
-        <button class="dlitem" data-tabs="logger" id="dlLogHwpx" type="button" hidden><span class="ai">📝</span><span>LabLoger 결과서 HWPX<small>검체 접수부터 유전자증폭까지</small></span></button>
-        <button class="dlitem" data-tabs="logger" id="dlLogPreview" type="button" hidden><span class="ai">👀</span><span>결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
-        <button class="dlitem" data-tabs="qc" id="dlQcrHwpx" type="button" hidden><span class="ai">📝</span><span>내부정도관리(시약) HWPX<small>기존시약 · 신규시약</small></span></button>
-        <button class="dlitem" data-tabs="qc" id="dlQcrPreview" type="button" hidden><span class="ai">👀</span><span>시약 결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
-        <button class="dlitem" data-tabs="qc" id="dlQcpHwpx" type="button" hidden><span class="ai">📝</span><span>내부정도관리(인력) HWPX<small>기존 · 신규 인력</small></span></button>
-        <button class="dlitem" data-tabs="qc" id="dlQcpPreview" type="button" hidden><span class="ai">👀</span><span>인력 결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
-        <button class="dlitem" data-tabs="qc" id="dlQceHwpx" type="button" hidden><span class="ai">📝</span><span>내부정도관리(장비) HWPX<small>기존 · 신규 장비</small></span></button>
-        <button class="dlitem" data-tabs="qc" id="dlQcePreview" type="button" hidden><span class="ai">👀</span><span>장비 결과서 미리보기 · PDF · PNG<small>인쇄도 가능</small></span></button>
-      </section>
-      <section class="sbox">
-        <h3>Contributors <span class="count">2</span></h3>
-        <div class="avatars"><span class="avatar" title="치치박사">치</span><span class="avatar b" title="박박사">박</span><span style="font-size:13px;color:var(--mut)">치치박사 &amp; 박박사</span></div>
-      </section>
-      <section class="sbox">
-        <h3>About</h3>
-        <p id="aboutTxt"><b>Park&amp;Choi Heavenly Lab(LabPhobia)</b> — 하수 병원체 PCR 숙련도 평가용 <b>직선성 검증(표준곡선 · 증폭효율 · 회수율)</b>. Ct 값으로 결과서(HWPX)를 검증하고 내보내요.</p>
-        <ul class="smeta">
-          <li><span class="ic">🌐</span><a href="https://wwpcr.web.app" id="siteLink">wwpcr.web.app</a></li>
-          <li><span class="ic">📦</span><a href="https://github.com/CHOICHI-HWAN/WasteWaterPCRValidator" target="_blank" rel="noopener">GitHub 저장소</a></li>
-          <li><span class="ic">📖</span><button class="linkbtn" id="sideChangelog" type="button">변경 이력</button></li>
-          <li><span class="ic">📘</span><a href="manual.html" target="_blank" rel="noopener">사용자 매뉴얼</a> (<a href="manual.pdf" target="_blank" rel="noopener">PDF</a>)</li>
-          <li><span class="ic">⚖️</span><a href="LICENSE.txt" target="_blank">GPL v3 라이선스</a></li>
-          <li><span class="ic">🔒</span>계산 데이터는 서버에 저장되지 않아요(로그인 계정 정보는 승인을 위해 저장돼요)</li>
-          <li><span class="ic">🧪</span><span id="aboutBeta">베타 · 숙련도 평가 임시 사용</span></li>
-        </ul>
-        <div class="topics" id="topicsMain"><span>BCoV</span><span>RT-qPCR</span><span>wastewater</span><span>standard-curve</span><span>hwpx</span><span>excel</span></div>
-        <div class="topics" id="topicsEds" style="display:none"><span>7500 Fast</span><span>.eds</span><span>qPCR</span><span>Ct</span><span>amplification</span></div>
-        <div class="topics" id="topicsPb" style="display:none"><span>probit</span><span>LoD</span><span>C95</span><span>dose-response</span><span>Fieller</span><span>binomial</span></div>
-        <div class="topics" id="topicsPrnt" style="display:none"><span>PRNT</span><span>plaque</span><span>crystal violet</span><span>neutralization</span><span>PRNT50</span></div>
-        <div class="topics" id="topicsLog" style="display:none"><span>진단검사 기록</span><span>spreadsheet</span><span>검체 접수</span><span>핵산추출</span><span>유전자증폭</span></div>
-        <div class="topics" id="topicsQc" style="display:none"><span>내부정도관리</span><span>시약</span><span>인력</span><span>장비</span><span>계획/평가</span></div>
-      </section>
-    </div>
-  </aside>
+  <!-- 설명·릴리즈·다운로드·만든이 정보는 info.html로 옮겼어요. 아래는 app.js의 showMenu()가 탭마다 글을 채워 넣는 자리라
+       코드만 쓰고 화면에는 안 보여요(각 탭 설명 전체는 info.html에서 볼 수 있어요). -->
+  <div hidden>
+    <p id="aboutTxt"></p>
+    <span id="aboutBeta"></span>
+    <div class="topics" id="topicsMain"></div>
+    <div class="topics" id="topicsEds"></div>
+    <div class="topics" id="topicsPb"></div>
+    <div class="topics" id="topicsPrnt"></div>
+    <div class="topics" id="topicsLog"></div>
+    <div class="topics" id="topicsQc"></div>
+  </div>
   </div>
 
   <dialog id="preview" class="wide">
@@ -992,7 +944,8 @@
 
   <footer class="foot">
     <span id="footName" hidden>Probit 분석 (LoD) — 농도별 검출률 · C05 / C50 / C95</span><span id="footBy"><b>Park&amp;Choi Heavenly Lab(LabPhobia)</b> · 제작: 치치박사&amp;박박사</span> · <span id="ver"></span> <span class="betatag">BETA</span> · <span>GPL v3</span><br>
-    <a href="#" id="aboutOpen">정보 · 서드파티 · 변경 이력</a> ·
+    <a href="info.html" target="_blank" rel="noopener">ℹ️ 안내</a> ·
+    <a href="#" id="aboutOpen">라이선스 · 서드파티 · 변경 이력</a> ·
     <a href="https://github.com/CHOICHI-HWAN/WasteWaterPCRValidator" target="_blank" rel="noopener">GitHub</a>
   </footer>
   <dialog id="howto" class="wide">
