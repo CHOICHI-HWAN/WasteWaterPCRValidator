@@ -829,8 +829,9 @@
           <button id="qcrSample" type="button" style="align-self:flex-end">🧪 샘플 불러오기 (가상 데이터)</button>
         </div>
         <div class="row">
-          <label style="flex:1 1 320px">감염병 선택(SOP 참고)<input id="qcrDisease" class="txt" type="text" list="qcrDiseaseList" placeholder="입력하면 검색되거나 목록에서 골라요"></label>
+          <label style="flex:0 0 150px">감염병 급수<select id="qcrGrade" class="txt"><option value="">선택</option><option value="제1급">제1급</option><option value="제2급">제2급</option><option value="제3급">제3급</option><option value="제4급">제4급</option></select></label>
           <label style="flex:0 0 220px">검사법<select id="qcrTestMethod" class="txt"><option value="유전자검출검사">유전자검출검사법</option></select></label>
+          <label style="flex:1 1 320px">감염병 선택(SOP 참고)<input id="qcrDisease" class="txt" type="text" list="qcrDiseaseList" placeholder="급수를 먼저 선택하세요" disabled></label>
         </div>
         <datalist id="qcrDiseaseList"></datalist>
         <div class="note" id="qcrDiseaseInfo"></div>
@@ -840,7 +841,8 @@
         </div>
       </section>
       <div id="qcrSheets"></div>
-      <datalist id="qcrReagentNames"></datalist>
+      <datalist id="qcrReagentNamesExt"></datalist>
+      <datalist id="qcrReagentNamesAmp"></datalist>
       <section class="card">
         <div class="chead"><h2>📤 계획서 저장</h2><span class="hint">기존시약·신규시약 표를 하나의 계획서로 미리보고 HWPX로 내보내요.</span></div>
         <div class="row" style="margin-bottom:0">
@@ -980,8 +982,8 @@
           <label style="flex:1 1 320px">감염병정보<input id="qcp_eval_disease" class="txt" type="text" list="qcrDiseaseList" placeholder="입력하면 검색되거나 목록에서 골라요"></label>
         </div>
         <div class="row">
-          <label style="flex:1">추출시약<input id="qcp_eval_extReagent" class="txt" type="text" list="qcrReagentNames"></label>
-          <label style="flex:1">증폭시약<input id="qcp_eval_ampReagent" class="txt" type="text" list="qcrReagentNames"></label>
+          <label style="flex:1">추출시약<input id="qcp_eval_extReagent" class="txt" type="text" list="qcrReagentNamesExt"></label>
+          <label style="flex:1">증폭시약<input id="qcp_eval_ampReagent" class="txt" type="text" list="qcrReagentNamesAmp"></label>
         </div>
         <div class="scroll" id="qcp_eval_edsTable"></div>
         <div class="scroll" id="qcp_eval_wellTags"></div>

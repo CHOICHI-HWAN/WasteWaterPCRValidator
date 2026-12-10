@@ -83,20 +83,23 @@ export async function deleteShared(id) {
 }
 
 // ---------- 시약명 자동완성(누적, 승인된 모두가 같이 씀) ----------
-export async function noteReagentName(name) {
+// 추출시약·증폭시약은 kind('ext'/'amp')로 나눠서 저장·조회한다 — 자동완성 목록이 섞이지 않게.
+export async function noteReagentName(name, kind) {
   const n = String(name ?? '').trim(); if (!n || !available()) return;
+  const k = kind === 'amp' ? 'amp' : 'ext';
   const u = await uid(); if (!u) return;
   try {
     const { db, fs } = await mods();
-    const id = n.replace(/[/\s]+/g, '_').slice(0, 120);
-    await fs.setDoc(fs.doc(db, 'qcReagentNames', id), { name: n, lastUsedAt: new Date().toISOString() }, { merge: true });
+    const id = `${k}_${n.replace(/[/\s]+/g, '_').slice(0, 120)}`;
+    await fs.setDoc(fs.doc(db, 'qcReagentNames', id), { name: n, kind: k, lastUsedAt: new Date().toISOString() }, { merge: true });
   } catch (e) { console.warn('시약명 저장 실패(자동완성에만 영향):', e); }
 }
-export async function listReagentNames() {
+export async function listReagentNames(kind) {
   if (!available()) return [];
+  const k = kind === 'amp' ? 'amp' : 'ext';
   try {
     const { db, fs } = await mods();
-    const snap = await fs.getDocs(fs.collection(db, 'qcReagentNames'));
+    const snap = await fs.getDocs(fs.query(fs.collection(db, 'qcReagentNames'), fs.where('kind', '==', k)));
     const out = []; snap.forEach((d) => out.push(d.data().name)); return out;
   } catch (e) { console.warn('시약명 목록 불러오기 실패:', e); return []; }
 }

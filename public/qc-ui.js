@@ -121,17 +121,22 @@ function wireStore($, kind, prefix, { collectData, applyData }) {
   return { saveDraft, saveShared };
 }
 
-// ---------- 시약: 간편 입력 + 스프레드시트(기존시약/신규시약) — 시약명은 검색·선택 가능 ----------
-const STARTER_REAGENT_NAMES = ['RealStar Filovirus Screen RT-PCR Kit', 'Qiagen QIAamp Viral RNA Mini Kit', 'Promega Maxwell RSC Viral Total Nucleic Acid Kit', 'Thermo Fisher TaqPath COVID-19 Kit'];
+// ---------- 시약: 간편 입력 + 스프레드시트(추출시약/증폭시약 × 기존/신규) — 시약명은 검색·선택 가능 ----------
+// 추출시약·증폭시약은 성질이 다른 시약이라 자동완성 목록(datalist)도 섞이지 않게 kind별로 따로 둔다.
+const STARTER_REAGENT_NAMES = {
+  ext: ['Qiagen QIAamp Viral RNA Mini Kit', 'Promega Maxwell RSC Viral Total Nucleic Acid Kit'],
+  amp: ['RealStar Filovirus Screen RT-PCR Kit', 'Thermo Fisher TaqPath COVID-19 Kit'],
+};
+const REAGENT_DATALIST = { ext: 'qcrReagentNamesExt', amp: 'qcrReagentNamesAmp' };
 const REAGENT_COLUMNS = [{ title: '시약명', width: 240, nameCol: true }, { title: 'Lot', width: 140 }, { title: 'Expire date (YYYY-MM-DD)', width: 190 }];
 const REAGENT_SHEETS = [
-  { id: 'qcrExtOld', title: '추출시약 - 기존', example: '예) QIAamp Viral RNA Mini kit, LOT2026B, 2027-03-31',
+  { id: 'qcrExtOld', kind: 'ext', title: '추출시약 - 기존', example: '예) QIAamp Viral RNA Mini kit, LOT2026B, 2027-03-31',
     columns: REAGENT_COLUMNS, sample: [['QIAamp Viral RNA Mini kit (가상 예시)', 'LOT2026B', '2027-03-31']] },
-  { id: 'qcrExtNew', title: '추출시약 - 신규', example: '',
+  { id: 'qcrExtNew', kind: 'ext', title: '추출시약 - 신규', example: '',
     columns: REAGENT_COLUMNS, sample: [['NucleoMag 96 Virus kit (가상 예시)', 'LOT2026C', '2028-01-31']] },
-  { id: 'qcrAmpOld', title: '증폭시약 - 기존', example: '예) RealStar Filovirus Screen RT-PCR Kit, LOT2026D, 2027-03-31',
+  { id: 'qcrAmpOld', kind: 'amp', title: '증폭시약 - 기존', example: '예) RealStar Filovirus Screen RT-PCR Kit, LOT2026D, 2027-03-31',
     columns: REAGENT_COLUMNS, sample: [['RealStar Filovirus Screen RT-PCR Kit (가상 예시)', 'LOT2026D', '2027-03-31']] },
-  { id: 'qcrAmpNew', title: '증폭시약 - 신규', example: '',
+  { id: 'qcrAmpNew', kind: 'amp', title: '증폭시약 - 신규', example: '',
     columns: REAGENT_COLUMNS, sample: [['PowerChek SARS-CoV-2 Real-time PCR kit (가상 예시)', 'LOT2026E', '2028-01-31']] },
 ];
 
@@ -140,12 +145,16 @@ function initReagentPlan({ $, saveBlob }) {
   let mode = 'simple';
   wireDateField($, 'qcrDate', 'qcrDatePick');
 
-  const reagentNames = new Set(STARTER_REAGENT_NAMES);
-  function refreshDatalist() {
-    $('qcrReagentNames').innerHTML = [...reagentNames].map((n) => `<option value="${esc(n)}">`).join('');
+  const reagentNames = { ext: new Set(STARTER_REAGENT_NAMES.ext), amp: new Set(STARTER_REAGENT_NAMES.amp) };
+  function refreshDatalist(kind) {
+    $(REAGENT_DATALIST[kind]).innerHTML = [...reagentNames[kind]].map((n) => `<option value="${esc(n)}">`).join('');
   }
-  refreshDatalist();
-  if (qcCloudAvailable()) listReagentNames().then((names) => { names.forEach((n) => reagentNames.add(n)); refreshDatalist(); });
+  refreshDatalist('ext'); refreshDatalist('amp');
+  if (qcCloudAvailable()) {
+    ['ext', 'amp'].forEach((kind) => {
+      listReagentNames(kind).then((names) => { names.forEach((n) => reagentNames[kind].add(n)); refreshDatalist(kind); });
+    });
+  }
 
   function padded(spec, rows, min = 1) {
     const base = rows.map((r) => r.slice(0, spec.columns.length));
@@ -180,7 +189,7 @@ function initReagentPlan({ $, saveBlob }) {
         <div class="simple-row-head"><b>#${ri + 1}</b><button type="button" class="linkbtn" data-delrow="${spec.id}" data-ri="${ri}">✕ 삭제</button></div>
         <div class="row">${spec.columns.map((c, ci) => {
           const name = `${spec.id}__${ri}__${ci}`;
-          if (c.nameCol) return `<label>${esc(c.title)}<input class="txt" list="qcrReagentNames" data-cell="${spec.id}" data-ri="${ri}" data-ci="${ci}" name="${name}" value="${esc(row[ci] ?? '')}" placeholder="입력하면 검색돼요"></label>`;
+          if (c.nameCol) return `<label>${esc(c.title)}<input class="txt" list="${REAGENT_DATALIST[spec.kind]}" data-cell="${spec.id}" data-ri="${ri}" data-ci="${ci}" name="${name}" value="${esc(row[ci] ?? '')}" placeholder="입력하면 검색돼요"></label>`;
           return `<label>${esc(c.title)}<input class="txt" data-cell="${spec.id}" data-ri="${ri}" data-ci="${ci}" name="${name}" value="${esc(row[ci] ?? '')}"></label>`;
         }).join('')}</div>
       </div>`).join('');
@@ -226,12 +235,20 @@ function initReagentPlan({ $, saveBlob }) {
   REAGENT_SHEETS.forEach(buildSheet);
   setMode('simple');
 
-  // 감염병 선택(SOP 참고): 검사법을 고르면(현재는 유전자검출검사법 하나) 그 검사법에 등록된 감염병만 입력·검색(datalist) 또는
-  // 목록에서 고를 수 있다. 고른 감염병의 추출/증폭시약을 추출시약·증폭시약의 기존/신규 표에 한 번에 담을 수 있게 버튼을 보여 준다.
+  // 감염병 선택(SOP 참고): 급수를 먼저 고르고, 검사법을 고르면(현재는 유전자검출검사법 하나) 그 급수·검사법에 등록된 감염병만
+  // 입력·검색(datalist) 또는 목록에서 고를 수 있다. 고른 감염병의 추출/증폭시약을 추출시약·증폭시약의 기존/신규 표에 한 번에 담을 수 있게 버튼을 보여 준다.
   const diseaseLabel = (d) => d.subtype ? `${d.disease} (${d.subtype})` : d.disease;
   function refreshDiseaseList() {
+    const grade = $('qcrGrade').value;
     const method = $('qcrTestMethod').value;
-    const names = [...new Set(SOP_DISEASES.filter((d) => d.method === method).map(diseaseLabel))];
+    const input = $('qcrDisease');
+    if (!grade) {
+      input.value = ''; input.disabled = true; input.placeholder = '급수를 먼저 선택하세요';
+      $('qcrDiseaseList').innerHTML = '';
+      return;
+    }
+    input.disabled = false; input.placeholder = '입력하면 검색되거나 목록에서 골라요';
+    const names = [...new Set(SOP_DISEASES.filter((d) => d.grade === grade && d.method === method).map(diseaseLabel))];
     $('qcrDiseaseList').innerHTML = names.map((n) => `<option value="${esc(n)}">`).join('');
   }
   refreshDiseaseList();
@@ -245,8 +262,9 @@ function initReagentPlan({ $, saveBlob }) {
   }
   function renderDiseaseInfo() {
     const name = $('qcrDisease').value.trim();
+    const grade = $('qcrGrade').value;
     const method = $('qcrTestMethod').value;
-    const d = SOP_DISEASES.find((d) => d.method === method && diseaseLabel(d) === name);
+    const d = SOP_DISEASES.find((d) => d.grade === grade && d.method === method && diseaseLabel(d) === name);
     const host = $('qcrDiseaseInfo');
     if (!d) { host.innerHTML = ''; return; }
     const part = (label, opts, oldId, newId) => {
@@ -258,6 +276,7 @@ function initReagentPlan({ $, saveBlob }) {
     };
     host.innerHTML = `${esc(d.grade)} · ${esc(diseaseLabel(d))} · ${esc(d.method)}<br>${part('추출시약', d.ext, 'qcrExtOld', 'qcrExtNew')}<br>${part('증폭시약', d.amp, 'qcrAmpOld', 'qcrAmpNew')}`;
   }
+  $('qcrGrade').addEventListener('change', () => { refreshDiseaseList(); renderDiseaseInfo(); });
   $('qcrTestMethod').addEventListener('change', () => { refreshDiseaseList(); $('qcrDisease').value = ''; renderDiseaseInfo(); });
   $('qcrDisease').addEventListener('input', renderDiseaseInfo);
   $('qcrDiseaseInfo').addEventListener('click', (e) => {
@@ -591,11 +610,13 @@ export function initQc({ $, saveBlob }) {
   wirePhase('qcpPhasePlan', 'qcpPhaseEval', 'qcpPlanPanel', 'qcpEvalPanel');
   wirePhase('qcePhasePlan', 'qcePhaseEval', 'qcePlanPanel', 'qceEvalPanel');
 
-  // 시약 계획을 저장(임시/영구)할 때 입력된 시약명을 자동완성 목록에도 같이 남긴다
+  // 시약 계획을 저장(임시/영구)할 때 입력된 시약명을 자동완성 목록에도 같이 남긴다(추출/증폭 구분 유지)
   function noteNames() {
     if (!qcCloudAvailable()) return;
     const d = reagentPlan.collectData();
-    [...(d.existing || []), ...(d.new || [])].forEach((row) => { const n = row?.[0]; if (n && n.trim()) noteReagentName(n.trim()); });
+    REAGENT_SHEETS.forEach((s) => {
+      (d[s.id] || []).forEach((row) => { const n = row?.[0]; if (n && n.trim()) noteReagentName(n.trim(), s.kind); });
+    });
   }
   $('qcr_plan_saveDraft').addEventListener('click', noteNames);
   $('qcr_plan_saveShared').addEventListener('click', noteNames);
