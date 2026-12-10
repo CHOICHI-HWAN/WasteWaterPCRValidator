@@ -830,6 +830,7 @@
         </div>
         <div class="row">
           <label style="flex:1 1 320px">감염병 선택(SOP 참고)<input id="qcrDisease" class="txt" type="text" list="qcrDiseaseList" placeholder="입력하면 검색되거나 목록에서 골라요"></label>
+          <label style="flex:0 0 220px">검사법<select id="qcrTestMethod" class="txt"><option value="유전자검출검사">유전자검출검사법</option></select></label>
         </div>
         <datalist id="qcrDiseaseList"></datalist>
         <div class="note" id="qcrDiseaseInfo"></div>
@@ -875,6 +876,8 @@
         <p class="note" id="qcr_eval_fileMsg"></p>
         <div class="scroll" id="qcr_eval_edsTable"></div>
         <div class="scroll" id="qcr_eval_wellTags"></div>
+        <div class="row"><label style="flex:0 0 260px">판정기준치 — CV% 허용한계(2개 비교 시)<input id="qcr_eval_cvThreshold" class="txt" type="number" min="0" step="0.1" value="5" placeholder="5"></label></div>
+        <div class="scroll" id="qcr_eval_stats"></div>
         <label>평가 의견<textarea id="qcr_eval_opinion" class="txt" rows="3" placeholder="평가 의견을 적어 주세요"></textarea></label>
         <label style="flex:0 0 220px">판정<select id="qcr_eval_verdict" class="txt"><option value="">선택</option><option value="적합">적합</option><option value="조건부 적합">조건부 적합</option><option value="부적합">부적합</option></select></label>
       </section>
@@ -963,6 +966,8 @@
         <p class="note" id="qcp_eval_fileMsg"></p>
         <div class="scroll" id="qcp_eval_edsTable"></div>
         <div class="scroll" id="qcp_eval_wellTags"></div>
+        <div class="row"><label style="flex:0 0 260px">판정기준치 — CV% 허용한계(2개 비교 시)<input id="qcp_eval_cvThreshold" class="txt" type="number" min="0" step="0.1" value="5" placeholder="5"></label></div>
+        <div class="scroll" id="qcp_eval_stats"></div>
         <label>평가 의견<textarea id="qcp_eval_opinion" class="txt" rows="3" placeholder="평가 의견을 적어 주세요"></textarea></label>
         <label style="flex:0 0 220px">판정<select id="qcp_eval_verdict" class="txt"><option value="">선택</option><option value="적합">적합</option><option value="조건부 적합">조건부 적합</option><option value="부적합">부적합</option></select></label>
       </section>
@@ -1047,6 +1052,8 @@
         <p class="note" id="qce_eval_fileMsg"></p>
         <div class="scroll" id="qce_eval_edsTable"></div>
         <div class="scroll" id="qce_eval_wellTags"></div>
+        <div class="row"><label style="flex:0 0 260px">판정기준치 — CV% 허용한계(2개 비교 시)<input id="qce_eval_cvThreshold" class="txt" type="number" min="0" step="0.1" value="5" placeholder="5"></label></div>
+        <div class="scroll" id="qce_eval_stats"></div>
         <label>평가 의견<textarea id="qce_eval_opinion" class="txt" rows="3" placeholder="평가 의견을 적어 주세요"></textarea></label>
         <label style="flex:0 0 220px">판정<select id="qce_eval_verdict" class="txt"><option value="">선택</option><option value="적합">적합</option><option value="조건부 적합">조건부 적합</option><option value="부적합">부적합</option></select></label>
       </section>

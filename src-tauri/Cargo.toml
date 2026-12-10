@@ -1,6 +1,6 @@
 [package]
 name = "heavenly-lab"
-version = "0.41.3"
+version = "0.41.4"
 description = "Park&Choi Heavenly Lab(LabPhobia) - 직선성 검증 · Probit(LoD) · 7500FAST"
 authors = ["치치박사&박박사"]
 license = "GPL-3.0-only"

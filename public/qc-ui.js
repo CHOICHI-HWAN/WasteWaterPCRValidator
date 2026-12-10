@@ -5,7 +5,7 @@
 // 평가결과: 계획서(HWPX)를 첨부(참고용 — 내용을 다시 읽지는 않고 파일명만 남김)하고, 시약의 경우 .eds 파일을 올리면
 // 실제 증폭 결과 요약을 더해서 의견·판정과 함께 하나의 평가결과서로 만든다.
 // 임시저장(이 브라우저 + 로그인 시 서버 30일)과 영구저장(승인된 모두에게 공개, 되돌릴 수 없음)을 모두 지원한다.
-import { buildReagentModel, buildPersonnelModel, buildEquipmentModel, buildEvalModel, renderPages, buildHwpx } from './qc-report.js';
+import { buildReagentModel, buildPersonnelModel, buildEquipmentModel, buildEvalModel, compareGroups, renderPages, buildHwpx } from './qc-report.js';
 import { readEds, summarize } from './eds.js';
 import { SOP_DISEASES } from './sop-data.js';
 import {
@@ -123,13 +123,16 @@ function wireStore($, kind, prefix, { collectData, applyData }) {
 
 // ---------- 시약: 간편 입력 + 스프레드시트(기존시약/신규시약) — 시약명은 검색·선택 가능 ----------
 const STARTER_REAGENT_NAMES = ['RealStar Filovirus Screen RT-PCR Kit', 'Qiagen QIAamp Viral RNA Mini Kit', 'Promega Maxwell RSC Viral Total Nucleic Acid Kit', 'Thermo Fisher TaqPath COVID-19 Kit'];
+const REAGENT_COLUMNS = [{ title: '시약명', width: 240, nameCol: true }, { title: 'Lot', width: 140 }, { title: 'Expire date (YYYY-MM-DD)', width: 190 }];
 const REAGENT_SHEETS = [
-  { id: 'qcrExisting', title: '기존시약', example: '예) RealStar Filovirus Screen RT-PCR Kit, LOT2026B, 2027-03-31',
-    columns: [{ title: '시약명', width: 240, nameCol: true }, { title: 'Lot', width: 140 }, { title: 'Expire date (YYYY-MM-DD)', width: 190 }],
-    sample: [['RealStar Filovirus Screen RT-PCR Kit (가상 예시)', 'LOT2026B', '2027-03-31']] },
-  { id: 'qcrNew', title: '신규시약', example: '',
-    columns: [{ title: '시약명', width: 240, nameCol: true }, { title: 'Lot', width: 140 }, { title: 'Expire date (YYYY-MM-DD)', width: 190 }],
-    sample: [['Qiagen QIAamp Viral RNA Mini Kit (가상 예시)', 'LOT2026C', '2028-01-31']] },
+  { id: 'qcrExtOld', title: '추출시약 - 기존', example: '예) QIAamp Viral RNA Mini kit, LOT2026B, 2027-03-31',
+    columns: REAGENT_COLUMNS, sample: [['QIAamp Viral RNA Mini kit (가상 예시)', 'LOT2026B', '2027-03-31']] },
+  { id: 'qcrExtNew', title: '추출시약 - 신규', example: '',
+    columns: REAGENT_COLUMNS, sample: [['NucleoMag 96 Virus kit (가상 예시)', 'LOT2026C', '2028-01-31']] },
+  { id: 'qcrAmpOld', title: '증폭시약 - 기존', example: '예) RealStar Filovirus Screen RT-PCR Kit, LOT2026D, 2027-03-31',
+    columns: REAGENT_COLUMNS, sample: [['RealStar Filovirus Screen RT-PCR Kit (가상 예시)', 'LOT2026D', '2027-03-31']] },
+  { id: 'qcrAmpNew', title: '증폭시약 - 신규', example: '',
+    columns: REAGENT_COLUMNS, sample: [['PowerChek SARS-CoV-2 Real-time PCR kit (가상 예시)', 'LOT2026E', '2028-01-31']] },
 ];
 
 function initReagentPlan({ $, saveBlob }) {
@@ -223,9 +226,15 @@ function initReagentPlan({ $, saveBlob }) {
   REAGENT_SHEETS.forEach(buildSheet);
   setMode('simple');
 
-  // 감염병 선택(SOP 참고): 입력하면 검색되고(datalist) 목록에서도 고를 수 있다. 고른 감염병의 추출/증폭시약을
-  // 기존시약·신규시약 표에 한 번에 담을 수 있게 버튼을 보여 준다.
-  $('qcrDiseaseList').innerHTML = [...new Set(SOP_DISEASES.map((d) => d.disease))].map((n) => `<option value="${esc(n)}">`).join('');
+  // 감염병 선택(SOP 참고): 검사법을 고르면(현재는 유전자검출검사법 하나) 그 검사법에 등록된 감염병만 입력·검색(datalist) 또는
+  // 목록에서 고를 수 있다. 고른 감염병의 추출/증폭시약을 추출시약·증폭시약의 기존/신규 표에 한 번에 담을 수 있게 버튼을 보여 준다.
+  const diseaseLabel = (d) => d.subtype ? `${d.disease} (${d.subtype})` : d.disease;
+  function refreshDiseaseList() {
+    const method = $('qcrTestMethod').value;
+    const names = [...new Set(SOP_DISEASES.filter((d) => d.method === method).map(diseaseLabel))];
+    $('qcrDiseaseList').innerHTML = names.map((n) => `<option value="${esc(n)}">`).join('');
+  }
+  refreshDiseaseList();
   function addReagentRow(sheetId, text) {
     const sheet = sheets.get(sheetId); if (!sheet || !text) return;
     const rows = sheet.getData();
@@ -236,16 +245,20 @@ function initReagentPlan({ $, saveBlob }) {
   }
   function renderDiseaseInfo() {
     const name = $('qcrDisease').value.trim();
-    const d = SOP_DISEASES.find((d) => d.disease === name);
+    const method = $('qcrTestMethod').value;
+    const d = SOP_DISEASES.find((d) => d.method === method && diseaseLabel(d) === name);
     const host = $('qcrDiseaseInfo');
     if (!d) { host.innerHTML = ''; return; }
-    const part = (label, reagent, maker, key) => {
-      if (!reagent) return `<span>${esc(label)}: SOP에 등록된 시약 없음</span>`;
-      const text = maker ? `${reagent} (${maker})` : reagent;
-      return `<span>${esc(label)}: ${esc(text)} <button type="button" class="linkbtn" data-dis-add="qcrExisting" data-dis-text="${esc(text)}">기존시약에 담기</button> <button type="button" class="linkbtn" data-dis-add="qcrNew" data-dis-text="${esc(text)}">신규시약에 담기</button></span>`;
+    const part = (label, opts, oldId, newId) => {
+      if (!opts.length) return `<span>${esc(label)}: SOP에 등록된 시약 없음</span>`;
+      return opts.map((o) => {
+        const text = o.maker ? `${o.name} (${o.maker})` : o.name;
+        return `<span>${esc(label)}: ${esc(text)} <button type="button" class="linkbtn" data-dis-add="${oldId}" data-dis-text="${esc(text)}">기존시약에 담기</button> <button type="button" class="linkbtn" data-dis-add="${newId}" data-dis-text="${esc(text)}">신규시약에 담기</button></span>`;
+      }).join('<br>');
     };
-    host.innerHTML = `${esc(d.grade)} · ${esc(d.disease)}<br>${part('추출시약', d.ext, d.extMaker)}<br>${part('증폭시약', d.amp, d.ampMaker)}`;
+    host.innerHTML = `${esc(d.grade)} · ${esc(diseaseLabel(d))} · ${esc(d.method)}<br>${part('추출시약', d.ext, 'qcrExtOld', 'qcrExtNew')}<br>${part('증폭시약', d.amp, 'qcrAmpOld', 'qcrAmpNew')}`;
   }
+  $('qcrTestMethod').addEventListener('change', () => { refreshDiseaseList(); $('qcrDisease').value = ''; renderDiseaseInfo(); });
   $('qcrDisease').addEventListener('input', renderDiseaseInfo);
   $('qcrDiseaseInfo').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-dis-add]'); if (!btn) return;
@@ -270,19 +283,19 @@ function initReagentPlan({ $, saveBlob }) {
   $('qcrSheets').addEventListener('change', cellChanged);
 
   function collectData() {
-    return {
+    const d = {
       author: $('qcrAuthor').value.trim(),
       date: $('qcrDate').value,
-      existing: sheets.get('qcrExisting')?.getData() ?? [],
-      new: sheets.get('qcrNew')?.getData() ?? [],
     };
+    REAGENT_SHEETS.forEach((s) => { d[s.id] = sheets.get(s.id)?.getData() ?? []; });
+    return d;
   }
   async function applyData(data) {
     $('qcrAuthor').value = data.author || '';
     $('qcrDate').value = data.date || todayStr();
     $('qcrDatePick').value = DATE_RE.test($('qcrDate').value) ? $('qcrDate').value : todayStr();
     REAGENT_SHEETS.forEach((s) => {
-      const rows = (s.id === 'qcrExisting' ? data.existing : s.id === 'qcrNew' ? data.new : null) ?? [];
+      const rows = data[s.id] ?? [];
       sheets.get(s.id)?.setData(padded(s, rows));
       if (mode === 'simple') renderSimple(s);
     });
@@ -450,7 +463,19 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
     host.querySelectorAll('.wtag').forEach((sel) => sel.addEventListener('change', () => {
       const v = sel.value; const well = sel.dataset.well;
       if (v) wellTags[well] = v; else delete wellTags[well];
+      renderStats();
     }));
+  }
+
+  const tagLabel = Object.fromEntries(WELL_TAG_OPTIONS[topicKey].filter(([v]) => v).map(([v, label]) => [v, label]));
+  function renderStats() {
+    const host = $(`${prefix}_stats`); if (!host) return;
+    const cvThreshold = parseFloat($(`${prefix}_cvThreshold`).value) || 5;
+    const comparisons = compareGroups(edsWells, wellTags, tagLabel, cvThreshold);
+    if (!comparisons.length) { host.innerHTML = ''; return; }
+    host.innerHTML = `<table class="drt"><thead><tr><th>표적</th><th>방법</th><th>구분</th><th>웰 수</th><th>Ct 평균</th><th>CV%</th><th>판정</th></tr></thead><tbody>${
+      comparisons.flatMap((c) => c.groups.map((g, i) => `<tr><td>${i === 0 ? esc(c.target) : ''}</td><td>${i === 0 ? esc(c.method) : ''}</td><td>${esc(g.label)}</td><td>${g.n}</td><td>${g.mean.toFixed(2)}</td><td>${g.cv.toFixed(2)}</td><td>${i === 0 ? (c.pass ? '✅ 적합' : '⚠️ 부적합') : ''}</td></tr>`)).join('')
+    }</tbody></table><p class="note">${comparisons.map((c) => esc(`· ${c.target}: ${c.detail}`)).join('<br>')}</p>`;
   }
 
   if (withEds) {
@@ -460,12 +485,18 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
         if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패');
         const data = await readEds(await file.arrayBuffer(), JSZip);
         edsFileName = file.name; edsSummary = summarize(data);
-        const seen = new Set();
-        edsWells = data.reads.filter((r) => !seen.has(r.well) && seen.add(r.well)).map((r) => ({ well: r.well, sample: r.sample }));
+        const byWell = new Map();
+        for (const r of data.reads) {
+          const w = byWell.get(r.well) ?? { well: r.well, sample: r.sample, targets: {} };
+          w.targets[r.target] = { ct: r.ct, detected: r.detected };
+          byWell.set(r.well, w);
+        }
+        edsWells = [...byWell.values()];
         wellTags = {};
-        renderEdsTable(); renderWellTags(); updateFileMsg();
+        renderEdsTable(); renderWellTags(); renderStats(); updateFileMsg();
       } catch (err) { $(`${prefix}_fileMsg`).textContent = 'eds 읽기 실패: ' + err.message; }
     });
+    $(`${prefix}_cvThreshold`).addEventListener('input', renderStats);
   }
 
   function collectData() {
@@ -474,7 +505,7 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
       date: $(`${prefix}_date`).value,
       planFileName, opinion: $(`${prefix}_opinion`).value.trim(), verdict: $(`${prefix}_verdict`).value,
     };
-    if (withEds) { d.edsFileName = edsFileName; d.edsSummary = edsSummary; d.edsWells = edsWells; d.wellTags = wellTags; }
+    if (withEds) { d.edsFileName = edsFileName; d.edsSummary = edsSummary; d.edsWells = edsWells; d.wellTags = wellTags; d.cvThreshold = parseFloat($(`${prefix}_cvThreshold`).value) || 5; }
     return d;
   }
   async function applyData(data) {
@@ -485,7 +516,8 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
     if (withEds) {
       edsFileName = data.edsFileName || ''; edsSummary = data.edsSummary || null;
       edsWells = data.edsWells || []; wellTags = data.wellTags || {};
-      renderEdsTable(); renderWellTags();
+      $(`${prefix}_cvThreshold`).value = String(data.cvThreshold ?? 5);
+      renderEdsTable(); renderWellTags(); renderStats();
     }
     $(`${prefix}_opinion`).value = data.opinion || '';
     $(`${prefix}_verdict`).value = data.verdict || '';

@@ -9,19 +9,21 @@ const APPROVAL_ROLES = ['실무자', '중간관리자', '관리자'];
 const authorLine = (data) => ({ t: 'p', small: true, center: true, text: `작성자: ${data.author || '–'}  ·  작성일: ${data.date || '–'}` });
 const filledRows = (rows) => (rows || []).filter((r) => r.some((v) => String(v ?? '').trim() !== ''));
 
-// data: { author, date, existing: [[시약명,Lot,Expire date], ...], new: [...] }
+// data: { author, date, qcrExtOld/qcrExtNew/qcrAmpOld/qcrAmpNew: [[시약명,Lot,Expire date], ...] }
 export function buildReagentModel(data) {
   const head = ['시약명', 'Lot', 'Expire date'];
-  const ex = filledRows(data.existing);
-  const nw = filledRows(data.new);
+  const section = (title, rows) => {
+    const r = filledRows(rows);
+    return [{ t: 'h', text: title }, { t: 'table', small: true, head, rows: r.length ? r : [head.map(() => '')] }];
+  };
   return [
     { t: 'title', text: '내부정도관리(시약) 계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
     authorLine(data),
-    { t: 'h', text: '1. 기존시약' },
-    { t: 'table', small: true, head, rows: ex.length ? ex : [head.map(() => '')] },
-    { t: 'h', text: '2. 신규시약' },
-    { t: 'table', small: true, head, rows: nw.length ? nw : [head.map(() => '')] },
+    ...section('1. 추출시약 - 기존', data.qcrExtOld),
+    ...section('2. 추출시약 - 신규', data.qcrExtNew),
+    ...section('3. 증폭시약 - 기존', data.qcrAmpOld),
+    ...section('4. 증폭시약 - 신규', data.qcrAmpNew),
   ];
 }
 
@@ -58,6 +60,100 @@ export function buildEquipmentModel(data) {
   ];
 }
 
+// ---- 통계: 비교군이 2개면 CV%, 3개 이상이면 일원분산분석(ANOVA) — 사용자 지정 ----
+const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+const sdSample = (a) => { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
+const cvPct = (a) => { const m = mean(a); return m ? (sdSample(a) / m) * 100 : 0; };
+
+// 정규화 불완전 베타함수(F분포 p-value 계산용, Numerical Recipes 방식)
+function logGamma(x) {
+  const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - logGamma(1 - x);
+  x -= 1;
+  let a = c[0];
+  const t = x + g + 0.5;
+  for (let i = 1; i < g + 2; i++) a += c[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+function betacf(x, a, b) {
+  const MAXIT = 200, EPS = 3e-9, FPMIN = 1e-300;
+  const qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap;
+  if (Math.abs(d) < FPMIN) d = FPMIN;
+  d = 1 / d; let h = d;
+  for (let m = 1; m <= MAXIT; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+    c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+    d = 1 / d; const del = d * c; h *= del;
+    if (Math.abs(del - 1) < EPS) break;
+  }
+  return h;
+}
+function incompleteBeta(x, a, b) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(x, a, b) / a : 1 - bt * betacf(1 - x, b, a) / b;
+}
+function fPValue(F, df1, df2) {
+  if (!(F > 0) || df2 <= 0) return F === 0 ? 1 : null;
+  return incompleteBeta(df2 / (df2 + df1 * F), df2 / 2, df1 / 2);
+}
+function oneWayAnova(groups) {
+  const k = groups.length, allN = groups.reduce((s, g) => s + g.length, 0);
+  const grand = mean(groups.flat());
+  let ssB = 0, ssW = 0;
+  for (const g of groups) { const m = mean(g); ssB += g.length * (m - grand) ** 2; for (const v of g) ssW += (v - m) ** 2; }
+  const df1 = k - 1, df2 = allN - k;
+  if (df2 <= 0) return { F: null, df1, df2, p: null };
+  const msB = ssB / df1, msW = ssW / df2;
+  const F = msW === 0 ? (msB === 0 ? 0 : Infinity) : msB / msW;
+  return { F, df1, df2, p: fPValue(F, df1, df2) };
+}
+
+// 웰별 Ct(data.edsWells[i].targets[target] = {ct, detected})를 wellTags로 묶어 타겟마다 비교한다.
+// 그룹이 2개면 각 그룹의 CV%(SD/평균×100)를 임계값과 비교, 3개 이상이면 ANOVA(p>0.05면 "차이 없음"으로 적합 판정).
+export function compareGroups(edsWells, wellTags, tagLabel, cvThreshold = 5) {
+  const byTarget = new Map();
+  for (const w of edsWells || []) {
+    const tag = wellTags?.[w.well]; if (!tag) continue;
+    for (const [target, v] of Object.entries(w.targets || {})) {
+      if (!v?.detected || v.ct == null) continue;
+      const key = target;
+      const o = byTarget.get(key) ?? new Map();
+      (o.get(tag) ?? o.set(tag, []).get(tag)).push(v.ct);
+      byTarget.set(key, o);
+    }
+  }
+  const results = [];
+  for (const [target, byTag] of byTarget) {
+    const tags = [...byTag.keys()];
+    const groups = tags.map((t) => byTag.get(t));
+    if (tags.length < 2) continue;
+    if (tags.length === 2) {
+      const cvs = groups.map(cvPct);
+      const pass = cvs.every((v) => v <= cvThreshold);
+      results.push({
+        target, method: 'CV%', groups: tags.map((t, i) => ({ label: tagLabel[t] ?? t, n: groups[i].length, mean: mean(groups[i]), cv: cvs[i] })),
+        pass, detail: `CV% ${cvs.map((v) => v.toFixed(2)).join(' / ')} (허용 ≤${cvThreshold}%)`,
+      });
+    } else {
+      const { F, df1, df2, p } = oneWayAnova(groups);
+      const pass = p != null && p > 0.05;
+      results.push({
+        target, method: 'ANOVA', groups: tags.map((t, i) => ({ label: tagLabel[t] ?? t, n: groups[i].length, mean: mean(groups[i]), cv: cvPct(groups[i]) })),
+        pass, detail: F == null ? '자유도 부족으로 계산 불가' : `F(${df1},${df2})=${F.toFixed(3)}, p=${p != null ? p.toFixed(4) : '–'} (p>0.05면 군간 차이 없음으로 판단)`,
+      });
+    }
+  }
+  return results;
+}
+
 const TOPIC_LABEL = { reagent: '시약', personnel: '인력', equipment: '장비' };
 const WELL_TAG_LABEL = {
   reagent: { 'ext-new': '추출시약·신규', 'ext-old': '추출시약·기존', 'amp-new': '증폭시약·신규', 'amp-old': '증폭시약·기존' },
@@ -83,20 +179,16 @@ export function buildEvalModel(topic, data) {
   }
   if (data.edsWells?.length) {
     const tagLabel = WELL_TAG_LABEL[topic] || {};
-    const byTag = new Map();
-    for (const w of data.edsWells) {
-      const tag = data.wellTags?.[w.well]; if (!tag) continue;
-      const wellCts = (data.edsSummary || []).flatMap((r) => (r.wells?.includes(w.well) ? [r] : []));
-      const o = byTag.get(tag) ?? { label: tagLabel[tag] ?? tag, wells: 0, pos: 0, sum: 0 };
-      o.wells++;
-      for (const r of wellCts) if (r.mean != null) { o.pos++; o.sum += r.mean; }
-      byTag.set(tag, o);
-    }
-    if (byTag.size) {
-      B.push({ t: 'h', text: `${n++}. 신규/기존 비교` });
-      const head = ['구분', '웰 수', 'Ct 평균'];
-      const rows = [...byTag.values()].map((o) => [o.label, String(o.wells), o.pos ? (o.sum / o.pos).toFixed(2) : '–']);
+    const comparisons = compareGroups(data.edsWells, data.wellTags, tagLabel, data.cvThreshold ?? 5);
+    if (comparisons.length) {
+      B.push({ t: 'h', text: `${n++}. 신규/기존 비교(비교군 2개: CV%, 3개 이상: ANOVA)` });
+      const head = ['표적', '방법', '구분', '웰 수', 'Ct 평균', 'CV%', '판정'];
+      const rows = comparisons.flatMap((c) => c.groups.map((g, i) => [
+        i === 0 ? c.target : '', i === 0 ? c.method : '', g.label, String(g.n), g.mean.toFixed(2), g.cv.toFixed(2),
+        i === 0 ? (c.pass ? '적합' : '부적합') : '',
+      ]));
       B.push({ t: 'table', small: true, head, rows });
+      for (const c of comparisons) B.push({ t: 'p', small: true, text: `· ${c.target}: ${c.detail}` });
     }
   }
   B.push({ t: 'h', text: `${n++}. 평가 의견` });
