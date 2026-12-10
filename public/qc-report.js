@@ -161,16 +161,26 @@ const WELL_TAG_LABEL = {
   equipment: { new: '신규장비', old: '기존장비' },
 };
 
-// data: { author, date, planFileName, opinion, verdict, edsSummary?: [{sample,target,n,pos,mean}], edsWells?: [{well,sample}], wellTags?: {well: tag} }
+// data: { author, date, evaluator, timing, method, material, disease?, extReagent?, ampReagent?, planFileName, opinion, verdict,
+//   edsSummary?: [{sample,target,n,pos,mean}], edsWells?: [{well,sample,targets}], wellTags?: {well: tag}, cvThreshold? }
 export function buildEvalModel(topic, data) {
   const B = [
     { t: 'title', text: `내부정도관리(${TOPIC_LABEL[topic] ?? topic}) 평가결과` },
     { t: 'approval', roles: APPROVAL_ROLES },
     authorLine(data),
-    { t: 'h', text: '1. 첨부 계획서' },
-    { t: 'p', text: data.planFileName ? `첨부: ${data.planFileName}` : '첨부된 계획서 없음' },
   ];
-  let n = 2;
+  let n = 1;
+  B.push({ t: 'h', text: `${n++}. 평가 개요` });
+  const overview = [
+    ['평가자', data.evaluator || '–'],
+    ['평가시점', data.timing || '–'],
+    ['평가방법', data.method || '–'],
+  ];
+  if (topic === 'personnel') overview.push(['감염병정보', data.disease || '–'], ['추출시약', data.extReagent || '–'], ['증폭시약', data.ampReagent || '–']);
+  B.push({ t: 'table', small: true, head: ['항목', '내용'], rows: overview });
+  B.push({ t: 'p', text: `평가물질정보: ${data.material || '–'}` });
+  B.push({ t: 'h', text: `${n++}. 첨부 계획서` });
+  B.push({ t: 'p', text: data.planFileName ? `첨부: ${data.planFileName}` : '첨부된 계획서 없음' });
   if (data.edsSummary) {
     B.push({ t: 'h', text: `${n++}. 유전자증폭(eds) 결과 요약` });
     const head = ['시료', '표적', '반복', '양성', 'Ct 평균'];

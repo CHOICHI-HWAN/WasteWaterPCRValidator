@@ -503,8 +503,17 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
     const d = {
       author: $(`${prefix}_author`).value.trim(),
       date: $(`${prefix}_date`).value,
+      evaluator: $(`${prefix}_evaluator`).value.trim(),
+      timing: $(`${prefix}_timing`).value,
+      method: $(`${prefix}_method`).value,
+      material: $(`${prefix}_material`).value.trim(),
       planFileName, opinion: $(`${prefix}_opinion`).value.trim(), verdict: $(`${prefix}_verdict`).value,
     };
+    if (topicKey === 'personnel') {
+      d.disease = $(`${prefix}_disease`).value.trim();
+      d.extReagent = $(`${prefix}_extReagent`).value.trim();
+      d.ampReagent = $(`${prefix}_ampReagent`).value.trim();
+    }
     if (withEds) { d.edsFileName = edsFileName; d.edsSummary = edsSummary; d.edsWells = edsWells; d.wellTags = wellTags; d.cvThreshold = parseFloat($(`${prefix}_cvThreshold`).value) || 5; }
     return d;
   }
@@ -512,6 +521,15 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
     $(`${prefix}_author`).value = data.author || '';
     $(`${prefix}_date`).value = data.date || todayStr();
     $(`${prefix}_datePick`).value = DATE_RE.test($(`${prefix}_date`).value) ? $(`${prefix}_date`).value : todayStr();
+    $(`${prefix}_evaluator`).value = data.evaluator || '';
+    $(`${prefix}_timing`).value = data.timing || '';
+    $(`${prefix}_method`).value = data.method || '';
+    $(`${prefix}_material`).value = data.material || '';
+    if (topicKey === 'personnel') {
+      $(`${prefix}_disease`).value = data.disease || '';
+      $(`${prefix}_extReagent`).value = data.extReagent || '';
+      $(`${prefix}_ampReagent`).value = data.ampReagent || '';
+    }
     planFileName = data.planFileName || '';
     if (withEds) {
       edsFileName = data.edsFileName || ''; edsSummary = data.edsSummary || null;
