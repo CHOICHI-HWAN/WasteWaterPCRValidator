@@ -487,14 +487,34 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
   }
 
   const tagLabel = Object.fromEntries(WELL_TAG_OPTIONS[topicKey].filter(([v]) => v).map(([v, label]) => [v, label]));
+  function forceMethod() {
+    if (topicKey !== 'reagent') return undefined;
+    const criteria = $(`${prefix}_criteria`)?.value;
+    if (criteria !== '정량평가' && criteria !== '정성+정량평가') return undefined;
+    const q = $(`${prefix}_quantMethod`)?.value;
+    return q ? q.toLowerCase() : undefined;
+  }
   function renderStats() {
     const host = $(`${prefix}_stats`); if (!host) return;
     const cvThreshold = parseFloat($(`${prefix}_cvThreshold`).value) || 5;
-    const comparisons = compareGroups(edsWells, wellTags, tagLabel, cvThreshold);
+    const comparisons = compareGroups(edsWells, wellTags, tagLabel, cvThreshold, forceMethod());
     if (!comparisons.length) { host.innerHTML = ''; return; }
     host.innerHTML = `<table class="drt"><thead><tr><th>표적</th><th>방법</th><th>구분</th><th>웰 수</th><th>Ct 평균</th><th>CV%</th><th>판정</th></tr></thead><tbody>${
       comparisons.flatMap((c) => c.groups.map((g, i) => `<tr><td>${i === 0 ? esc(c.target) : ''}</td><td>${i === 0 ? esc(c.method) : ''}</td><td>${esc(g.label)}</td><td>${g.n}</td><td>${g.mean.toFixed(2)}</td><td>${g.cv.toFixed(2)}</td><td>${i === 0 ? (c.pass ? '✅ 적합' : '⚠️ 부적합') : ''}</td></tr>`)).join('')
     }</tbody></table><p class="note">${comparisons.map((c) => esc(`· ${c.target}: ${c.detail}`)).join('<br>')}</p>`;
+  }
+
+  // 시약 평가결과만: 평가기준(정성/정량/정성+정량)에 따라 일치성 입력칸·정량평가 방법 선택칸을 보여 준다.
+  if (topicKey === 'reagent' && $(`${prefix}_criteria`)) {
+    const refreshCriteria = () => {
+      const criteria = $(`${prefix}_criteria`).value;
+      $(`${prefix}_qualBlock`).hidden = criteria !== '정성평가' && criteria !== '정성+정량평가';
+      $(`${prefix}_quantBlock`).hidden = criteria !== '정량평가' && criteria !== '정성+정량평가';
+      renderStats();
+    };
+    $(`${prefix}_criteria`).addEventListener('change', refreshCriteria);
+    $(`${prefix}_quantMethod`).addEventListener('change', renderStats);
+    refreshCriteria();
   }
 
   if (withEds) {
@@ -525,13 +545,27 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
       evaluator: $(`${prefix}_evaluator`).value.trim(),
       timing: $(`${prefix}_timing`).value,
       method: $(`${prefix}_method`).value,
-      material: $(`${prefix}_material`).value.trim(),
       planFileName, opinion: $(`${prefix}_opinion`).value.trim(), verdict: $(`${prefix}_verdict`).value,
     };
     if (topicKey === 'personnel') {
       d.disease = $(`${prefix}_disease`).value.trim();
       d.extReagent = $(`${prefix}_extReagent`).value.trim();
       d.ampReagent = $(`${prefix}_ampReagent`).value.trim();
+    }
+    if (topicKey === 'reagent') {
+      d.extRepeat = $(`${prefix}_extRepeat`).value;
+      d.ampRepeat = $(`${prefix}_ampRepeat`).value;
+      d.materialType = $(`${prefix}_materialType`).value;
+      d.posCount = $(`${prefix}_posCount`).value;
+      d.negCount = $(`${prefix}_negCount`).value;
+      d.criteria = $(`${prefix}_criteria`).value;
+      d.posMatch = $(`${prefix}_posMatch`).value;
+      d.posTotal = $(`${prefix}_posTotal`).value;
+      d.negMatch = $(`${prefix}_negMatch`).value;
+      d.negTotal = $(`${prefix}_negTotal`).value;
+      d.quantMethod = $(`${prefix}_quantMethod`).value;
+    } else {
+      d.material = $(`${prefix}_material`).value.trim();
     }
     if (withEds) { d.edsFileName = edsFileName; d.edsSummary = edsSummary; d.edsWells = edsWells; d.wellTags = wellTags; d.cvThreshold = parseFloat($(`${prefix}_cvThreshold`).value) || 5; }
     return d;
@@ -543,11 +577,27 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
     $(`${prefix}_evaluator`).value = data.evaluator || '';
     $(`${prefix}_timing`).value = data.timing || '';
     $(`${prefix}_method`).value = data.method || '';
-    $(`${prefix}_material`).value = data.material || '';
     if (topicKey === 'personnel') {
       $(`${prefix}_disease`).value = data.disease || '';
       $(`${prefix}_extReagent`).value = data.extReagent || '';
       $(`${prefix}_ampReagent`).value = data.ampReagent || '';
+    }
+    if (topicKey === 'reagent') {
+      $(`${prefix}_extRepeat`).value = data.extRepeat ?? '';
+      $(`${prefix}_ampRepeat`).value = data.ampRepeat ?? '';
+      $(`${prefix}_materialType`).value = data.materialType || '';
+      $(`${prefix}_posCount`).value = data.posCount ?? '';
+      $(`${prefix}_negCount`).value = data.negCount ?? '';
+      $(`${prefix}_criteria`).value = data.criteria || '';
+      $(`${prefix}_posMatch`).value = data.posMatch ?? '';
+      $(`${prefix}_posTotal`).value = data.posTotal ?? '';
+      $(`${prefix}_negMatch`).value = data.negMatch ?? '';
+      $(`${prefix}_negTotal`).value = data.negTotal ?? '';
+      $(`${prefix}_quantMethod`).value = data.quantMethod || '';
+      $(`${prefix}_qualBlock`).hidden = data.criteria !== '정성평가' && data.criteria !== '정성+정량평가';
+      $(`${prefix}_quantBlock`).hidden = data.criteria !== '정량평가' && data.criteria !== '정성+정량평가';
+    } else {
+      $(`${prefix}_material`).value = data.material || '';
     }
     planFileName = data.planFileName || '';
     if (withEds) {

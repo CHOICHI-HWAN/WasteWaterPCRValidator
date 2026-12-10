@@ -117,8 +117,8 @@ function oneWayAnova(groups) {
 }
 
 // 웰별 Ct(data.edsWells[i].targets[target] = {ct, detected})를 wellTags로 묶어 타겟마다 비교한다.
-// 그룹이 2개면 각 그룹의 CV%(SD/평균×100)를 임계값과 비교, 3개 이상이면 ANOVA(p>0.05면 "차이 없음"으로 적합 판정).
-export function compareGroups(edsWells, wellTags, tagLabel, cvThreshold = 5) {
+// forceMethod('cv'|'anova'|'sd')를 지정하면 그 방법을 그대로 쓰고, 지정하지 않으면 그룹이 2개면 CV%, 3개 이상이면 ANOVA로 자동 판정한다.
+export function compareGroups(edsWells, wellTags, tagLabel, cvThreshold = 5, forceMethod) {
   const byTarget = new Map();
   for (const w of edsWells || []) {
     const tag = wellTags?.[w.well]; if (!tag) continue;
@@ -135,18 +135,27 @@ export function compareGroups(edsWells, wellTags, tagLabel, cvThreshold = 5) {
     const tags = [...byTag.keys()];
     const groups = tags.map((t) => byTag.get(t));
     if (tags.length < 2) continue;
-    if (tags.length === 2) {
+    const method = forceMethod || (tags.length === 2 ? 'cv' : 'anova');
+    const groupRows = (extra) => tags.map((t, i) => ({ label: tagLabel[t] ?? t, n: groups[i].length, mean: mean(groups[i]), cv: cvPct(groups[i]), ...(extra ? extra(i) : {}) }));
+    if (method === 'cv') {
       const cvs = groups.map(cvPct);
       const pass = cvs.every((v) => v <= cvThreshold);
       results.push({
-        target, method: 'CV%', groups: tags.map((t, i) => ({ label: tagLabel[t] ?? t, n: groups[i].length, mean: mean(groups[i]), cv: cvs[i] })),
+        target, method: 'CV%', groups: groupRows(),
         pass, detail: `CV% ${cvs.map((v) => v.toFixed(2)).join(' / ')} (허용 ≤${cvThreshold}%)`,
+      });
+    } else if (method === 'sd') {
+      const sds = groups.map(sdSample);
+      const pass = sds.every((v) => v <= cvThreshold);
+      results.push({
+        target, method: 'SD', groups: groupRows((i) => ({ sd: sds[i] })),
+        pass, detail: `SD ${sds.map((v) => v.toFixed(3)).join(' / ')} (허용 ≤${cvThreshold})`,
       });
     } else {
       const { F, df1, df2, p } = oneWayAnova(groups);
       const pass = p != null && p > 0.05;
       results.push({
-        target, method: 'ANOVA', groups: tags.map((t, i) => ({ label: tagLabel[t] ?? t, n: groups[i].length, mean: mean(groups[i]), cv: cvPct(groups[i]) })),
+        target, method: 'ANOVA', groups: groupRows(),
         pass, detail: F == null ? '자유도 부족으로 계산 불가' : `F(${df1},${df2})=${F.toFixed(3)}, p=${p != null ? p.toFixed(4) : '–'} (p>0.05면 군간 차이 없음으로 판단)`,
       });
     }
@@ -162,7 +171,8 @@ const WELL_TAG_LABEL = {
 };
 
 // data: { author, date, evaluator, timing, method, material, disease?, extReagent?, ampReagent?, planFileName, opinion, verdict,
-//   edsSummary?: [{sample,target,n,pos,mean}], edsWells?: [{well,sample,targets}], wellTags?: {well: tag}, cvThreshold? }
+//   edsSummary?: [{sample,target,n,pos,mean}], edsWells?: [{well,sample,targets}], wellTags?: {well: tag}, cvThreshold?,
+//   (시약 전용) extRepeat?, ampRepeat?, materialType?, posCount?, negCount?, criteria?, posMatch?, posTotal?, negMatch?, negTotal?, quantMethod? }
 export function buildEvalModel(topic, data) {
   const B = [
     { t: 'title', text: `내부정도관리(${TOPIC_LABEL[topic] ?? topic}) 평가결과` },
@@ -177,8 +187,22 @@ export function buildEvalModel(topic, data) {
     ['평가방법', data.method || '–'],
   ];
   if (topic === 'personnel') overview.push(['감염병정보', data.disease || '–'], ['추출시약', data.extReagent || '–'], ['증폭시약', data.ampReagent || '–']);
+  if (topic === 'reagent') {
+    overview.push(
+      ['추출시약 반복', data.extRepeat != null && data.extRepeat !== '' ? `${data.extRepeat}회` : '–'],
+      ['증폭시약 반복', data.ampRepeat != null && data.ampRepeat !== '' ? `${data.ampRepeat}회` : '–'],
+      ['평가물질', data.materialType || '–'],
+      ['양성/음성 개수', `양성 ${data.posCount ?? '–'}개 / 음성 ${data.negCount ?? '–'}개`],
+      ['평가기준', data.criteria || '–'],
+    );
+  }
   B.push({ t: 'table', small: true, head: ['항목', '내용'], rows: overview });
-  B.push({ t: 'p', text: `평가물질정보: ${data.material || '–'}` });
+  if (topic !== 'reagent') B.push({ t: 'p', text: `평가물질정보: ${data.material || '–'}` });
+  const criteriaHasQual = topic === 'reagent' && (data.criteria === '정성평가' || data.criteria === '정성+정량평가');
+  const criteriaHasQuant = topic === 'reagent' && (data.criteria === '정량평가' || data.criteria === '정성+정량평가');
+  if (criteriaHasQual) {
+    B.push({ t: 'p', text: `정성평가(일치성) — 양성 ${data.posMatch ?? '–'}/${data.posTotal ?? '–'}, 음성 ${data.negMatch ?? '–'}/${data.negTotal ?? '–'}` });
+  }
   B.push({ t: 'h', text: `${n++}. 첨부 계획서` });
   B.push({ t: 'p', text: data.planFileName ? `첨부: ${data.planFileName}` : '첨부된 계획서 없음' });
   if (data.edsSummary) {
@@ -189,9 +213,10 @@ export function buildEvalModel(topic, data) {
   }
   if (data.edsWells?.length) {
     const tagLabel = WELL_TAG_LABEL[topic] || {};
-    const comparisons = compareGroups(data.edsWells, data.wellTags, tagLabel, data.cvThreshold ?? 5);
+    const forceMethod = criteriaHasQuant && data.quantMethod ? data.quantMethod.toLowerCase() : undefined;
+    const comparisons = compareGroups(data.edsWells, data.wellTags, tagLabel, data.cvThreshold ?? 5, forceMethod);
     if (comparisons.length) {
-      B.push({ t: 'h', text: `${n++}. 신규/기존 비교(비교군 2개: CV%, 3개 이상: ANOVA)` });
+      B.push({ t: 'h', text: `${n++}. 신규/기존 비교(비교군 2개: CV%, 3개 이상: ANOVA — 지정 시 그 방법 사용)` });
       const head = ['표적', '방법', '구분', '웰 수', 'Ct 평균', 'CV%', '판정'];
       const rows = comparisons.flatMap((c) => c.groups.map((g, i) => [
         i === 0 ? c.target : '', i === 0 ? c.method : '', g.label, String(g.n), g.mean.toFixed(2), g.cv.toFixed(2),

@@ -878,13 +878,33 @@
         <p class="note" id="qcr_eval_fileMsg"></p>
         <div class="row">
           <label style="flex:0 0 220px">평가자<input id="qcr_eval_evaluator" class="txt" type="text" placeholder="이름"></label>
-          <label style="flex:1 1 220px">평가시점<select id="qcr_eval_timing" class="txt"><option value="">선택</option><option value="신규 도입">신규 도입</option><option value="정기평가">정기평가</option><option value="Lot 변경">Lot 변경</option><option value="장비 변경">장비 변경</option><option value="기타">기타</option></select></label>
-          <label style="flex:1 1 280px">평가방법<select id="qcr_eval_method" class="txt"><option value="">선택</option><option value="핵산증폭시약 비교시험(Parallel Test)">핵산증폭시약 비교시험(Parallel Test)</option><option value="개별검사 핵산증폭시약 변경 성능평가">개별검사 핵산증폭시약 변경 성능평가</option><option value="취합검사 핵산증폭시약 성능평가">취합검사 핵산증폭시약 성능평가</option><option value="핵산증폭장비 호환성평가">핵산증폭장비 호환성평가</option><option value="핵산추출시약 및 장비 변경평가">핵산추출시약 및 장비 변경평가</option><option value="기타">기타</option></select></label>
+          <label style="flex:1 1 220px">평가시점<input id="qcr_eval_timing" class="txt" type="text" placeholder="예) 2026-12 정기평가"></label>
         </div>
-        <label>평가물질정보<textarea id="qcr_eval_material" class="txt" rows="2" placeholder="예) 추출시약: QIAamp Viral RNA Mini kit (Lot2026A) → NucleoMag 96 Virus kit (Lot2026B)"></textarea></label>
+        <div class="row">
+          <label style="flex:1 1 280px">평가방법<select id="qcr_eval_method" class="txt"><option value="">선택</option><option value="핵산증폭시약 비교시험(Parallel Test)">핵산증폭시약 비교시험(Parallel Test)</option><option value="개별검사 핵산증폭시약 변경 성능평가">개별검사 핵산증폭시약 변경 성능평가</option><option value="취합검사 핵산증폭시약 성능평가">취합검사 핵산증폭시약 성능평가</option><option value="핵산증폭장비 호환성평가">핵산증폭장비 호환성평가</option><option value="핵산추출시약 및 장비 변경평가">핵산추출시약 및 장비 변경평가</option><option value="기타">기타</option></select></label>
+          <label style="flex:0 0 160px">추출시약 반복<input id="qcr_eval_extRepeat" class="txt" type="number" min="0" step="1" placeholder="회"></label>
+          <label style="flex:0 0 160px">증폭시약 반복<input id="qcr_eval_ampRepeat" class="txt" type="number" min="0" step="1" placeholder="회"></label>
+        </div>
+        <div class="row">
+          <label style="flex:1 1 260px">평가물질<select id="qcr_eval_materialType" class="txt"><option value="">선택</option><option value="양성검체">양성검체</option><option value="표준물질(Reference Material)">표준물질(Reference Material)</option><option value="합성물질-DNA">합성물질-DNA</option><option value="합성물질-RNA">합성물질-RNA</option></select></label>
+          <label style="flex:0 0 160px">양성<input id="qcr_eval_posCount" class="txt" type="number" min="0" step="1" placeholder="개"></label>
+          <label style="flex:0 0 160px">음성<input id="qcr_eval_negCount" class="txt" type="number" min="0" step="1" placeholder="개"></label>
+        </div>
+        <div class="row">
+          <label style="flex:1 1 260px">평가기준<select id="qcr_eval_criteria" class="txt"><option value="">선택</option><option value="정성평가">정성평가</option><option value="정량평가">정량평가</option><option value="정성+정량평가">정성+정량평가</option></select></label>
+        </div>
+        <div class="row" id="qcr_eval_qualBlock" hidden>
+          <label style="flex:0 0 160px">양성 일치(건)<input id="qcr_eval_posMatch" class="txt" type="number" min="0" step="1" placeholder="일치"></label>
+          <label style="flex:0 0 160px">양성 전체(건)<input id="qcr_eval_posTotal" class="txt" type="number" min="0" step="1" placeholder="전체"></label>
+          <label style="flex:0 0 160px">음성 일치(건)<input id="qcr_eval_negMatch" class="txt" type="number" min="0" step="1" placeholder="일치"></label>
+          <label style="flex:0 0 160px">음성 전체(건)<input id="qcr_eval_negTotal" class="txt" type="number" min="0" step="1" placeholder="전체"></label>
+        </div>
+        <div class="row" id="qcr_eval_quantBlock" hidden>
+          <label style="flex:0 0 220px">정량평가 방법<select id="qcr_eval_quantMethod" class="txt"><option value="">선택</option><option value="ANOVA">ANOVA</option><option value="CV">CV%</option><option value="SD">SD</option></select></label>
+        </div>
         <div class="scroll" id="qcr_eval_edsTable"></div>
         <div class="scroll" id="qcr_eval_wellTags"></div>
-        <div class="row"><label style="flex:0 0 260px">판정기준치 — CV% 허용한계(2개 비교 시)<input id="qcr_eval_cvThreshold" class="txt" type="number" min="0" step="0.1" value="5" placeholder="5"></label></div>
+        <div class="row"><label style="flex:0 0 260px">판정기준치(통계 허용한계)<input id="qcr_eval_cvThreshold" class="txt" type="number" min="0" step="0.1" value="5" placeholder="5"></label></div>
         <div class="scroll" id="qcr_eval_stats"></div>
         <label>평가 의견<textarea id="qcr_eval_opinion" class="txt" rows="3" placeholder="평가 의견을 적어 주세요"></textarea></label>
         <label style="flex:0 0 220px">판정<select id="qcr_eval_verdict" class="txt"><option value="">선택</option><option value="적합">적합</option><option value="조건부 적합">조건부 적합</option><option value="부적합">부적합</option></select></label>
