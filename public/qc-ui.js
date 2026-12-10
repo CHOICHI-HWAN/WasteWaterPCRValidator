@@ -7,6 +7,7 @@
 // 임시저장(이 브라우저 + 로그인 시 서버 30일)과 영구저장(승인된 모두에게 공개, 되돌릴 수 없음)을 모두 지원한다.
 import { buildReagentModel, buildPersonnelModel, buildEquipmentModel, buildEvalModel, renderPages, buildHwpx } from './qc-report.js';
 import { readEds, summarize } from './eds.js';
+import { SOP_DISEASES } from './sop-data.js';
 import {
   available as qcCloudAvailable,
   pushDraft, deleteDraftRemote, pullDrafts,
@@ -221,6 +222,35 @@ function initReagentPlan({ $, saveBlob }) {
 
   REAGENT_SHEETS.forEach(buildSheet);
   setMode('simple');
+
+  // 감염병 선택(SOP 참고): 입력하면 검색되고(datalist) 목록에서도 고를 수 있다. 고른 감염병의 추출/증폭시약을
+  // 기존시약·신규시약 표에 한 번에 담을 수 있게 버튼을 보여 준다.
+  $('qcrDiseaseList').innerHTML = [...new Set(SOP_DISEASES.map((d) => d.disease))].map((n) => `<option value="${esc(n)}">`).join('');
+  function addReagentRow(sheetId, text) {
+    const sheet = sheets.get(sheetId); if (!sheet || !text) return;
+    const rows = sheet.getData();
+    let ri = rows.findIndex((r) => !r.some((v) => String(v ?? '').trim()));
+    if (ri < 0) { sheet.insertRow(); ri = sheet.getData().length - 1; }
+    sheet.setValueFromCoords(0, ri, text, true);
+    if (mode === 'simple') renderSimple(REAGENT_SHEETS.find((s) => s.id === sheetId));
+  }
+  function renderDiseaseInfo() {
+    const name = $('qcrDisease').value.trim();
+    const d = SOP_DISEASES.find((d) => d.disease === name);
+    const host = $('qcrDiseaseInfo');
+    if (!d) { host.innerHTML = ''; return; }
+    const part = (label, reagent, maker, key) => {
+      if (!reagent) return `<span>${esc(label)}: SOP에 등록된 시약 없음</span>`;
+      const text = maker ? `${reagent} (${maker})` : reagent;
+      return `<span>${esc(label)}: ${esc(text)} <button type="button" class="linkbtn" data-dis-add="qcrExisting" data-dis-text="${esc(text)}">기존시약에 담기</button> <button type="button" class="linkbtn" data-dis-add="qcrNew" data-dis-text="${esc(text)}">신규시약에 담기</button></span>`;
+    };
+    host.innerHTML = `${esc(d.grade)} · ${esc(d.disease)}<br>${part('추출시약', d.ext, d.extMaker)}<br>${part('증폭시약', d.amp, d.ampMaker)}`;
+  }
+  $('qcrDisease').addEventListener('input', renderDiseaseInfo);
+  $('qcrDiseaseInfo').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-dis-add]'); if (!btn) return;
+    addReagentRow(btn.dataset.disAdd, btn.dataset.disText);
+  });
 
   $('qcrTabSimple').addEventListener('click', () => setMode('simple'));
   $('qcrTabSheet').addEventListener('click', () => setMode('sheet'));

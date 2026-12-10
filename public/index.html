@@ -828,6 +828,11 @@
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcrDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcrDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
           <button id="qcrSample" type="button" style="align-self:flex-end">🧪 샘플 불러오기 (가상 데이터)</button>
         </div>
+        <div class="row">
+          <label style="flex:1 1 320px">감염병 선택(SOP 참고)<input id="qcrDisease" class="txt" type="text" list="qcrDiseaseList" placeholder="입력하면 검색되거나 목록에서 골라요"></label>
+        </div>
+        <datalist id="qcrDiseaseList"></datalist>
+        <div class="note" id="qcrDiseaseInfo"></div>
         <div class="seg" role="tablist" aria-label="입력 방식" style="margin:12px 0 0">
           <button id="qcrTabSimple" role="tab" class="on">✏️ 간편 입력</button>
           <button id="qcrTabSheet" role="tab">📊 스프레드시트</button>
