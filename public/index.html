@@ -846,6 +846,14 @@
           <button id="qcrSample" type="button" style="align-self:flex-end">🧪 샘플 불러오기 (가상 데이터)</button>
         </div>
         <div class="row">
+          <label style="flex:1 1 220px">평가시점<input id="qcrPlanTiming" class="txt" type="text" placeholder="예) 2026-12 정기평가"></label>
+          <label style="flex:1 1 280px">평가방법<select id="qcrPlanMethod" class="txt"><option value="">선택</option><option value="핵산증폭시약 비교시험(Parallel Test)">핵산증폭시약 비교시험(Parallel Test)</option><option value="개별검사 핵산증폭시약 변경 성능평가">개별검사 핵산증폭시약 변경 성능평가</option><option value="취합검사 핵산증폭시약 성능평가">취합검사 핵산증폭시약 성능평가</option><option value="핵산증폭장비 호환성평가">핵산증폭장비 호환성평가</option><option value="핵산추출시약 및 장비 변경평가">핵산추출시약 및 장비 변경평가</option><option value="기타">기타</option></select></label>
+        </div>
+        <div class="row">
+          <label style="flex:1 1 260px">평가물질<select id="qcrPlanMaterialType" class="txt"><option value="">선택</option><option value="양성검체">양성검체</option><option value="표준물질(Reference Material)">표준물질(Reference Material)</option><option value="합성물질-DNA">합성물질-DNA</option><option value="합성물질-RNA">합성물질-RNA</option></select></label>
+          <label style="flex:1 1 220px">평가기준<select id="qcrPlanCriteria" class="txt"><option value="">선택</option><option value="정성평가">정성평가</option><option value="정량평가">정량평가</option><option value="정성+정량평가">정성+정량평가</option></select></label>
+        </div>
+        <div class="row">
           <button id="qcrTestExt" type="button">🧪 추출시약테스트(추출 기존·신규 + 증폭 기존만)</button>
           <button id="qcrTestAmp" type="button">🧪 증폭시약테스트(증폭 기존·신규 + 추출 기존만)</button>
         </div>
@@ -966,6 +974,12 @@
           <label style="flex:0 0 220px">작성자<input id="qcpAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcpDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcpDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
         </div>
+        <div class="row">
+          <label style="flex:1 1 220px">평가시점<select id="qcpPlanTiming" class="txt"><option value="">선택</option><option value="신규 도입">신규 도입</option><option value="정기평가">정기평가</option><option value="Lot 변경">Lot 변경</option><option value="장비 변경">장비 변경</option><option value="기타">기타</option></select></label>
+          <label style="flex:1 1 280px">평가방법<select id="qcpPlanMethod" class="txt"><option value="">선택</option><option value="핵산증폭시약 비교시험(Parallel Test)">핵산증폭시약 비교시험(Parallel Test)</option><option value="개별검사 핵산증폭시약 변경 성능평가">개별검사 핵산증폭시약 변경 성능평가</option><option value="취합검사 핵산증폭시약 성능평가">취합검사 핵산증폭시약 성능평가</option><option value="핵산증폭장비 호환성평가">핵산증폭장비 호환성평가</option><option value="핵산추출시약 및 장비 변경평가">핵산추출시약 및 장비 변경평가</option><option value="기타">기타</option></select></label>
+          <label style="flex:1 1 220px">평가기준<select id="qcpPlanCriteria" class="txt"><option value="">선택</option><option value="정성평가">정성평가</option><option value="정량평가">정량평가</option><option value="정성+정량평가">정성+정량평가</option></select></label>
+        </div>
+        <label>평가물질<textarea id="qcpPlanMaterial" class="txt" rows="2" placeholder="예) 기존 인력: 홍길동 외 1명 → 신규 인력: 김철수 외 1명"></textarea></label>
       </section>
       <section class="card">
         <div class="chead"><h2>1. 기존 인력</h2></div>
@@ -1069,6 +1083,12 @@
           <label style="flex:0 0 220px">작성자<input id="qceAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qceDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qceDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
         </div>
+        <div class="row">
+          <label style="flex:1 1 220px">평가시점<select id="qcePlanTiming" class="txt"><option value="">선택</option><option value="신규 도입">신규 도입</option><option value="정기평가">정기평가</option><option value="Lot 변경">Lot 변경</option><option value="장비 변경">장비 변경</option><option value="기타">기타</option></select></label>
+          <label style="flex:1 1 280px">평가방법<select id="qcePlanMethod" class="txt"><option value="">선택</option><option value="핵산증폭시약 비교시험(Parallel Test)">핵산증폭시약 비교시험(Parallel Test)</option><option value="개별검사 핵산증폭시약 변경 성능평가">개별검사 핵산증폭시약 변경 성능평가</option><option value="취합검사 핵산증폭시약 성능평가">취합검사 핵산증폭시약 성능평가</option><option value="핵산증폭장비 호환성평가">핵산증폭장비 호환성평가</option><option value="핵산추출시약 및 장비 변경평가">핵산추출시약 및 장비 변경평가</option><option value="기타">기타</option></select></label>
+          <label style="flex:1 1 220px">평가기준<select id="qcePlanCriteria" class="txt"><option value="">선택</option><option value="정성평가">정성평가</option><option value="정량평가">정량평가</option><option value="정성+정량평가">정성+정량평가</option></select></label>
+        </div>
+        <label>평가물질<textarea id="qcePlanMaterial" class="txt" rows="2" placeholder="예) 기존장비: ABI 7500 Fast → 신규장비: QuantStudio 5"></textarea></label>
       </section>
       <section class="card">
         <div class="chead"><h2>1. 기존장비</h2></div>

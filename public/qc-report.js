@@ -7,19 +7,27 @@ import { renderPages, buildHwpx } from './eds-report.js';
 
 const APPROVAL_ROLES = ['실무자', '중간관리자', '관리자'];
 const authorLine = (data) => ({ t: 'p', small: true, center: true, text: `작성자: ${data.author || '–'}  ·  작성일: ${data.date || '–'}` });
+// 평가시점·평가방법·평가물질·평가기준: 값이 있는 항목만 한 줄로 이어 붙인다(전부 비었으면 줄 자체를 만들지 않는다).
+const planInfoLine = (parts) => {
+  const filled = parts.filter(([, v]) => String(v ?? '').trim() !== '');
+  if (!filled.length) return null;
+  return { t: 'p', small: true, center: true, text: filled.map(([label, v]) => `${label}: ${v}`).join('  ·  ') };
+};
 const filledRows = (rows) => (rows || []).filter((r) => r.some((v) => String(v ?? '').trim() !== ''));
 
-// data: { author, date, qcrExtOld/qcrExtNew/qcrAmpOld/qcrAmpNew: [[시약명,Lot,Expire date], ...] }
+// data: { author, date, timing, method, materialType, criteria, qcrExtOld/qcrExtNew/qcrAmpOld/qcrAmpNew: [[시약명,Lot,Expire date], ...] }
 export function buildReagentModel(data) {
   const head = ['시약명', 'Lot', 'Expire date'];
   const section = (title, rows) => {
     const r = filledRows(rows);
     return [{ t: 'h', text: title }, { t: 'table', small: true, head, rows: r.length ? r : [head.map(() => '')] }];
   };
+  const info = planInfoLine([['평가시점', data.timing], ['평가방법', data.method], ['평가물질', data.materialType], ['평가기준', data.criteria]]);
   return [
     { t: 'title', text: '내부정도관리(시약) 계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
     authorLine(data),
+    ...(info ? [info] : []),
     ...section('1. 추출시약 - 기존', data.qcrExtOld),
     ...section('2. 추출시약 - 신규', data.qcrExtNew),
     ...section('3. 증폭시약 - 기존', data.qcrAmpOld),
@@ -32,10 +40,13 @@ export function buildReagentModel(data) {
 export function buildPersonnelModel(data) {
   const head = ['구분', '역할', '인원수', '이름(수기 작성)'];
   const row = (g, role, n) => [g, role, String(n || 0), ''];
+  const info = planInfoLine([['평가시점', data.timing], ['평가방법', data.method], ['평가기준', data.criteria]]);
   return [
     { t: 'title', text: '내부정도관리(인력) 계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
     authorLine(data),
+    ...(info ? [info] : []),
+    ...(data.material?.trim() ? [{ t: 'p', small: true, text: `평가물질: ${data.material.trim()}` }] : []),
     { t: 'p', small: true, text: '※ 개인정보 보호를 위해 이름은 시스템에 입력하지 않아요 — 출력한 뒤 "이름(수기 작성)" 칸에 손으로 적어 주세요.' },
     { t: 'h', text: '1. 기존 인력' },
     { t: 'table', small: true, head, rows: [row('기존', '주실험자', data.existingMain), row('기존', '대체자', data.existingSub)] },
@@ -49,10 +60,13 @@ export function buildEquipmentModel(data) {
   const head = ['장비명'];
   const ex = (data.existing || []).filter((n) => String(n ?? '').trim());
   const nw = (data.new || []).filter((n) => String(n ?? '').trim());
+  const info = planInfoLine([['평가시점', data.timing], ['평가방법', data.method], ['평가기준', data.criteria]]);
   return [
     { t: 'title', text: '내부정도관리(장비) 계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
     authorLine(data),
+    ...(info ? [info] : []),
+    ...(data.material?.trim() ? [{ t: 'p', small: true, text: `평가물질: ${data.material.trim()}` }] : []),
     { t: 'h', text: '1. 기존장비' },
     { t: 'table', small: true, head, rows: ex.length ? ex.map((n) => [n]) : [['']] },
     { t: 'h', text: '2. 신규장비' },

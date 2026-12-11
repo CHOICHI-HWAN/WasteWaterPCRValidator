@@ -329,6 +329,10 @@ function initReagentPlan({ $, saveBlob }) {
     const d = {
       author: $('qcrAuthor').value.trim(),
       date: $('qcrDate').value,
+      timing: $('qcrPlanTiming').value.trim(),
+      method: $('qcrPlanMethod').value,
+      materialType: $('qcrPlanMaterialType').value,
+      criteria: $('qcrPlanCriteria').value,
     };
     REAGENT_SHEETS.forEach((s) => { d[s.id] = sheets.get(s.id)?.getData() ?? []; });
     return d;
@@ -337,6 +341,10 @@ function initReagentPlan({ $, saveBlob }) {
     $('qcrAuthor').value = data.author || '';
     $('qcrDate').value = data.date || todayStr();
     $('qcrDatePick').value = DATE_RE.test($('qcrDate').value) ? $('qcrDate').value : todayStr();
+    $('qcrPlanTiming').value = data.timing || '';
+    $('qcrPlanMethod').value = data.method || '';
+    $('qcrPlanMaterialType').value = data.materialType || '';
+    $('qcrPlanCriteria').value = data.criteria || '';
     REAGENT_SHEETS.forEach((s) => {
       const rows = data[s.id] ?? [];
       sheets.get(s.id)?.setData(padded(s, rows));
@@ -367,6 +375,10 @@ function initPersonnelPlan({ $, saveBlob }) {
     return {
       author: $('qcpAuthor').value.trim(),
       date: $('qcpDate').value,
+      timing: $('qcpPlanTiming').value,
+      method: $('qcpPlanMethod').value,
+      criteria: $('qcpPlanCriteria').value,
+      material: $('qcpPlanMaterial').value.trim(),
       existingMain: clamp($(CNT_IDS.existingMain).value),
       existingSub: clamp($(CNT_IDS.existingSub).value),
       newMain: clamp($(CNT_IDS.newMain).value),
@@ -377,6 +389,10 @@ function initPersonnelPlan({ $, saveBlob }) {
     $('qcpAuthor').value = data.author || '';
     $('qcpDate').value = data.date || todayStr();
     $('qcpDatePick').value = DATE_RE.test($('qcpDate').value) ? $('qcpDate').value : todayStr();
+    $('qcpPlanTiming').value = data.timing || '';
+    $('qcpPlanMethod').value = data.method || '';
+    $('qcpPlanCriteria').value = data.criteria || '';
+    $('qcpPlanMaterial').value = data.material || '';
     $(CNT_IDS.existingMain).value = String(data.existingMain ?? 0);
     $(CNT_IDS.existingSub).value = String(data.existingSub ?? 0);
     $(CNT_IDS.newMain).value = String(data.newMain ?? 0);
@@ -431,6 +447,10 @@ function initEquipmentPlan({ $, saveBlob }) {
     return {
       author: $('qceAuthor').value.trim(),
       date: $('qceDate').value,
+      timing: $('qcePlanTiming').value,
+      method: $('qcePlanMethod').value,
+      criteria: $('qcePlanCriteria').value,
+      material: $('qcePlanMaterial').value.trim(),
       existing: lists.existing.slice(),
       new: lists.new.slice(),
     };
@@ -439,6 +459,10 @@ function initEquipmentPlan({ $, saveBlob }) {
     $('qceAuthor').value = data.author || '';
     $('qceDate').value = data.date || todayStr();
     $('qceDatePick').value = DATE_RE.test($('qceDate').value) ? $('qceDate').value : todayStr();
+    $('qcePlanTiming').value = data.timing || '';
+    $('qcePlanMethod').value = data.method || '';
+    $('qcePlanCriteria').value = data.criteria || '';
+    $('qcePlanMaterial').value = data.material || '';
     lists.existing = (data.existing?.length ? data.existing.slice() : ['']);
     lists.new = (data.new?.length ? data.new.slice() : ['']);
     render('existing', 'qceExistingList');
