@@ -143,6 +143,9 @@ const REAGENT_SHEETS = [
 function initReagentPlan({ $, saveBlob }) {
   const sheets = new Map();
   let mode = 'simple';
+  // loadReagentTest가 "이 시약은 아예 입력 안 된 상태"로 비워 둔 표(간편 입력에서 빈 줄 1개도 안 보이게).
+  // jspreadsheet의 minDimensions가 getData()를 늘 1행 이상으로 돌려주기 때문에 행 수만으로는 구분이 안 돼 따로 표시해 둔다.
+  const emptyForced = new Set();
   wireDateField($, 'qcrDate', 'qcrDatePick');
 
   const reagentNames = { ext: new Set(STARTER_REAGENT_NAMES.ext), amp: new Set(STARTER_REAGENT_NAMES.amp) };
@@ -183,6 +186,7 @@ function initReagentPlan({ $, saveBlob }) {
 
   function renderSimple(spec) {
     const host = document.getElementById(`${spec.id}_simple`);
+    if (emptyForced.has(spec.id)) { host.innerHTML = '<p class="note">입력 안 함(이 테스트에서는 비교 대상이 아니에요)</p>'; return; }
     const rows = sheets.get(spec.id)?.getData() ?? [];
     host.innerHTML = rows.map((row, ri) => `
       <div class="simple-row">
@@ -198,28 +202,37 @@ function initReagentPlan({ $, saveBlob }) {
   function cellChanged(e) {
     const input = e.target.closest('[data-cell]');
     if (!input) return;
+    emptyForced.delete(input.dataset.cell);
     sheets.get(input.dataset.cell)?.setValueFromCoords(+input.dataset.ci, +input.dataset.ri, input.value, true);
   }
 
   function clearSheet(spec) {
+    emptyForced.delete(spec.id);
     sheets.get(spec.id)?.setData(padded(spec, []));
     if (mode === 'simple') renderSimple(spec);
   }
 
+  // loadReagentTest 전용: 빈 줄 하나 남기지 않고 아예 0행으로(해당 시약이 "입력 안 됨" 상태로 보이게).
+  function clearSheetEmpty(spec) {
+    emptyForced.add(spec.id);
+    sheets.get(spec.id)?.setData(padded(spec, [], 0));
+    if (mode === 'simple') renderSimple(spec);
+  }
+
   function loadSample() {
-    REAGENT_SHEETS.forEach((s) => { sheets.get(s.id)?.setData(padded(s, s.sample)); if (mode === 'simple') renderSimple(s); });
+    REAGENT_SHEETS.forEach((s) => { emptyForced.delete(s.id); sheets.get(s.id)?.setData(padded(s, s.sample)); if (mode === 'simple') renderSimple(s); });
   }
 
   // 추출/증폭시약테스트: 비교하려는 쪽(추출 또는 증폭)만 기존·신규를 넣고, 나머지 한쪽은 기존만 넣어 변수를 고정한다
-  // (신규 쪽을 비워 둬야 "그 시약만 바꿨을 때"를 비교할 수 있다).
+  // (신규 쪽을 비워 둬야 "그 시약만 바꿨을 때"를 비교할 수 있다. 바꾸지 않는 쪽의 신규 칸은 아예 입력 안 한 상태로 둔다).
   function loadReagentTest(which) {
-    const fillSheet = (id) => { const s = REAGENT_SHEETS.find((s) => s.id === id); sheets.get(id)?.setData(padded(s, s.sample)); if (mode === 'simple') renderSimple(s); };
+    const fillSheet = (id) => { const s = REAGENT_SHEETS.find((s) => s.id === id); emptyForced.delete(id); sheets.get(id)?.setData(padded(s, s.sample)); if (mode === 'simple') renderSimple(s); };
     if (which === 'ext') {
       fillSheet('qcrExtOld'); fillSheet('qcrExtNew'); fillSheet('qcrAmpOld');
-      clearSheet(REAGENT_SHEETS.find((s) => s.id === 'qcrAmpNew'));
+      clearSheetEmpty(REAGENT_SHEETS.find((s) => s.id === 'qcrAmpNew'));
     } else {
       fillSheet('qcrAmpOld'); fillSheet('qcrAmpNew'); fillSheet('qcrExtOld');
-      clearSheet(REAGENT_SHEETS.find((s) => s.id === 'qcrExtNew'));
+      clearSheetEmpty(REAGENT_SHEETS.find((s) => s.id === 'qcrExtNew'));
     }
   }
 
@@ -300,7 +313,7 @@ function initReagentPlan({ $, saveBlob }) {
   $('qcrTestAmp').addEventListener('click', () => loadReagentTest('amp'));
   $('qcrSheets').addEventListener('click', (e) => {
     const addId = e.target.closest('[data-add]')?.dataset.add;
-    if (addId) { sheets.get(addId)?.insertRow(); if (mode === 'simple') renderSimple(REAGENT_SHEETS.find((s) => s.id === addId)); return; }
+    if (addId) { emptyForced.delete(addId); sheets.get(addId)?.insertRow(); if (mode === 'simple') renderSimple(REAGENT_SHEETS.find((s) => s.id === addId)); return; }
     const clearId = e.target.closest('[data-clear]')?.dataset.clear;
     if (clearId) { if (confirm('이 표의 내용을 모두 지울까요? 되돌릴 수 없어요.')) clearSheet(REAGENT_SHEETS.find((s) => s.id === clearId)); return; }
     const del = e.target.closest('[data-delrow]');
