@@ -13,15 +13,16 @@ const sci = (v) => (v === null || v === undefined || !Number.isFinite(v) ? '' : 
 // o: { fileName, version, program, thr: {검출기: 사용자 임계값}, user: Set, curves, now: Date, wellValue: 'ct'|'mean'|'sd' }
 export function buildModel(data, o) {
   const B = [], i = data.info, p = data.protocol, u = o.user ?? new Set();
+  const bio = i.instrument === 'biorad-cfx', kind = bio ? 'Bio-Rad CFX' : '7500 Fast';
   const dets = data.detectors, tg = dets.filter((d) => data.reads.some((r) => r.target === d.name));
   const thrOf = (d) => (o.thr?.[d.name] ?? d.threshold);
-  B.push({ t: 'title', text: '7500 Fast 결과 보고서' });
+  B.push({ t: 'title', text: `${kind} 결과 보고서${bio ? ' (구축 중)' : ''}` });
   B.push({ t: 'sub', text: i.name || o.fileName || '' });
   B.push({ t: 'approval', roles: o.approvers ?? ['실무자', '중간관리자', '관리자'] });
-  B.push({ t: 'p', small: true, center: true, text: `원본 파일: ${o.fileName || '–'}  ·  생성: ${o.program} 7500FAST v${o.version}  ·  ${(o.now ?? new Date()).toLocaleString('ko-KR', { hour12: false })}` });
+  B.push({ t: 'p', small: true, center: true, text: `원본 파일: ${o.fileName || '–'}  ·  생성: ${o.program} ${bio ? 'Bio-Rad' : '7500FAST'} v${o.version}  ·  ${(o.now ?? new Date()).toLocaleString('ko-KR', { hour12: false })}` });
 
   B.push({ t: 'h', text: '1. 실험 정보' });
-  const kv = [['실험 이름', i.name], ['설명', i.description], ['실험 종류', i.type], ['장비', i.instrument === 'sds7500fast' ? 'Applied Biosystems 7500 Fast' : i.instrument],
+  const kv = [['실험 이름', i.name], ['설명', i.description], ['실험 종류', i.type], ['장비', i.instrument === 'sds7500fast' ? 'Applied Biosystems 7500 Fast' : bio ? 'Bio-Rad CFX (CSV 내보내기)' : i.instrument],
     ['실행자', i.operator], ['상태', i.state], ['시작', when(i.start)], ['종료', when(i.end)], ['반응 부피', p.volume ? `${p.volume} µL` : ''], ['플레이트', `${i.rows} × ${i.cols} (${i.rows * i.cols}웰)`],
     ['웰', `${new Set(data.reads.map((r) => r.idx)).size}웰`], ['결과 건수', `${data.reads.length}건`]].filter((r) => r[1]);
   B.push({ t: 'kv', rows: kv });

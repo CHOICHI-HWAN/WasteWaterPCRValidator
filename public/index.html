@@ -567,6 +567,7 @@
         <button type="button" class="lp-card" data-enter="probit"><span class="lp-ico">🧬</span><h3>Probit 분석</h3><p>검출한계(LoD) · C05 · C50 · C95</p></button>
         <button type="button" class="lp-card" data-enter="logger"><span class="lp-ico">📓</span><h3>검사일지(LabLoger)</h3><p>검체 접수 → 전처리 → 핵산추출 → 유전자증폭 기록</p></button>
         <button type="button" class="lp-card" data-enter="eds"><span class="lp-ico">🧫</span><h3>결과정리(ABI;7500fast)</h3><p>.eds 결과 보기</p></button>
+        <button type="button" class="lp-card" data-enter="biorad"><span class="lp-ico">🧫</span><h3>결과정리(Bio-Rad CFX)</h3><p>CSV 결과 보기 · 🚧 구축중</p></button>
         <button type="button" class="lp-card" data-enter="qc"><span class="lp-ico">🛡️</span><h3>내부정도관리</h3><p>시약 · 인력 · 장비 계획/평가결과</p></button>
         <button type="button" class="lp-card" data-enter="prnt"><span class="lp-ico">🦠</span><h3>PRNT 플라크 세기</h3><p>웰 자동 검출 · PRNT50/80/90</p></button>
       </div>
@@ -764,8 +765,10 @@
   </div>
   <div id="panelEds" hidden>
   <section class="card">
+    <div class="row" id="edsKind" style="margin:0 0 10px;gap:6px"><button type="button" class="on" data-k="abi">ABI 7500 Fast (.eds)</button><button type="button" data-k="bio">Bio-Rad CFX (CSV) 🚧 구축중</button></div>
+    <p class="note pberr" id="edsBioNote" hidden style="margin:0 0 10px">🚧 <b>Bio-Rad CFX 지원은 구축 중이에요.</b> CFX Manager/Maestro에서 <b>내보낸 CSV</b>(Quantification Cq Results + Amplification Results)를 여러 개 한꺼번에 올려 보세요. 실제 Bio-Rad 파일로는 아직 확인하지 못해서 열 이름이 달라 읽지 못할 수 있어요. 임계값 다시 계산은 7500 기준(ΔRn)이라 Bio-Rad(RFU)에는 맞지 않아요. 파일(.pcrd 원본)은 읽지 못해요.</p>
     <div class="chead"><h2>🧫 7500 Fast 결과 보기 <span class="tag opt">.eds</span></h2><span class="hint">Applied Biosystems 7500 Fast에서 저장한 <b>.eds</b> 파일을 열어 플레이트 · 증폭 곡선 · Ct 결과를 바로 볼 수 있어요.</span></div>
-    <label class="drop" id="edsDrop" style="cursor:pointer"><span style="font-size:28px">📂</span><span><b>.eds 파일을 끌어다 놓거나 눌러서 선택</b><br><small class="note" style="margin:0">파일은 이 컴퓨터의 브라우저 안에서만 읽어요. 서버로 올라가지 않아요.</small></span><input id="edsFile" type="file" accept=".eds" hidden></label>
+    <label class="drop" id="edsDrop" style="cursor:pointer"><span style="font-size:28px">📂</span><span><b>.eds 파일을 끌어다 놓거나 눌러서 선택</b><br><small class="note" style="margin:0">파일은 이 컴퓨터의 브라우저 안에서만 읽어요. 서버로 올라가지 않아요.</small></span><input id="edsFile" type="file" accept=".eds,.csv" multiple hidden></label>
     <div class="row" style="margin:10px 0 0"><button id="edsSample" type="button">🧪 샘플 불러오기 (가상 데이터)</button></div>
     <div id="edsMsg" class="note"></div>
   </section>

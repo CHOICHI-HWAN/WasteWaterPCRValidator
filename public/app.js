@@ -830,7 +830,7 @@ function showLanding() {
 }
 // 개별 버튼마다 리스너를 붙이는 대신 #landing 전체에 한 번만 걸어 둔다 — 카드 하나의 리스너가
 // 어떤 이유로든 안 붙어도(예: 일부 모바일 브라우저의 더블탭/제스처 처리) 클릭이 새지 않게.
-$('landing').addEventListener('click', (e) => { const btn = e.target.closest('.lp-card'); if (btn) enterTool(btn.dataset.enter); });
+$('landing').addEventListener('click', (e) => { const btn = e.target.closest('.lp-card'); if (btn) { const k = btn.dataset.enter; if (k === 'biorad') { enterTool('eds'); eds.setKind('bio'); } else { enterTool(k); if (k === 'eds') eds.setKind('abi'); } } });
 $('mbHome').addEventListener('click', showLanding);
 $('pbCi').addEventListener('change', recalc);
 const pbTsv = (sep) => ['Probability', 'Dose', '95% CI lower', '95% CI upper'].join(sep) + '\n' + pbRows.map(([p, c]) => [p.toFixed(3), c.c, c.bounded ? c.lo : '', c.bounded ? c.hi : ''].join(sep)).join('\n');

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 치치박사&박박사
 // 7500 Fast 결과(.eds) 보기 화면: 요약 · 플레이트 · 증폭 곡선 · 결과표 · 시료×검출기 요약
 import { readEds, summarize, applyThresholds } from './eds.js';
+import { parseBiorad } from './biorad.js';
 import { buildModel, renderPages, buildHwpx } from './eds-report.js';
 import { VERSION, APP_INFO } from './version.js';
 
@@ -26,22 +27,42 @@ export function initEds({ $, saveBlob }) {
   const col = (t) => PALETTE[Math.max(0, data.detectors.findIndex((d) => d.name === t)) % PALETTE.length];
 
   // ---------- 파일 읽기 ----------
-  async function load(file) {
+  async function load(fileOrList) {
     const msg = $('edsMsg');
+    const list = Array.from(fileOrList instanceof File ? [fileOrList] : fileOrList ?? []);
+    const file = list[0];
     msg.className = 'note'; msg.textContent = '읽는 중…';
     try {
-      if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패');
-      data = await readEds(await file.arrayBuffer(), JSZip);
-      fileName = file.name; S.sel.clear(); S.hidden.clear(); S.q = ''; S.tgt = ''; S.thr = {}; S.base = {}; S.user = new Set(); S.flt = {}; S.sortCol = null; S.locked = true;
-      msg.textContent = `${file.name} · ${(file.size / 1024).toFixed(0)} KB — 이 컴퓨터의 브라우저 안에서만 읽었어요 (서버로 올라가지 않아요).`;
+      if (!file) throw new Error('파일을 고르지 않았어요.');
+      if (list.some((f) => /\.csv$/i.test(f.name))) {
+        // Bio-Rad CFX 내보내기(CSV) — 구축 중. 여러 파일(Cq 결과 + 증폭 곡선)을 한 번에 받는다.
+        const csvs = list.filter((f) => /\.csv$/i.test(f.name));
+        data = parseBiorad(await Promise.all(csvs.map(async (f) => ({ name: f.name, text: await f.text() }))));
+        fileName = csvs[0].name;
+      } else {
+        if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패');
+        data = await readEds(await file.arrayBuffer(), JSZip);
+        fileName = file.name;
+      } S.sel.clear(); S.hidden.clear(); S.q = ''; S.tgt = ''; S.thr = {}; S.base = {}; S.user = new Set(); S.flt = {}; S.sortCol = null; S.locked = true;
+      msg.textContent = `${list.length > 1 ? `${list.length}개 파일` : file.name} · ${(list.reduce((a, f) => a + f.size, 0) / 1024).toFixed(0)} KB${data.source === 'biorad-csv' ? ' (Bio-Rad · 구축 중 — 실제 파일로 확인되지 않았어요)' : ''} — 이 컴퓨터의 브라우저 안에서만 읽었어요 (서버로 올라가지 않아요).`;
       $('edsBody').hidden = false; renderAll();
     } catch (e) { data = null; $('edsBody').hidden = true; msg.className = 'pberr'; msg.textContent = e.message || String(e); console.error(e.stack); }
   }
+  // 상단 선택: ABI 7500 Fast ↔ Bio-Rad CFX(구축 중). 파일 종류(.eds / .csv)는 올린 파일로 자동 판별한다.
+  const setKind = (k) => {
+    document.querySelectorAll('#edsKind button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
+    $('edsBioNote').hidden = k !== 'bio';
+    const t = $('edsDrop').querySelector('b'); if (t) t.textContent = k === 'bio' ? 'CSV 파일들을 끌어다 놓거나 눌러서 선택 (여러 개 가능)' : '.eds 파일을 끌어다 놓거나 눌러서 선택';
+    $('edsSample').style.display = k === 'bio' ? 'none' : '';
+    const h = $('edsDrop').closest('section').querySelector('.chead h2'); if (h) h.innerHTML = k === 'bio' ? '🧫 Bio-Rad CFX 결과 보기 <span class="tag opt">.csv · 구축중</span>' : '🧫 7500 Fast 결과 보기 <span class="tag opt">.eds</span>';
+    const hint = $('edsDrop').closest('section').querySelector('.chead .hint'); if (hint) hint.innerHTML = k === 'bio' ? 'CFX에서 내보낸 <b>CSV</b>를 열어 플레이트 · 증폭 곡선 · Cq 결과를 볼 수 있어요.' : 'Applied Biosystems 7500 Fast에서 저장한 <b>.eds</b> 파일을 열어 플레이트 · 증폭 곡선 · Ct 결과를 바로 볼 수 있어요.';
+  };
+  document.querySelectorAll('#edsKind button').forEach((b) => b.addEventListener('click', () => setKind(b.dataset.k)));
   const input = $('edsFile'), drop = $('edsDrop');
-  input.addEventListener('change', () => { if (input.files[0]) load(input.files[0]); input.value = ''; });
+  input.addEventListener('change', () => { if (input.files.length) load(input.files); input.value = ''; });
   ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', (e) => { const f = e.dataTransfer?.files?.[0]; if (f) load(f); });
+  drop.addEventListener('drop', (e) => { const f = e.dataTransfer?.files; if (f?.length) load(f); });
 
   // ---------- 요약 ----------
   function renderInfo() {
@@ -407,5 +428,5 @@ export function initEds({ $, saveBlob }) {
     try { const res = await fetch('samples/demo_7500fast.eds'); if (!res.ok) throw new Error('샘플을 불러오지 못했어요'); await load(new File([await res.blob()], 'demo_7500fast.eds')); }
     catch (e) { const m = $('edsMsg'); m.className = 'pberr'; m.textContent = e.message; }
   });
-  return { load, report, exportHwpx, name: () => baseName(), has: () => !!data };
+  return { load, setKind, report, exportHwpx, name: () => baseName(), has: () => !!data };
 }
