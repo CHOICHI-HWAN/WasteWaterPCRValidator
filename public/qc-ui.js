@@ -237,7 +237,9 @@ function initMasterPlan({ $, saveBlob }) {
       }],
       toolbar: false,
     });
-    sheets.set(cat.key, Array.isArray(r) ? r[0] : r.worksheets?.[0] ?? r);
+    const sheet = Array.isArray(r) ? r[0] : r.worksheets?.[0] ?? r;
+    sheet?.hideIndex?.();
+    sheets.set(cat.key, sheet);
   }
   MASTER_CATEGORIES.forEach(buildSheet);
 
