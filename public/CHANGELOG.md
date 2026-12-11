@@ -2,6 +2,10 @@
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## [0.41.18] - 2026-12-11
+### 수정
+- **내부정도관리 계획서(전체) 보고서 서식을 사용자가 보내준 공식 양식에 더 가깝게 다듬음** — 감염병명·검사법명을 표 두 줄 대신 한 줄짜리 라벨-값 칸으로, 작성일을 결재란 아래 왼쪽 정렬로, 관리대상(검사인력/장비/시약) 반복 표기는 그룹 첫 줄에만 남기고, 평가방법 칸 너비를 더 넓게 조정.
+
 ## [0.41.17] - 2026-12-11
 ### 추가
 - **Probit(LoD) 전용 Windows exe**(별도 데스크톱 앱) — 같은 화면(`public/`)을 `index.html?only=probit`로 열어 Probit 탭만 보이고 다른 도구 탭·도구 선택 화면·"도구 선택" 버튼은 아예 감춘다. 새 Tauri 프로젝트(`src-tauri-probit/`, product `HeavenlyLab-Probit`, identifier `kr.heavenlylab.probit`)로 전체 앱(`src-tauri/`)과 따로 설치/실행된다. CI(`.github/workflows/desktop-and-android.yml`)에 `windows-probit` 빌드 작업을 추가해 태그 푸시 시 전체 앱과 함께 자동으로 빌드·릴리스된다.

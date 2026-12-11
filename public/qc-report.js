@@ -38,13 +38,14 @@ const MASTER_APPROVAL_ROLES = ['작성자', '실험실책임자', '운영책임�
 // data: { date, disease, testMethod, rows: [[관리대상,관리시점,평가물질,평가방법,결과 판정기준,부적합시 조치사항], ...], relatedDocs }
 export function buildMasterPlanModel(data) {
   const head = ['관리대상', '관리시점', '평가물질', '평가방법', '결과 판정기준', '부적합시 조치사항'];
-  const rows = filledRows(data.rows);
+  // 관리대상(검사인력·장비·시약)은 종이 서식처럼 그룹의 첫 줄에만 적고 나머지는 비워 둔다(줄마다 반복해서 지저분해 보이지 않게).
+  const rows = filledRows(data.rows).map((r, i, arr) => (i > 0 && arr[i - 1][0] === r[0] ? ['', ...r.slice(1)] : r));
   return [
     { t: 'title', text: '내부정도관리 계획서' },
     { t: 'approval', roles: MASTER_APPROVAL_ROLES },
-    { t: 'p', small: true, center: true, text: `작성일: ${data.date || '–'}` },
-    { t: 'table', small: true, head: ['감염병명', '검사법명'], rows: [[data.disease || '–', data.testMethod || '–']] },
-    { t: 'table', small: true, head, rows: rows.length ? rows : [head.map(() => '')] },
+    { t: 'p', small: true, text: `작성일: ${data.date || '–'}` },
+    { t: 'kv', rows: [['감염병명', data.disease || '–'], ['검사법명', data.testMethod || '–']] },
+    { t: 'table', small: true, head, widths: [1.3, 1.5, 1.8, 3, 2.2, 2.2], rows: rows.length ? rows : [head.map(() => '')] },
     { t: 'p', small: true, text: `관련문서: ${data.relatedDocs || '–'}` },
   ];
 }
