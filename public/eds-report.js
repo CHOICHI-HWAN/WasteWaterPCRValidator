@@ -101,7 +101,7 @@ export function renderPages(model, images = {}) {
     else if (b.t === 'p') add(`<p class="fn"${b.center ? ' style="text-align:center"' : ''}>${esc(b.text)}</p>`, weight(b));
     else if (b.t === 'fx') add(`<p class="fn">${b.lines.map(esc).join('<br>')}</p>`, weight(b));
     else if (b.t === 'kv') {
-      let h = '<table class="form"><tbody>';
+      let h = '<table class="form" style="table-layout:fixed"><tbody>';
       for (let k = 0; k < b.rows.length; k += 2) { const a = b.rows[k], c = b.rows[k + 1]; h += `<tr><th class="l" style="width:16%">${esc(a[0])}</th><td style="text-align:left">${esc(a[1])}</td>${c ? `<th class="l" style="width:16%">${esc(c[0])}</th><td style="text-align:left">${esc(c[1])}</td>` : '<td></td><td></td>'}</tr>`; }
       add(h + '</tbody></table>', weight(b));
     } else if (b.t === 'img') {
