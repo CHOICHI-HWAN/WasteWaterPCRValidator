@@ -42,6 +42,28 @@ function wireDateField($, idText, idPick) {
   });
 }
 
+// 계획(각 topic)의 "평가기준"(정성/정량/정성+정량)에 따라 정성 일치율·정량분석 방법별 판정기준치 칸을 보여 준다.
+// p는 'qcrPlan'/'qcpPlan'/'qcePlan' — index.html의 id가 모두 이 접두사를 쓴다.
+function wireCriteriaDetail($, p) {
+  function refreshQuantMethod() {
+    const m = $(`${p}QuantMethod`).value;
+    $(`${p}QuantCvWrap`).hidden = m !== 'CV';
+    $(`${p}QuantSdWrap`).hidden = m !== 'SD';
+    $(`${p}QuantTtestWrap`).hidden = m !== 'ttest';
+    $(`${p}QuantAnovaWrap`).hidden = m !== 'ANOVA';
+  }
+  function refresh() {
+    const c = $(`${p}Criteria`).value;
+    $(`${p}QualBlock`).hidden = c !== '정성평가' && c !== '정성+정량평가';
+    $(`${p}QuantBlock`).hidden = c !== '정량평가' && c !== '정성+정량평가';
+    refreshQuantMethod();
+  }
+  $(`${p}Criteria`).addEventListener('change', refresh);
+  $(`${p}QuantMethod`).addEventListener('change', refreshQuantMethod);
+  refresh();
+  return { refresh };
+}
+
 // ---------- 임시저장(이 브라우저 + 로그인 시 서버 30일) / 영구저장(공유, 되돌릴 수 없음) 공용 ----------
 function wireStore($, kind, prefix, { collectData, applyData }) {
   const DRAFT_KEY = `qc.${kind}.drafts.v1`;
@@ -325,6 +347,8 @@ function initReagentPlan({ $, saveBlob }) {
   });
   $('qcrSheets').addEventListener('change', cellChanged);
 
+  const criteriaDetail = wireCriteriaDetail($, 'qcrPlan');
+
   function collectData() {
     const d = {
       author: $('qcrAuthor').value.trim(),
@@ -333,6 +357,13 @@ function initReagentPlan({ $, saveBlob }) {
       method: $('qcrPlanMethod').value,
       materialType: $('qcrPlanMaterialType').value,
       criteria: $('qcrPlanCriteria').value,
+      qualPosRate: $('qcrPlanQualPosRate').value,
+      qualNegRate: $('qcrPlanQualNegRate').value,
+      quantMethod: $('qcrPlanQuantMethod').value,
+      quantCv: $('qcrPlanQuantCv').value,
+      quantSd: $('qcrPlanQuantSd').value,
+      quantConfidence: $('qcrPlanQuantConfidence').value,
+      quantAlpha: $('qcrPlanQuantAlpha').value,
     };
     REAGENT_SHEETS.forEach((s) => { d[s.id] = sheets.get(s.id)?.getData() ?? []; });
     return d;
@@ -345,6 +376,14 @@ function initReagentPlan({ $, saveBlob }) {
     $('qcrPlanMethod').value = data.method || '';
     $('qcrPlanMaterialType').value = data.materialType || '';
     $('qcrPlanCriteria').value = data.criteria || '';
+    $('qcrPlanQualPosRate').value = data.qualPosRate ?? '100';
+    $('qcrPlanQualNegRate').value = data.qualNegRate ?? '100';
+    $('qcrPlanQuantMethod').value = data.quantMethod || '';
+    $('qcrPlanQuantCv').value = data.quantCv ?? '5';
+    $('qcrPlanQuantSd').value = data.quantSd ?? '2';
+    $('qcrPlanQuantConfidence').value = data.quantConfidence || '95';
+    $('qcrPlanQuantAlpha').value = data.quantAlpha ?? '0.05';
+    criteriaDetail.refresh();
     REAGENT_SHEETS.forEach((s) => {
       const rows = data[s.id] ?? [];
       sheets.get(s.id)?.setData(padded(s, rows));
@@ -370,6 +409,7 @@ function initPersonnelPlan({ $, saveBlob }) {
   wireDateField($, 'qcpDate', 'qcpDatePick');
   const CNT_IDS = { existingMain: 'qcpExMainCnt', existingSub: 'qcpExSubCnt', newMain: 'qcpNewMainCnt', newSub: 'qcpNewSubCnt' };
   const clamp = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(0, Math.min(99, n)) : 0; };
+  const criteriaDetail = wireCriteriaDetail($, 'qcpPlan');
 
   function collectData() {
     return {
@@ -378,6 +418,13 @@ function initPersonnelPlan({ $, saveBlob }) {
       timing: $('qcpPlanTiming').value,
       method: $('qcpPlanMethod').value,
       criteria: $('qcpPlanCriteria').value,
+      qualPosRate: $('qcpPlanQualPosRate').value,
+      qualNegRate: $('qcpPlanQualNegRate').value,
+      quantMethod: $('qcpPlanQuantMethod').value,
+      quantCv: $('qcpPlanQuantCv').value,
+      quantSd: $('qcpPlanQuantSd').value,
+      quantConfidence: $('qcpPlanQuantConfidence').value,
+      quantAlpha: $('qcpPlanQuantAlpha').value,
       material: $('qcpPlanMaterial').value.trim(),
       existingMain: clamp($(CNT_IDS.existingMain).value),
       existingSub: clamp($(CNT_IDS.existingSub).value),
@@ -392,6 +439,14 @@ function initPersonnelPlan({ $, saveBlob }) {
     $('qcpPlanTiming').value = data.timing || '';
     $('qcpPlanMethod').value = data.method || '';
     $('qcpPlanCriteria').value = data.criteria || '';
+    $('qcpPlanQualPosRate').value = data.qualPosRate ?? '100';
+    $('qcpPlanQualNegRate').value = data.qualNegRate ?? '100';
+    $('qcpPlanQuantMethod').value = data.quantMethod || '';
+    $('qcpPlanQuantCv').value = data.quantCv ?? '5';
+    $('qcpPlanQuantSd').value = data.quantSd ?? '2';
+    $('qcpPlanQuantConfidence').value = data.quantConfidence || '95';
+    $('qcpPlanQuantAlpha').value = data.quantAlpha ?? '0.05';
+    criteriaDetail.refresh();
     $('qcpPlanMaterial').value = data.material || '';
     $(CNT_IDS.existingMain).value = String(data.existingMain ?? 0);
     $(CNT_IDS.existingSub).value = String(data.existingSub ?? 0);
@@ -443,6 +498,8 @@ function initEquipmentPlan({ $, saveBlob }) {
   $('qceExistingAdd').addEventListener('click', () => { lists.existing.push(''); render('existing', 'qceExistingList'); });
   $('qceNewAdd').addEventListener('click', () => { lists.new.push(''); render('new', 'qceNewList'); });
 
+  const criteriaDetail = wireCriteriaDetail($, 'qcePlan');
+
   function collectData() {
     return {
       author: $('qceAuthor').value.trim(),
@@ -450,6 +507,13 @@ function initEquipmentPlan({ $, saveBlob }) {
       timing: $('qcePlanTiming').value,
       method: $('qcePlanMethod').value,
       criteria: $('qcePlanCriteria').value,
+      qualPosRate: $('qcePlanQualPosRate').value,
+      qualNegRate: $('qcePlanQualNegRate').value,
+      quantMethod: $('qcePlanQuantMethod').value,
+      quantCv: $('qcePlanQuantCv').value,
+      quantSd: $('qcePlanQuantSd').value,
+      quantConfidence: $('qcePlanQuantConfidence').value,
+      quantAlpha: $('qcePlanQuantAlpha').value,
       material: $('qcePlanMaterial').value.trim(),
       existing: lists.existing.slice(),
       new: lists.new.slice(),
@@ -462,6 +526,14 @@ function initEquipmentPlan({ $, saveBlob }) {
     $('qcePlanTiming').value = data.timing || '';
     $('qcePlanMethod').value = data.method || '';
     $('qcePlanCriteria').value = data.criteria || '';
+    $('qcePlanQualPosRate').value = data.qualPosRate ?? '100';
+    $('qcePlanQualNegRate').value = data.qualNegRate ?? '100';
+    $('qcePlanQuantMethod').value = data.quantMethod || '';
+    $('qcePlanQuantCv').value = data.quantCv ?? '5';
+    $('qcePlanQuantSd').value = data.quantSd ?? '2';
+    $('qcePlanQuantConfidence').value = data.quantConfidence || '95';
+    $('qcePlanQuantAlpha').value = data.quantAlpha ?? '0.05';
+    criteriaDetail.refresh();
     $('qcePlanMaterial').value = data.material || '';
     lists.existing = (data.existing?.length ? data.existing.slice() : ['']);
     lists.new = (data.new?.length ? data.new.slice() : ['']);

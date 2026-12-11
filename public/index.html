@@ -853,6 +853,17 @@
           <label style="flex:1 1 260px">평가물질<select id="qcrPlanMaterialType" class="txt"><option value="">선택</option><option value="양성검체">양성검체</option><option value="표준물질(Reference Material)">표준물질(Reference Material)</option><option value="합성물질-DNA">합성물질-DNA</option><option value="합성물질-RNA">합성물질-RNA</option></select></label>
           <label style="flex:1 1 220px">평가기준<select id="qcrPlanCriteria" class="txt"><option value="">선택</option><option value="정성평가">정성평가</option><option value="정량평가">정량평가</option><option value="정성+정량평가">정성+정량평가</option></select></label>
         </div>
+        <div class="row" id="qcrPlanQualBlock" hidden>
+          <label style="flex:0 0 200px">양성 일치율(%)<input id="qcrPlanQualPosRate" class="txt" type="number" min="0" max="100" step="0.1" value="100"></label>
+          <label style="flex:0 0 200px">음성 일치율(%)<input id="qcrPlanQualNegRate" class="txt" type="number" min="0" max="100" step="0.1" value="100"></label>
+        </div>
+        <div class="row" id="qcrPlanQuantBlock" hidden>
+          <label style="flex:1 1 260px">정량분석 방법<select id="qcrPlanQuantMethod" class="txt"><option value="">선택</option><option value="CV">변이계수 분석(CV%)</option><option value="SD">표준편차 분석(SD)</option><option value="ttest">t-검정 분석</option><option value="ANOVA">ANOVA</option></select></label>
+          <label id="qcrPlanQuantCvWrap" style="flex:0 0 200px" hidden>CV 기준(%)<input id="qcrPlanQuantCv" class="txt" type="number" min="0" step="0.1" value="5" placeholder="5 또는 10 등"></label>
+          <label id="qcrPlanQuantSdWrap" style="flex:0 0 200px" hidden>표준편차 배수(±N SD)<input id="qcrPlanQuantSd" class="txt" type="number" min="0" step="0.5" value="2" placeholder="2 또는 3 등"></label>
+          <label id="qcrPlanQuantTtestWrap" style="flex:0 0 220px" hidden>신뢰도<select id="qcrPlanQuantConfidence" class="txt"><option value="95">95%(α=0.05)</option><option value="90">90%(α=0.1)</option></select></label>
+          <label id="qcrPlanQuantAnovaWrap" style="flex:0 0 200px" hidden>유의수준(α)<input id="qcrPlanQuantAlpha" class="txt" type="number" min="0" max="1" step="0.01" value="0.05" placeholder="0.05"></label>
+        </div>
         <div class="row">
           <button id="qcrTestExt" type="button">🧪 추출시약테스트(추출 기존·신규 + 증폭 기존만)</button>
           <button id="qcrTestAmp" type="button">🧪 증폭시약테스트(증폭 기존·신규 + 추출 기존만)</button>
@@ -992,6 +1003,17 @@
           <label style="flex:1 1 280px">평가방법<select id="qcpPlanMethod" class="txt"><option value="">선택</option><option value="핵산증폭시약 비교시험(Parallel Test)">핵산증폭시약 비교시험(Parallel Test)</option><option value="개별검사 핵산증폭시약 변경 성능평가">개별검사 핵산증폭시약 변경 성능평가</option><option value="취합검사 핵산증폭시약 성능평가">취합검사 핵산증폭시약 성능평가</option><option value="핵산증폭장비 호환성평가">핵산증폭장비 호환성평가</option><option value="핵산추출시약 및 장비 변경평가">핵산추출시약 및 장비 변경평가</option><option value="기타">기타</option></select></label>
           <label style="flex:1 1 220px">평가기준<select id="qcpPlanCriteria" class="txt"><option value="">선택</option><option value="정성평가">정성평가</option><option value="정량평가">정량평가</option><option value="정성+정량평가">정성+정량평가</option></select></label>
         </div>
+        <div class="row" id="qcpPlanQualBlock" hidden>
+          <label style="flex:0 0 200px">양성 일치율(%)<input id="qcpPlanQualPosRate" class="txt" type="number" min="0" max="100" step="0.1" value="100"></label>
+          <label style="flex:0 0 200px">음성 일치율(%)<input id="qcpPlanQualNegRate" class="txt" type="number" min="0" max="100" step="0.1" value="100"></label>
+        </div>
+        <div class="row" id="qcpPlanQuantBlock" hidden>
+          <label style="flex:1 1 260px">정량분석 방법<select id="qcpPlanQuantMethod" class="txt"><option value="">선택</option><option value="CV">변이계수 분석(CV%)</option><option value="SD">표준편차 분석(SD)</option><option value="ttest">t-검정 분석</option><option value="ANOVA">ANOVA</option></select></label>
+          <label id="qcpPlanQuantCvWrap" style="flex:0 0 200px" hidden>CV 기준(%)<input id="qcpPlanQuantCv" class="txt" type="number" min="0" step="0.1" value="5" placeholder="5 또는 10 등"></label>
+          <label id="qcpPlanQuantSdWrap" style="flex:0 0 200px" hidden>표준편차 배수(±N SD)<input id="qcpPlanQuantSd" class="txt" type="number" min="0" step="0.5" value="2" placeholder="2 또는 3 등"></label>
+          <label id="qcpPlanQuantTtestWrap" style="flex:0 0 220px" hidden>신뢰도<select id="qcpPlanQuantConfidence" class="txt"><option value="95">95%(α=0.05)</option><option value="90">90%(α=0.1)</option></select></label>
+          <label id="qcpPlanQuantAnovaWrap" style="flex:0 0 200px" hidden>유의수준(α)<input id="qcpPlanQuantAlpha" class="txt" type="number" min="0" max="1" step="0.01" value="0.05" placeholder="0.05"></label>
+        </div>
         <label>평가물질<textarea id="qcpPlanMaterial" class="txt" rows="2" placeholder="예) 기존 인력: 홍길동 외 1명 → 신규 인력: 김철수 외 1명"></textarea></label>
       </section>
       <section class="card">
@@ -1109,6 +1131,17 @@
           <label style="flex:1 1 220px">평가시점<select id="qcePlanTiming" class="txt"><option value="">선택</option><option value="신규 도입">신규 도입</option><option value="정기평가">정기평가</option><option value="Lot 변경">Lot 변경</option><option value="장비 변경">장비 변경</option><option value="기타">기타</option></select></label>
           <label style="flex:1 1 280px">평가방법<select id="qcePlanMethod" class="txt"><option value="">선택</option><option value="핵산증폭시약 비교시험(Parallel Test)">핵산증폭시약 비교시험(Parallel Test)</option><option value="개별검사 핵산증폭시약 변경 성능평가">개별검사 핵산증폭시약 변경 성능평가</option><option value="취합검사 핵산증폭시약 성능평가">취합검사 핵산증폭시약 성능평가</option><option value="핵산증폭장비 호환성평가">핵산증폭장비 호환성평가</option><option value="핵산추출시약 및 장비 변경평가">핵산추출시약 및 장비 변경평가</option><option value="기타">기타</option></select></label>
           <label style="flex:1 1 220px">평가기준<select id="qcePlanCriteria" class="txt"><option value="">선택</option><option value="정성평가">정성평가</option><option value="정량평가">정량평가</option><option value="정성+정량평가">정성+정량평가</option></select></label>
+        </div>
+        <div class="row" id="qcePlanQualBlock" hidden>
+          <label style="flex:0 0 200px">양성 일치율(%)<input id="qcePlanQualPosRate" class="txt" type="number" min="0" max="100" step="0.1" value="100"></label>
+          <label style="flex:0 0 200px">음성 일치율(%)<input id="qcePlanQualNegRate" class="txt" type="number" min="0" max="100" step="0.1" value="100"></label>
+        </div>
+        <div class="row" id="qcePlanQuantBlock" hidden>
+          <label style="flex:1 1 260px">정량분석 방법<select id="qcePlanQuantMethod" class="txt"><option value="">선택</option><option value="CV">변이계수 분석(CV%)</option><option value="SD">표준편차 분석(SD)</option><option value="ttest">t-검정 분석</option><option value="ANOVA">ANOVA</option></select></label>
+          <label id="qcePlanQuantCvWrap" style="flex:0 0 200px" hidden>CV 기준(%)<input id="qcePlanQuantCv" class="txt" type="number" min="0" step="0.1" value="5" placeholder="5 또는 10 등"></label>
+          <label id="qcePlanQuantSdWrap" style="flex:0 0 200px" hidden>표준편차 배수(±N SD)<input id="qcePlanQuantSd" class="txt" type="number" min="0" step="0.5" value="2" placeholder="2 또는 3 등"></label>
+          <label id="qcePlanQuantTtestWrap" style="flex:0 0 220px" hidden>신뢰도<select id="qcePlanQuantConfidence" class="txt"><option value="95">95%(α=0.05)</option><option value="90">90%(α=0.1)</option></select></label>
+          <label id="qcePlanQuantAnovaWrap" style="flex:0 0 200px" hidden>유의수준(α)<input id="qcePlanQuantAlpha" class="txt" type="number" min="0" max="1" step="0.01" value="0.05" placeholder="0.05"></label>
         </div>
         <label>평가물질<textarea id="qcePlanMaterial" class="txt" rows="2" placeholder="예) 기존장비: ABI 7500 Fast → 신규장비: QuantStudio 5"></textarea></label>
       </section>
