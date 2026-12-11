@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "HeavenlyLab-Probit",
+  "version": "0.41.17",
+  "identifier": "kr.heavenlylab.probit",
+  "build": { "frontendDist": "../public" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Probit 분석기 — Park&Choi Heavenly Lab(LabPhobia)",
+        "url": "index.html?only=probit",
+        "width": 1200,
+        "height": 860,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "dragDropEnabled": false,
+        "zoomHotkeysEnabled": true
+      }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico", "icons/icon.png"],
+    "copyright": "Copyright (C) 2026 치치박사&박박사",
+    "license": "../LICENSE",
+    "shortDescription": "Probit(LoD) 검출한계 분석",
+    "windows": { "nsis": { "installMode": "currentUser", "languages": ["Korean", "English"] } }
+  }
+}

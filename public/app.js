@@ -836,7 +836,14 @@ $('pbCi').addEventListener('change', recalc);
 const pbTsv = (sep) => ['Probability', 'Dose', '95% CI lower', '95% CI upper'].join(sep) + '\n' + pbRows.map(([p, c]) => [p.toFixed(3), c.c, c.bounded ? c.lo : '', c.bounded ? c.hi : ''].join(sep)).join('\n');
 $('pbCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(pbTsv('\t')); $('pbCopy').textContent = '✅ 복사됨'; setTimeout(() => { $('pbCopy').textContent = '📋 표 복사'; }, 1500); } catch { $('pbCopy').textContent = '복사 실패'; } });
 $('pbCsv').addEventListener('click', () => saveBlob(new Blob(['\ufeff' + pbTsv(',')], { type: 'text/csv;charset=utf-8' }), 'Probit_dose_response.csv'));
-if (location.hash === '#probit') enterTool('probit'); else if (location.hash === '#7500fast') enterTool('eds'); else if (location.hash === '#prnt') enterTool('prnt'); else if (location.hash === '#log') enterTool('logger'); else if (location.hash === '#qc') enterTool('qc');
+// ?only=probit 등으로 열면(Probit 전용 exe처럼 한 도구만 들어 있는 빌드용) 도구 선택 화면·다른 도구 탭·"도구 선택" 버튼을
+// 아예 감추고 그 도구로 바로 들어간다. 일반 웹/풀 데스크톱 앱에서는 이 쿼리가 없어 평소대로 동작한다.
+const ONLY_TOOL = new URLSearchParams(location.search).get('only');
+if (ONLY_TOOL && MENUS[ONLY_TOOL]) {
+  $('mainTabs').style.display = 'none';
+  enterTool(ONLY_TOOL);
+  $('mbHome').hidden = true;
+} else if (location.hash === '#probit') enterTool('probit'); else if (location.hash === '#7500fast') enterTool('eds'); else if (location.hash === '#prnt') enterTool('prnt'); else if (location.hash === '#log') enterTool('logger'); else if (location.hash === '#qc') enterTool('qc');
 const logger = initLogger({ $, saveBlob });
 async function logPreview() {
   const msg = $('logExpMsg'); msg.textContent = '';

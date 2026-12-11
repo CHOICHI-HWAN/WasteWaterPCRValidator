@@ -16,3 +16,5 @@ public/lablog/
 
 src-tauri/target/
 src-tauri/gen/
+src-tauri-probit/target/
+src-tauri-probit/gen/

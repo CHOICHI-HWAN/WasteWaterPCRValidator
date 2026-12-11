@@ -2,6 +2,10 @@
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다.
 
+## [0.41.17] - 2026-12-11
+### 추가
+- **Probit(LoD) 전용 Windows exe**(별도 데스크톱 앱) — 같은 화면(`public/`)을 `index.html?only=probit`로 열어 Probit 탭만 보이고 다른 도구 탭·도구 선택 화면·"도구 선택" 버튼은 아예 감춘다. 새 Tauri 프로젝트(`src-tauri-probit/`, product `HeavenlyLab-Probit`, identifier `kr.heavenlylab.probit`)로 전체 앱(`src-tauri/`)과 따로 설치/실행된다. CI(`.github/workflows/desktop-and-android.yml`)에 `windows-probit` 빌드 작업을 추가해 태그 푸시 시 전체 앱과 함께 자동으로 빌드·릴리스된다.
+
 ## [0.41.16] - 2026-12-11
 ### 추가
 - **내부정도관리: 전체 "계획서"(큰 틀)를 새로 만들고, 기존 시약/인력/장비 계획은 "세부계획"으로 이름 바꿈** — 시약 Lot 비교, 인력 인원수, 장비 목록처럼 자세한 내용은 그대로 각 탭의 "세부계획"에 남아 있고, 그 위에 검사인력·장비·시약을 한 장에 정리하는 "📋 계획서" 탭을 새로 추가했어요(관리대상별 관리시점·평가물질·평가방법·결과 판정기준·부적합시 조치사항을 스프레드시트로 입력, 각 대상 3줄까지). 감염병명·검사법명·작성일·결재(작성자/실험실책임자/운영책임자)·관련문서도 넣었고, 미리보기·HWPX·임시저장/영구저장 모두 지원해요.
