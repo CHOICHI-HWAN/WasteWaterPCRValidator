@@ -43,7 +43,7 @@ export function buildMasterPlanModel(data) {
   return [
     { t: 'title', text: '내부정도관리 계획서' },
     { t: 'approval', roles: MASTER_APPROVAL_ROLES },
-    { t: 'p', small: true, text: `작성일: ${data.date || '–'}` },
+    { t: 'p', small: true, text: `작성자: ${data.author || '–'}  ·  실험실책임자: ${data.labManager || '–'}  ·  운영책임자: ${data.opManager || '–'}  ·  작성일: ${data.date || '–'}` },
     { t: 'kv', rows: [['감염병명', data.disease || '–'], ['검사법명', data.testMethod || '–']] },
     { t: 'table', small: true, head, widths: [1.3, 1.5, 1.8, 3, 2.2, 2.2], rows: rows.length ? rows : [head.map(() => '')] },
     { t: 'p', small: true, text: `관련문서: ${data.relatedDocs || '–'}` },

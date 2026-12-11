@@ -839,6 +839,12 @@
       <div class="row">
         <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcMasterDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcMasterDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
       </div>
+      <div class="row" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:8px 10px;margin-bottom:12px">
+        <label style="flex:0 0 70px;align-self:center;font-weight:700;text-align:center">결재</label>
+        <label style="flex:1 1 160px">작성자<input id="qcMasterAuthor" class="txt" type="text" placeholder="이름"></label>
+        <label style="flex:1 1 160px">실험실책임자<input id="qcMasterLabManager" class="txt" type="text" placeholder="이름"></label>
+        <label style="flex:1 1 160px">운영책임자<input id="qcMasterOpManager" class="txt" type="text" placeholder="이름"></label>
+      </div>
       <div class="row">
         <label style="flex:1 1 260px">감염병명<input id="qcMasterDisease" class="txt" type="text" placeholder="예) 코로나19(SARS-CoV-2)"></label>
         <label style="flex:1 1 260px">검사법명<input id="qcMasterTestMethod" class="txt" type="text" placeholder="예) 유전자검출검사(Real-time RT-PCR)"></label>

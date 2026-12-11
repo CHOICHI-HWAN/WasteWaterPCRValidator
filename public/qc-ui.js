@@ -165,12 +165,12 @@ const REAGENT_SHEETS = [
 // ---------- 전체 계획서(큰 틀): 검사인력·장비·시약 관리계획을 한 장(스프레드시트)에 정리 ----------
 // 시약/인력/장비 세부계획(각 탭의 "세부계획")은 이 문서 아래에 딸린 자세한 내용이다.
 const MASTER_SHEET_COLUMNS = [
-  { title: '관리대상', width: 100 },
-  { title: '관리시점', width: 150 },
-  { title: '평가물질', width: 170 },
-  { title: '평가방법', width: 220 },
-  { title: '결과 판정기준', width: 200 },
-  { title: '부적합시 조치사항', width: 220 },
+  { title: '관리대상', width: 90 },
+  { title: '관리시점', width: 130 },
+  { title: '평가물질', width: 160 },
+  { title: '평가방법', width: 260 },
+  { title: '결과 판정기준', width: 190 },
+  { title: '부적합시 조치사항', width: 190 },
 ];
 const MASTER_SHEET_CATEGORIES = ['검사인력', '장비', '시약'];
 const MASTER_SHEET_ROWS_PER_CATEGORY = 3;
@@ -203,6 +203,9 @@ function initMasterPlan({ $, saveBlob }) {
   function collectData() {
     return {
       date: $('qcMasterDate').value,
+      author: $('qcMasterAuthor').value.trim(),
+      labManager: $('qcMasterLabManager').value.trim(),
+      opManager: $('qcMasterOpManager').value.trim(),
       disease: $('qcMasterDisease').value.trim(),
       testMethod: $('qcMasterTestMethod').value.trim(),
       rows: sheet?.getData() ?? masterSheetBlankRows(),
@@ -212,6 +215,9 @@ function initMasterPlan({ $, saveBlob }) {
   async function applyData(data) {
     $('qcMasterDate').value = data.date || todayStr();
     $('qcMasterDatePick').value = DATE_RE.test($('qcMasterDate').value) ? $('qcMasterDate').value : todayStr();
+    $('qcMasterAuthor').value = data.author || '';
+    $('qcMasterLabManager').value = data.labManager || '';
+    $('qcMasterOpManager').value = data.opManager || '';
     $('qcMasterDisease').value = data.disease || '';
     $('qcMasterTestMethod').value = data.testMethod || '';
     sheet?.setData(data.rows?.length ? data.rows : masterSheetBlankRows());
