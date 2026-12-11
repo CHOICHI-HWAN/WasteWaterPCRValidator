@@ -290,6 +290,13 @@
   .qcdoc-related { display:flex; align-items:flex-start; gap:0; border:1px solid #222; border-top:0; }
   .qcdoc-related > span { flex:0 0 100px; background:#f0f0f0; font-weight:800; font-size:13px; padding:10px 12px; border-right:1px solid #222; }
   .qcdoc-related textarea { flex:1; border:0; border-radius:0; resize:vertical; background:transparent; }
+  /* 세부계획(시약/인력/장비)에서 전체 계획서를 골라 연결하는 칸 — 눈에 띄도록 강조색 박스로 묶어 보여 준다 */
+  .qclink { display:flex; gap:12px; align-items:flex-start; background:var(--accsoft); border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin-bottom:16px; }
+  .qclink-ico { font-size:20px; line-height:1.3; }
+  .qclink-body { flex:1; min-width:0; }
+  .qclink-body label { display:block; font-weight:800; font-size:13px; color:var(--acc); margin-bottom:6px; }
+  .qclink-body select.txt { width:100%; max-width:420px; }
+  .qclink-body .note { margin:6px 0 0; }
   @media (prefers-color-scheme: dark) {
     .qcdoc { background:#1e1e1e; border-color:#999; color:#eee; }
     .qcdoc-top, .qcdoc-kv, .qcdoc-mgmt, .qcdoc-related { border-color:#999; }
@@ -937,10 +944,14 @@
     <div id="qcrPlanPanel">
       <section class="card">
         <div class="chead"><h2>🧪 내부정도관리(시약) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 시약 세부계획이에요. 간편 입력 또는 스프레드시트로 기존시약·신규시약을 입력해요. 시약명은 입력하면 검색되고, 목록에서 골라 쓸 수도 있어요.</span></div>
-        <div class="row">
-          <label style="flex:1 1 320px">연결된 내부정도관리 계획서(선택)<select id="qcrMasterLink" class="txt"><option value="">선택 안 함</option></select></label>
+        <div class="qclink">
+          <span class="qclink-ico">🔗</span>
+          <div class="qclink-body">
+            <label for="qcrMasterLink">연결된 내부정도관리 계획서</label>
+            <select id="qcrMasterLink" class="txt"><option value="">선택 안 함</option></select>
+            <p class="note" id="qcrMasterLinkInfo"></p>
+          </div>
         </div>
-        <p class="note" id="qcrMasterLinkInfo"></p>
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qcrAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcrDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcrDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
@@ -1095,10 +1106,14 @@
     <div id="qcpPlanPanel">
       <section class="card">
         <div class="chead"><h2>👥 내부정도관리(인력) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 인력 세부계획이에요. 개인정보 보호를 위해 이름은 입력하지 않아요 — 인원수만 입력하고, 이름은 출력한 문서에 수기로 적어요.</span></div>
-        <div class="row">
-          <label style="flex:1 1 320px">연결된 내부정도관리 계획서(선택)<select id="qcpMasterLink" class="txt"><option value="">선택 안 함</option></select></label>
+        <div class="qclink">
+          <span class="qclink-ico">🔗</span>
+          <div class="qclink-body">
+            <label for="qcpMasterLink">연결된 내부정도관리 계획서</label>
+            <select id="qcpMasterLink" class="txt"><option value="">선택 안 함</option></select>
+            <p class="note" id="qcpMasterLinkInfo"></p>
+          </div>
         </div>
-        <p class="note" id="qcpMasterLinkInfo"></p>
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qcpAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcpDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcpDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
@@ -1228,10 +1243,14 @@
     <div id="qcePlanPanel">
       <section class="card">
         <div class="chead"><h2>🔧 내부정도관리(장비) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 장비 세부계획이에요. 기존장비·신규장비의 장비명을 입력해요. 행을 추가해 여러 대를 적을 수 있어요.</span></div>
-        <div class="row">
-          <label style="flex:1 1 320px">연결된 내부정도관리 계획서(선택)<select id="qceMasterLink" class="txt"><option value="">선택 안 함</option></select></label>
+        <div class="qclink">
+          <span class="qclink-ico">🔗</span>
+          <div class="qclink-body">
+            <label for="qceMasterLink">연결된 내부정도관리 계획서</label>
+            <select id="qceMasterLink" class="txt"><option value="">선택 안 함</option></select>
+            <p class="note" id="qceMasterLinkInfo"></p>
+          </div>
         </div>
-        <p class="note" id="qceMasterLinkInfo"></p>
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qceAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qceDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qceDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
