@@ -196,9 +196,16 @@ export function buildEvalModel(topic, data) {
   let n = 1;
   B.push({ t: 'h', text: `${n++}. 평가 개요` });
   const overview = [
+    ['기관명', data.institution || '–'],
+    ['담당자', data.manager || '–'],
     ['평가자', data.evaluator || '–'],
     ['평가시점', data.timing || '–'],
     ['평가방법', data.method || '–'],
+    ['추출장비', data.extEquip || '–'],
+    ['추출시약', data.extReagent || '–'],
+    ['증폭장비', data.ampEquip || '–'],
+    ['증폭시약', data.ampReagent || '–'],
+    ['증폭조건', data.ampCondition || '–'],
   ];
   if (topic === 'personnel') overview.push(['감염병정보', data.disease || '–'], ['추출시약', data.extReagent || '–'], ['증폭시약', data.ampReagent || '–']);
   if (topic === 'reagent') {

@@ -902,6 +902,10 @@
           <button id="qcr_eval_sample" type="button" style="align-self:flex-end">🧪 샘플 평가결과 채우기(추출시약 비교 예시)</button>
         </div>
         <div class="row">
+          <label style="flex:1 1 260px">기관명<input id="qcr_eval_institution" class="txt" type="text" placeholder="예) OO보건환경연구원"></label>
+          <label style="flex:1 1 220px">담당자<input id="qcr_eval_manager" class="txt" type="text" placeholder="이름 (연락처)"></label>
+        </div>
+        <div class="row">
           <label class="drop" style="cursor:pointer;flex:1"><span>📄 계획서(HWPX) 첨부<input id="qcr_eval_planFile" type="file" accept=".hwpx" hidden></span></label>
           <label class="drop" style="cursor:pointer;flex:1"><span>🧫 .eds 파일 업로드<input id="qcr_eval_edsFile" type="file" accept=".eds" hidden></span></label>
         </div>
@@ -915,6 +919,15 @@
           <label style="flex:0 0 160px">추출시약 반복<input id="qcr_eval_extRepeat" class="txt" type="number" min="0" step="1" placeholder="회"></label>
           <label style="flex:0 0 160px">증폭시약 반복<input id="qcr_eval_ampRepeat" class="txt" type="number" min="0" step="1" placeholder="회"></label>
         </div>
+        <div class="row">
+          <label style="flex:1">추출장비<input id="qcr_eval_extEquip" class="txt" type="text" placeholder="예) Manual"></label>
+          <label style="flex:1">추출시약<input id="qcr_eval_extReagent" class="txt" type="text" list="qcrReagentNamesExt"></label>
+        </div>
+        <div class="row">
+          <label style="flex:1">증폭장비<input id="qcr_eval_ampEquip" class="txt" type="text" placeholder="예) AB 7500 Fast"></label>
+          <label style="flex:1">증폭시약<input id="qcr_eval_ampReagent" class="txt" type="text" list="qcrReagentNamesAmp"></label>
+        </div>
+        <label>증폭조건<textarea id="qcr_eval_ampCondition" class="txt" rows="2" placeholder="예) RT 50℃ 15m 1Cycle / D 95℃ 3m 1Cycle / pAmp 95℃ 5s·60℃ 40s 5Cycle / Amp 95℃ 5s·60℃ 40s 40Cycle"></textarea></label>
         <div class="row">
           <label style="flex:1 1 260px">평가물질<select id="qcr_eval_materialType" class="txt"><option value="">선택</option><option value="양성검체">양성검체</option><option value="표준물질(Reference Material)">표준물질(Reference Material)</option><option value="합성물질-DNA">합성물질-DNA</option><option value="합성물질-RNA">합성물질-RNA</option></select></label>
           <label style="flex:0 0 160px">양성<input id="qcr_eval_posCount" class="txt" type="number" min="0" step="1" placeholder="개"></label>
@@ -1024,6 +1037,10 @@
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcp_eval_date" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcp_eval_datePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
         </div>
         <div class="row">
+          <label style="flex:1 1 260px">기관명<input id="qcp_eval_institution" class="txt" type="text" placeholder="예) OO보건환경연구원"></label>
+          <label style="flex:1 1 220px">담당자<input id="qcp_eval_manager" class="txt" type="text" placeholder="이름 (연락처)"></label>
+        </div>
+        <div class="row">
           <label class="drop" style="cursor:pointer;flex:1"><span>📄 계획서(HWPX) 첨부<input id="qcp_eval_planFile" type="file" accept=".hwpx" hidden></span></label>
           <label class="drop" style="cursor:pointer;flex:1"><span>🧫 .eds 파일 업로드<input id="qcp_eval_edsFile" type="file" accept=".eds" hidden></span></label>
         </div>
@@ -1038,9 +1055,14 @@
           <label style="flex:1 1 320px">감염병정보<input id="qcp_eval_disease" class="txt" type="text" list="qcrDiseaseList" placeholder="입력하면 검색되거나 목록에서 골라요"></label>
         </div>
         <div class="row">
+          <label style="flex:1">추출장비<input id="qcp_eval_extEquip" class="txt" type="text" placeholder="예) Manual"></label>
           <label style="flex:1">추출시약<input id="qcp_eval_extReagent" class="txt" type="text" list="qcrReagentNamesExt"></label>
+        </div>
+        <div class="row">
+          <label style="flex:1">증폭장비<input id="qcp_eval_ampEquip" class="txt" type="text" placeholder="예) AB 7500 Fast"></label>
           <label style="flex:1">증폭시약<input id="qcp_eval_ampReagent" class="txt" type="text" list="qcrReagentNamesAmp"></label>
         </div>
+        <label>증폭조건<textarea id="qcp_eval_ampCondition" class="txt" rows="2" placeholder="예) RT 50℃ 15m 1Cycle / D 95℃ 3m 1Cycle / pAmp 95℃ 5s·60℃ 40s 5Cycle / Amp 95℃ 5s·60℃ 40s 40Cycle"></textarea></label>
         <div class="scroll" id="qcp_eval_edsTable"></div>
         <div class="scroll" id="qcp_eval_wellTags"></div>
         <div class="row"><label style="flex:0 0 260px">판정기준치 — CV% 허용한계(2개 비교 시)<input id="qcp_eval_cvThreshold" class="txt" type="number" min="0" step="0.1" value="5" placeholder="5"></label></div>
@@ -1129,6 +1151,10 @@
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qce_eval_date" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qce_eval_datePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
         </div>
         <div class="row">
+          <label style="flex:1 1 260px">기관명<input id="qce_eval_institution" class="txt" type="text" placeholder="예) OO보건환경연구원"></label>
+          <label style="flex:1 1 220px">담당자<input id="qce_eval_manager" class="txt" type="text" placeholder="이름 (연락처)"></label>
+        </div>
+        <div class="row">
           <label class="drop" style="cursor:pointer;flex:1"><span>📄 계획서(HWPX) 첨부<input id="qce_eval_planFile" type="file" accept=".hwpx" hidden></span></label>
           <label class="drop" style="cursor:pointer;flex:1"><span>🧫 .eds 파일 업로드<input id="qce_eval_edsFile" type="file" accept=".eds" hidden></span></label>
         </div>
@@ -1139,6 +1165,15 @@
           <label style="flex:1 1 280px">평가방법<select id="qce_eval_method" class="txt"><option value="">선택</option><option value="핵산증폭시약 비교시험(Parallel Test)">핵산증폭시약 비교시험(Parallel Test)</option><option value="개별검사 핵산증폭시약 변경 성능평가">개별검사 핵산증폭시약 변경 성능평가</option><option value="취합검사 핵산증폭시약 성능평가">취합검사 핵산증폭시약 성능평가</option><option value="핵산증폭장비 호환성평가">핵산증폭장비 호환성평가</option><option value="핵산추출시약 및 장비 변경평가">핵산추출시약 및 장비 변경평가</option><option value="기타">기타</option></select></label>
         </div>
         <label>평가물질정보<textarea id="qce_eval_material" class="txt" rows="2" placeholder="예) 추출시약: QIAamp Viral RNA Mini kit (Lot2026A) → NucleoMag 96 Virus kit (Lot2026B)"></textarea></label>
+        <div class="row">
+          <label style="flex:1">추출장비<input id="qce_eval_extEquip" class="txt" type="text" placeholder="예) Manual"></label>
+          <label style="flex:1">추출시약<input id="qce_eval_extReagent" class="txt" type="text" list="qcrReagentNamesExt"></label>
+        </div>
+        <div class="row">
+          <label style="flex:1">증폭장비<input id="qce_eval_ampEquip" class="txt" type="text" placeholder="예) AB 7500 Fast"></label>
+          <label style="flex:1">증폭시약<input id="qce_eval_ampReagent" class="txt" type="text" list="qcrReagentNamesAmp"></label>
+        </div>
+        <label>증폭조건<textarea id="qce_eval_ampCondition" class="txt" rows="2" placeholder="예) RT 50℃ 15m 1Cycle / D 95℃ 3m 1Cycle / pAmp 95℃ 5s·60℃ 40s 5Cycle / Amp 95℃ 5s·60℃ 40s 40Cycle"></textarea></label>
         <div class="scroll" id="qce_eval_edsTable"></div>
         <div class="scroll" id="qce_eval_wellTags"></div>
         <div class="row"><label style="flex:0 0 260px">판정기준치 — CV% 허용한계(2개 비교 시)<input id="qce_eval_cvThreshold" class="txt" type="number" min="0" step="0.1" value="5" placeholder="5"></label></div>

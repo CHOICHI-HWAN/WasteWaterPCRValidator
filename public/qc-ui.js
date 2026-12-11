@@ -638,9 +638,16 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
       $(`${prefix}_author`).value = '김검사';
       $(`${prefix}_date`).value = todayStr();
       $(`${prefix}_datePick`).value = todayStr();
+      $(`${prefix}_institution`).value = 'OO보건환경연구원';
+      $(`${prefix}_manager`).value = '이담당 (000-000-0000)';
       $(`${prefix}_evaluator`).value = '박평가관';
       $(`${prefix}_timing`).value = '2026-12 정기평가';
       $(`${prefix}_method`).value = '핵산추출시약 및 장비 변경평가';
+      $(`${prefix}_extEquip`).value = 'Manual';
+      $(`${prefix}_extReagent`).value = 'QIAamp Viral RNA Mini kit → NucleoMag 96 Virus kit';
+      $(`${prefix}_ampEquip`).value = 'AB 7500 Fast';
+      $(`${prefix}_ampReagent`).value = '(코젠) PowerChek SARS-CoV-2 Real-time PCR kit';
+      $(`${prefix}_ampCondition`).value = 'RT 50℃ 15m 1Cycle / D 95℃ 3m 1Cycle / pAmp 95℃ 5s·60℃ 40s 5Cycle / Amp 95℃ 5s·60℃ 40s 40Cycle';
       $(`${prefix}_extRepeat`).value = '2';
       $(`${prefix}_ampRepeat`).value = '';
       $(`${prefix}_materialType`).value = '표준물질(Reference Material)';
@@ -696,15 +703,20 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
     const d = {
       author: $(`${prefix}_author`).value.trim(),
       date: $(`${prefix}_date`).value,
+      institution: $(`${prefix}_institution`).value.trim(),
+      manager: $(`${prefix}_manager`).value.trim(),
       evaluator: $(`${prefix}_evaluator`).value.trim(),
       timing: $(`${prefix}_timing`).value,
       method: $(`${prefix}_method`).value,
+      extEquip: $(`${prefix}_extEquip`).value.trim(),
+      extReagent: $(`${prefix}_extReagent`).value.trim(),
+      ampEquip: $(`${prefix}_ampEquip`).value.trim(),
+      ampReagent: $(`${prefix}_ampReagent`).value.trim(),
+      ampCondition: $(`${prefix}_ampCondition`).value.trim(),
       planFileName, opinion: $(`${prefix}_opinion`).value.trim(), verdict: $(`${prefix}_verdict`).value,
     };
     if (topicKey === 'personnel') {
       d.disease = $(`${prefix}_disease`).value.trim();
-      d.extReagent = $(`${prefix}_extReagent`).value.trim();
-      d.ampReagent = $(`${prefix}_ampReagent`).value.trim();
     }
     if (topicKey === 'reagent') {
       d.extRepeat = $(`${prefix}_extRepeat`).value;
@@ -728,13 +740,18 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
     $(`${prefix}_author`).value = data.author || '';
     $(`${prefix}_date`).value = data.date || todayStr();
     $(`${prefix}_datePick`).value = DATE_RE.test($(`${prefix}_date`).value) ? $(`${prefix}_date`).value : todayStr();
+    $(`${prefix}_institution`).value = data.institution || '';
+    $(`${prefix}_manager`).value = data.manager || '';
     $(`${prefix}_evaluator`).value = data.evaluator || '';
     $(`${prefix}_timing`).value = data.timing || '';
     $(`${prefix}_method`).value = data.method || '';
+    $(`${prefix}_extEquip`).value = data.extEquip || '';
+    $(`${prefix}_extReagent`).value = data.extReagent || '';
+    $(`${prefix}_ampEquip`).value = data.ampEquip || '';
+    $(`${prefix}_ampReagent`).value = data.ampReagent || '';
+    $(`${prefix}_ampCondition`).value = data.ampCondition || '';
     if (topicKey === 'personnel') {
       $(`${prefix}_disease`).value = data.disease || '';
-      $(`${prefix}_extReagent`).value = data.extReagent || '';
-      $(`${prefix}_ampReagent`).value = data.ampReagent || '';
     }
     if (topicKey === 'reagent') {
       $(`${prefix}_extRepeat`).value = data.extRepeat ?? '';
