@@ -65,7 +65,7 @@ export function buildReagentModel(data) {
   const head = ['시약명', 'Lot', 'Expire date'];
   const section = (title, rows) => {
     const r = filledRows(rows);
-    return [{ t: 'h', text: title }, { t: 'table', small: true, head, rows: r.length ? r : [head.map(() => '')] }];
+    return [{ t: 'h', text: title }, { t: 'table', small: true, head, widths: [5, 2.5, 2.5], rows: r.length ? r : [head.map(() => '')] }];
   };
   return [
     { t: 'title', text: '내부정도관리(시약) 세부계획' },

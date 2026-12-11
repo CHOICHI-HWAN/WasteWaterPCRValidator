@@ -80,7 +80,7 @@ const cellHtml = (c) => (/^Undetermined|^ND/.test(c) ? `<i style="color:#666">${
 function tableHtml(b, rows) {
   const tot = b.widths?.reduce((a, c) => a + c, 0);
   const col = (k) => (tot ? ` style="width:${((b.widths[k] / tot) * 100).toFixed(1)}%"` : '');
-  return `<table class="form"${b.small ? ' style="font-size:10px"' : ''}><thead><tr>${b.head.map((h, k) => `<th${col(k)}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${cellHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<table class="form" style="${b.small ? 'font-size:10px;' : ''}${tot ? 'table-layout:fixed;' : ''}"><thead><tr>${b.head.map((h, k) => `<th${col(k)}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${cellHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 // 결재란: 맨 왼쪽 칸에 "결재", 오른쪽에 역할별 칸 (서명 · 일자는 손으로 기입하거나 인쇄 후 서명)
 function approvalHtml(b) {
