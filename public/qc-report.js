@@ -70,6 +70,7 @@ export function buildReagentModel(data) {
   return [
     { t: 'title', text: '내부정도관리(시약) 세부계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
+    { t: 'h', text: '개요' },
     planKv(data, data.materialType),
     ...section('1. 추출시약 - 기존', data.qcrExtOld),
     ...section('2. 추출시약 - 신규', data.qcrExtNew),
@@ -86,6 +87,7 @@ export function buildPersonnelModel(data) {
   return [
     { t: 'title', text: '내부정도관리(인력) 세부계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
+    { t: 'h', text: '개요' },
     planKv(data, data.material?.trim()),
     { t: 'p', small: true, text: '※ 개인정보 보호를 위해 이름은 시스템에 입력하지 않아요 — 출력한 뒤 "이름(수기 작성)" 칸에 손으로 적어 주세요.' },
     { t: 'h', text: '1. 기존 인력' },
@@ -103,6 +105,7 @@ export function buildEquipmentModel(data) {
   return [
     { t: 'title', text: '내부정도관리(장비) 세부계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
+    { t: 'h', text: '개요' },
     planKv(data, data.material?.trim()),
     { t: 'h', text: '1. 기존장비' },
     { t: 'table', small: true, head, rows: ex.length ? ex.map((n) => [n]) : [['']] },
