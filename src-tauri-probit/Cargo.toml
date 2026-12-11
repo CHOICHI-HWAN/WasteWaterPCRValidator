@@ -1,6 +1,6 @@
 [package]
 name = "heavenly-lab-probit"
-version = "0.42.3"
+version = "0.42.4"
 description = "Park&Choi Heavenly Lab(LabPhobia) - Probit(LoD) 검출한계 분석 전용"
 authors = ["치치박사&박박사"]
 license = "GPL-3.0-only"

@@ -62,19 +62,24 @@ export function buildMasterPlanModel(data) {
 // data: { author, date, timing, method, materialType, criteria, qcrExtOld/qcrExtNew/qcrAmpOld/qcrAmpNew: [[시약명,Lot,Expire date], ...] }
 export function buildReagentModel(data) {
   const head = ['시약명', 'Lot', 'Expire date'];
+  let n = 1;
   const section = (title, rows) => {
     const r = filledRows(rows);
-    return [{ t: 'h', text: title }, { t: 'table', small: true, head, widths: [5, 2.5, 2.5], rows: r.length ? r : [head.map(() => '')] }];
+    return [{ t: 'h', text: `${++n}. ${title}` }, { t: 'table', small: true, head, widths: [5, 2.5, 2.5], rows: r.length ? r : [head.map(() => '')] }];
   };
+  // 추출시약 테스트면 증폭시약-신규, 증폭시약 테스트면 추출시약-신규는 비교 대상이 아니라 뺀다(둘 다 비어 있으면 빈 서식 그대로 모두 보여 줌).
+  const has = (rows) => filledRows(rows).length > 0;
+  const extTest = has(data.qcrExtNew) && !has(data.qcrAmpNew);
+  const ampTest = has(data.qcrAmpNew) && !has(data.qcrExtNew);
   return [
     { t: 'title', text: '내부정도관리(시약) 세부계획' },
     { t: 'approval', compact: true, roles: APPROVAL_ROLES },
     { t: 'h', text: '1. 개요' },
     planKv(data, data.materialType),
-    ...section('2. 추출시약 - 기존', data.qcrExtOld),
-    ...section('3. 추출시약 - 신규', data.qcrExtNew),
-    ...section('4. 증폭시약 - 기존', data.qcrAmpOld),
-    ...section('5. 증폭시약 - 신규', data.qcrAmpNew),
+    ...section('추출시약 - 기존', data.qcrExtOld),
+    ...(ampTest ? [] : section('추출시약 - 신규', data.qcrExtNew)),
+    ...section('증폭시약 - 기존', data.qcrAmpOld),
+    ...(extTest ? [] : section('증폭시약 - 신규', data.qcrAmpNew)),
   ];
 }
 

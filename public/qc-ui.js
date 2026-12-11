@@ -351,7 +351,9 @@ function initReagentPlan({ $, saveBlob }) {
 
   function renderSimple(spec) {
     const host = document.getElementById(`${spec.id}_simple`);
-    if (emptyForced.has(spec.id)) { host.innerHTML = '<p class="note">입력 안 함(이 테스트에서는 비교 대상이 아니에요)</p>'; return; }
+    const card = host.closest('section.card');
+    if (card) card.hidden = emptyForced.has(spec.id); // 테스트에서 비교 대상이 아닌 칸은 아예 숨김
+    if (emptyForced.has(spec.id)) { host.innerHTML = ''; return; }
     const rows = sheets.get(spec.id)?.getData() ?? [];
     host.innerHTML = rows.map((row, ri) => `
       <div class="simple-row">

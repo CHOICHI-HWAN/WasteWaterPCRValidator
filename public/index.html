@@ -241,6 +241,12 @@
   /* 내부정도관리(시약/인력/장비) 테마 (슬레이트 블루) */
   body.qctheme { --bg:#f2f6fb; --card:#ffffff; --fg:#17273d; --mut:#5e7692; --line:#dde7f3; --acc:#2b6cb0; --acc2:#4299e1; --accsoft:#e6eff9; --shadow:0 8px 28px rgba(30,70,130,.09); --shadow-s:0 2px 8px rgba(30,70,130,.08); }
   @media (prefers-color-scheme: dark) { body.qctheme { --bg:#0d1621; --card:#152233; --fg:#e4edf8; --mut:#9bb3cf; --line:#223548; --acc:#7eb6f0; --acc2:#9ad0ff; --accsoft:#1c2e42; } }
+  #qcrSheets section.card[hidden] { display:none; }
+  body.qctheme { --inbg:#f3f8fd; --inbd:#c9dbee; }
+  @media (prefers-color-scheme: dark) { body.qctheme { --inbg:#1a2b3f; --inbd:#2f4a68; } }
+  body.qctheme .simple-row { background:color-mix(in srgb, var(--accsoft) 60%, var(--card)); }
+  .qcdoc-cat .jss_content tbody td, .qcdoc-cat .jss_content thead td { height:36px !important; line-height:1.4; font-size:13.5px; padding:6px 8px !important; }
+  .qcdoc-cat .jss_content td input, .qcdoc-cat .jss_content td textarea { min-height:30px; }
   body.qctheme .hero { background:linear-gradient(135deg,#1e4e8c 0%,#4299e1 100%); }
   body.qctheme .step, body.qctheme button.primary { box-shadow:0 3px 8px rgba(43,108,176,.35); }
   /* 스프레드시트(Jspreadsheet CE): 직선성 검증 탭의 표준곡선 Ct 입력(#ctSheetWrap)과 같은 방식 —
