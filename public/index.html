@@ -260,6 +260,22 @@
   .logrec-item .lr-del { flex:0 0 auto; background:none; border:0; color:var(--mut); font-size:13px; padding:4px 6px; cursor:pointer; }
   .logrec-item .lr-del:hover { color:#e5484d; }
   .logrec-empty { color:var(--mut); font-size:13px; padding:4px 2px; }
+  /* 내부정도관리 계획서(전체): 공식 서식(제목 · 결재란 · 작성일 · 감염병명/검사법명)을 그대로 입력 화면에 보여준다 */
+  .qcmaster-top { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; margin-bottom:14px; }
+  .qcmaster-date { flex:1 1 160px; padding-top:10px; font-size:14px; font-weight:700; color:var(--fg); display:flex; align-items:center; gap:8px; }
+  .qcmaster-date .dwrap input.txt { width:140px; font-weight:700; }
+  table.qcmaster-apv { flex:0 0 auto; width:auto; border-collapse:collapse; margin-left:auto; box-shadow:var(--shadow-s); border-radius:10px; overflow:hidden; }
+  table.qcmaster-apv th, table.qcmaster-apv td { border:1px solid var(--line); padding:0; }
+  table.qcmaster-apv th { background:var(--accsoft); color:var(--acc); font-weight:800; font-size:13px; padding:8px 18px; white-space:nowrap; }
+  table.qcmaster-apv td.lbl { background:var(--accsoft); color:var(--acc); font-weight:800; writing-mode:vertical-rl; text-align:center; padding:6px 4px; }
+  table.qcmaster-apv td input.txt { border:0; border-radius:0; text-align:center; width:100%; min-width:110px; height:40px; background:transparent; }
+  table.qcmaster-apv td input.txt:focus { box-shadow:none; background:var(--accsoft); }
+  table.qcmaster-kv { width:100%; border-collapse:collapse; margin-bottom:14px; box-shadow:var(--shadow-s); border-radius:10px; overflow:hidden; }
+  table.qcmaster-kv th, table.qcmaster-kv td { border:1px solid var(--line); padding:0; }
+  table.qcmaster-kv th { background:var(--accsoft); color:var(--acc); font-weight:800; font-size:13px; width:14%; white-space:nowrap; padding:0 12px; }
+  table.qcmaster-kv td { width:36%; }
+  table.qcmaster-kv td input.txt { border:0; border-radius:0; width:100%; height:42px; background:transparent; }
+  table.qcmaster-kv td input.txt:focus { box-shadow:none; background:var(--accsoft); }
   .simple-row-head b { color:var(--mut); font-size:12.5px; font-weight:700; }
   .simple-row-head .linkbtn { color:var(--bad); }
   .prntwrap { position:relative; border:1px solid var(--line); border-radius:14px; overflow:auto; background:#fff; }
@@ -836,19 +852,23 @@
   <div id="qcMasterSection" hidden>
     <section class="card">
       <div class="chead"><h2>📋 내부정도관리 계획서</h2><span class="hint">검사인력·장비·시약의 관리계획을 큰 틀에서 한 장에 정리해요. 각 대상의 자세한 내용(시약 Lot 비교, 장비 전/후 등)은 아래 🧪 시약 / 👥 인력 / 🔧 장비 탭의 "세부계획"에 딸려 있어요.</span></div>
-      <div class="row">
-        <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcMasterDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcMasterDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
+      <div class="qcmaster-top">
+        <div class="qcmaster-date">작성일<span class="dwrap"><input id="qcMasterDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcMasterDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></div>
+        <table class="qcmaster-apv">
+          <tr><td class="lbl" rowspan="2">결재</td><th>작성자</th><th>실험실책임자</th><th>운영책임자</th></tr>
+          <tr>
+            <td><input id="qcMasterAuthor" class="txt" type="text" placeholder="이름"></td>
+            <td><input id="qcMasterLabManager" class="txt" type="text" placeholder="이름"></td>
+            <td><input id="qcMasterOpManager" class="txt" type="text" placeholder="이름"></td>
+          </tr>
+        </table>
       </div>
-      <div class="row" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:8px 10px;margin-bottom:12px">
-        <label style="flex:0 0 70px;align-self:center;font-weight:700;text-align:center">결재</label>
-        <label style="flex:1 1 160px">작성자<input id="qcMasterAuthor" class="txt" type="text" placeholder="이름"></label>
-        <label style="flex:1 1 160px">실험실책임자<input id="qcMasterLabManager" class="txt" type="text" placeholder="이름"></label>
-        <label style="flex:1 1 160px">운영책임자<input id="qcMasterOpManager" class="txt" type="text" placeholder="이름"></label>
-      </div>
-      <div class="row">
-        <label style="flex:1 1 260px">감염병명<input id="qcMasterDisease" class="txt" type="text" placeholder="예) 코로나19(SARS-CoV-2)"></label>
-        <label style="flex:1 1 260px">검사법명<input id="qcMasterTestMethod" class="txt" type="text" placeholder="예) 유전자검출검사(Real-time RT-PCR)"></label>
-      </div>
+      <table class="qcmaster-kv">
+        <tr>
+          <th>감염병명</th><td><input id="qcMasterDisease" class="txt" type="text" placeholder="예) 코로나19(SARS-CoV-2)"></td>
+          <th>검사법명</th><td><input id="qcMasterTestMethod" class="txt" type="text" placeholder="예) 유전자검출검사(Real-time RT-PCR)"></td>
+        </tr>
+      </table>
       <div class="scroll" id="qcMasterSheetHost"></div>
       <label>관련문서<textarea id="qcMasterRelatedDocs" class="txt" rows="2" placeholder="예) 코로나19 실험실 진단검사 내부정도관리 지침(질병관리청, 2021.8)"></textarea></label>
     </section>
