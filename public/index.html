@@ -299,6 +299,15 @@
   .qclink-body label { display:block; font-weight:800; font-size:13px; color:var(--acc); margin-bottom:6px; }
   .qclink-body select.txt { width:100%; max-width:420px; }
   .qclink-body .note { margin:6px 0 0; }
+  /* 세부계획(시약/인력/장비) 입력 카드도 계획서(전체)처럼 종이 문서 느낌으로 — 내부 입력칸·버튼 구조는 그대로 두고, 바깥 틀만 흰 배경·검은 얇은 테두리·그림자 없음으로 바꾼다 */
+  .qcplan-doc { background:#fff; border:1px solid #222; border-radius:2px; box-shadow:none; color:#1a1a1a; }
+  .qcplan-doc .chead h2 { color:inherit; }
+  .qcplan-doc .chead .hint { color:#555; }
+  .qcplan-doc .note { color:#555; }
+  @media (prefers-color-scheme: dark) {
+    .qcplan-doc { background:#1e1e1e; border-color:#999; color:#eee; }
+    .qcplan-doc .chead .hint, .qcplan-doc .note { color:#aaa; }
+  }
   @media (prefers-color-scheme: dark) {
     .qcdoc { background:#1e1e1e; color:#eee; }
     .qcdoc-mgmt, .qcdoc-cat, .qcdoc-related { border-color:#999; }
@@ -944,7 +953,7 @@
       <button id="qcrPhaseEval" role="tab">✅ 평가결과</button>
     </div>
     <div id="qcrPlanPanel">
-      <section class="card">
+      <section class="card qcplan-doc">
         <div class="chead"><h2>🧪 내부정도관리(시약) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 시약 세부계획이에요. 간편 입력 또는 스프레드시트로 기존시약·신규시약을 입력해요. 시약명은 입력하면 검색되고, 목록에서 골라 쓸 수도 있어요.</span></div>
         <div class="qclink">
           <span class="qclink-ico">🔗</span>
@@ -1106,7 +1115,7 @@
       <button id="qcpPhaseEval" role="tab">✅ 평가결과</button>
     </div>
     <div id="qcpPlanPanel">
-      <section class="card">
+      <section class="card qcplan-doc">
         <div class="chead"><h2>👥 내부정도관리(인력) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 인력 세부계획이에요. 개인정보 보호를 위해 이름은 입력하지 않아요 — 인원수만 입력하고, 이름은 출력한 문서에 수기로 적어요.</span></div>
         <div class="qclink">
           <span class="qclink-ico">🔗</span>
@@ -1243,7 +1252,7 @@
       <button id="qcePhaseEval" role="tab">✅ 평가결과</button>
     </div>
     <div id="qcePlanPanel">
-      <section class="card">
+      <section class="card qcplan-doc">
         <div class="chead"><h2>🔧 내부정도관리(장비) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 장비 세부계획이에요. 기존장비·신규장비의 장비명을 입력해요. 행을 추가해 여러 대를 적을 수 있어요.</span></div>
         <div class="qclink">
           <span class="qclink-ico">🔗</span>
