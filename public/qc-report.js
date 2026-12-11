@@ -7,30 +7,33 @@ import { renderPages, buildHwpx } from './eds-report.js';
 
 const APPROVAL_ROLES = ['실무자', '중간관리자', '관리자'];
 const authorLine = (data) => ({ t: 'p', small: true, center: true, text: `작성자: ${data.author || '–'}  ·  작성일: ${data.date || '–'}` });
-// 평가시점·평가방법·평가물질·평가기준: 값이 있는 항목만 한 줄로 이어 붙인다(전부 비었으면 줄 자체를 만들지 않는다).
-const planInfoLine = (parts) => {
-  const filled = parts.filter(([, v]) => String(v ?? '').trim() !== '');
-  if (!filled.length) return null;
-  return { t: 'p', small: true, center: true, text: filled.map(([label, v]) => `${label}: ${v}`).join('  ·  ') };
-};
 const filledRows = (rows) => (rows || []).filter((r) => r.some((v) => String(v ?? '').trim() !== ''));
 
 // 평가기준(정성/정량/정성+정량)에 따른 판정기준치를 한 줄로 요약한다 — 값이 비어 있으면(평가기준 미선택 등) 아예 줄을 만들지 않는다.
 const QUANT_METHOD_LABEL = { CV: '변이계수(CV)', SD: '표준편차(SD)', ttest: 't-검정', ANOVA: 'ANOVA' };
-function criteriaDetailLine(data) {
+function criteriaParts(data) {
   const parts = [];
   if (data.criteria === '정성평가' || data.criteria === '정성+정량평가') {
-    parts.push(`정성평가: 양성 일치율 ${data.qualPosRate ?? 100}% / 음성 일치율 ${data.qualNegRate ?? 100}%`);
+    parts.push(['정성평가', `양성 일치율 ${data.qualPosRate ?? 100}% / 음성 일치율 ${data.qualNegRate ?? 100}%`]);
   }
   if (data.criteria === '정량평가' || data.criteria === '정성+정량평가') {
     const m = data.quantMethod;
-    if (m === 'CV') parts.push(`정량평가(${QUANT_METHOD_LABEL.CV}): CV ${data.quantCv ?? 5}% 미만`);
-    else if (m === 'SD') parts.push(`정량평가(${QUANT_METHOD_LABEL.SD}): ±${data.quantSd ?? 2}SD 이내`);
-    else if (m === 'ttest') parts.push(`정량평가(${QUANT_METHOD_LABEL.ttest}): 신뢰도 ${data.quantConfidence ?? 95}%(α=${data.quantConfidence === '90' ? '0.1' : '0.05'})`);
-    else if (m === 'ANOVA') parts.push(`정량평가(${QUANT_METHOD_LABEL.ANOVA}): 유의수준 α=${data.quantAlpha ?? 0.05}`);
+    if (m === 'CV') parts.push([`정량평가(${QUANT_METHOD_LABEL.CV})`, `CV ${data.quantCv ?? 5}% 미만`]);
+    else if (m === 'SD') parts.push([`정량평가(${QUANT_METHOD_LABEL.SD})`, `±${data.quantSd ?? 2}SD 이내`]);
+    else if (m === 'ttest') parts.push([`정량평가(${QUANT_METHOD_LABEL.ttest})`, `신뢰도 ${data.quantConfidence ?? 95}%(α=${data.quantConfidence === '90' ? '0.1' : '0.05'})`]);
+    else if (m === 'ANOVA') parts.push([`정량평가(${QUANT_METHOD_LABEL.ANOVA})`, `유의수준 α=${data.quantAlpha ?? 0.05}`]);
   }
+  return parts;
+}
+function criteriaDetailLine(data) {
+  const parts = criteriaParts(data);
   if (!parts.length) return null;
-  return { t: 'p', small: true, center: true, text: parts.join('  ·  ') };
+  return { t: 'p', small: true, center: true, text: parts.map(([l, v]) => `${l}: ${v}`).join('  ·  ') };
+}
+// 세부계획 머리 정보를 한글 서식처럼 "항목 | 값" 표로 만든다(미리보기·HWPX 공통). 비어 있는 항목은 "–"로 둔다.
+function planKv(data, material) {
+  const rows = [['작성자', data.author || '–'], ['작성일', data.date || '–'], ['평가시점', data.timing || '–'], ['평가방법', data.method || '–'], ['평가물질', material || '–'], ['평가기준', data.criteria || '–'], ...criteriaParts(data)];
+  return { t: 'kv', rows };
 }
 
 // 전체 계획서(큰 틀): 검사인력·장비·시약 관리계획을 한 장에 정리한다. 시약/인력/장비 "세부계획"은 이 문서 아래에 딸린다.
@@ -64,14 +67,10 @@ export function buildReagentModel(data) {
     const r = filledRows(rows);
     return [{ t: 'h', text: title }, { t: 'table', small: true, head, rows: r.length ? r : [head.map(() => '')] }];
   };
-  const info = planInfoLine([['평가시점', data.timing], ['평가방법', data.method], ['평가물질', data.materialType], ['평가기준', data.criteria]]);
-  const detail = criteriaDetailLine(data);
   return [
     { t: 'title', text: '내부정도관리(시약) 세부계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
-    authorLine(data),
-    ...(info ? [info] : []),
-    ...(detail ? [detail] : []),
+    planKv(data, data.materialType),
     ...section('1. 추출시약 - 기존', data.qcrExtOld),
     ...section('2. 추출시약 - 신규', data.qcrExtNew),
     ...section('3. 증폭시약 - 기존', data.qcrAmpOld),
@@ -84,15 +83,10 @@ export function buildReagentModel(data) {
 export function buildPersonnelModel(data) {
   const head = ['구분', '역할', '인원수', '이름(수기 작성)'];
   const row = (g, role, n) => [g, role, String(n || 0), ''];
-  const info = planInfoLine([['평가시점', data.timing], ['평가방법', data.method], ['평가기준', data.criteria]]);
-  const detail = criteriaDetailLine(data);
   return [
     { t: 'title', text: '내부정도관리(인력) 세부계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
-    authorLine(data),
-    ...(info ? [info] : []),
-    ...(detail ? [detail] : []),
-    ...(data.material?.trim() ? [{ t: 'p', small: true, text: `평가물질: ${data.material.trim()}` }] : []),
+    planKv(data, data.material?.trim()),
     { t: 'p', small: true, text: '※ 개인정보 보호를 위해 이름은 시스템에 입력하지 않아요 — 출력한 뒤 "이름(수기 작성)" 칸에 손으로 적어 주세요.' },
     { t: 'h', text: '1. 기존 인력' },
     { t: 'table', small: true, head, rows: [row('기존', '주실험자', data.existingMain), row('기존', '대체자', data.existingSub)] },
@@ -106,15 +100,10 @@ export function buildEquipmentModel(data) {
   const head = ['장비명'];
   const ex = (data.existing || []).filter((n) => String(n ?? '').trim());
   const nw = (data.new || []).filter((n) => String(n ?? '').trim());
-  const info = planInfoLine([['평가시점', data.timing], ['평가방법', data.method], ['평가기준', data.criteria]]);
-  const detail = criteriaDetailLine(data);
   return [
     { t: 'title', text: '내부정도관리(장비) 세부계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
-    authorLine(data),
-    ...(info ? [info] : []),
-    ...(detail ? [detail] : []),
-    ...(data.material?.trim() ? [{ t: 'p', small: true, text: `평가물질: ${data.material.trim()}` }] : []),
+    planKv(data, data.material?.trim()),
     { t: 'h', text: '1. 기존장비' },
     { t: 'table', small: true, head, rows: ex.length ? ex.map((n) => [n]) : [['']] },
     { t: 'h', text: '2. 신규장비' },
