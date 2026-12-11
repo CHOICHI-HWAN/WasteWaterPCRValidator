@@ -260,26 +260,43 @@
   .logrec-item .lr-del { flex:0 0 auto; background:none; border:0; color:var(--mut); font-size:13px; padding:4px 6px; cursor:pointer; }
   .logrec-item .lr-del:hover { color:#e5484d; }
   .logrec-empty { color:var(--mut); font-size:13px; padding:4px 2px; }
-  /* 내부정도관리 계획서(전체): 공식 서식(제목 · 결재란 · 작성일 · 감염병명/검사법명)을 그대로 입력 화면에 보여준다 */
-  .qcmaster-top { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; margin-bottom:14px; }
-  .qcmaster-date { flex:1 1 160px; padding-top:10px; font-size:14px; font-weight:700; color:var(--fg); display:flex; align-items:center; gap:8px; }
-  .qcmaster-date .dwrap input.txt { width:140px; font-weight:700; }
-  table.qcmaster-apv { flex:0 0 auto; width:auto; border-collapse:collapse; margin-left:auto; box-shadow:var(--shadow-s); border-radius:10px; overflow:hidden; }
-  table.qcmaster-apv th, table.qcmaster-apv td { border:1px solid var(--line); padding:0; }
-  table.qcmaster-apv th { background:var(--accsoft); color:var(--acc); font-weight:800; font-size:13px; padding:8px 18px; white-space:nowrap; }
-  table.qcmaster-apv td.lbl { background:var(--accsoft); color:var(--acc); font-weight:800; writing-mode:vertical-rl; text-align:center; padding:6px 4px; }
-  table.qcmaster-apv td input.txt { border:0; border-radius:0; text-align:center; width:100%; min-width:110px; height:40px; background:transparent; }
-  table.qcmaster-apv td input.txt:focus { box-shadow:none; background:var(--accsoft); }
-  table.qcmaster-kv { width:100%; border-collapse:collapse; margin-bottom:14px; box-shadow:var(--shadow-s); border-radius:10px; overflow:hidden; }
-  table.qcmaster-kv th, table.qcmaster-kv td { border:1px solid var(--line); padding:0; }
-  table.qcmaster-kv th { background:var(--accsoft); color:var(--acc); font-weight:800; font-size:13px; width:14%; white-space:nowrap; padding:0 12px; }
-  table.qcmaster-kv td { width:36%; }
-  table.qcmaster-kv td input.txt { border:0; border-radius:0; width:100%; height:42px; background:transparent; }
-  table.qcmaster-kv td input.txt:focus { box-shadow:none; background:var(--accsoft); }
-  .qcmaster-cat { margin-bottom:16px; }
-  .qcmaster-cat-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
-  .qcmaster-cat-head h3 { margin:0; font-size:14px; font-weight:800; color:var(--acc); background:var(--accsoft); padding:4px 14px; border-radius:999px; }
-  .qcmaster-cat-head .row button { font-size:12.5px; padding:6px 10px; }
+  /* 내부정도관리 계획서(전체): 보내주신 공식 한글(HWP) 서식 사진 그대로, 웹 화면도 종이 문서처럼 흑백 테두리로 보여준다.
+     (파란 강조색·알약 배지·카드 그림자는 이 문서 영역 안에서는 쓰지 않는다 — 실제 문서 편집기에 가깝게.) */
+  .qcdoc { background:#fff; border:2px solid #222; border-radius:2px; box-shadow:none; padding:30px 34px; color:#1a1a1a; }
+  .qcdoc-title { margin:0 0 22px; text-align:center; font-size:26px; font-weight:800; letter-spacing:2px; color:inherit; }
+  .qcdoc-top { display:flex; gap:18px; align-items:stretch; flex-wrap:wrap; margin-bottom:0; border:1px solid #222; border-bottom:0; }
+  .qcdoc-date { flex:1 1 160px; padding:14px 16px; font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .qcdoc-date .dwrap input.txt { width:140px; font-weight:700; border:0; border-bottom:1px solid #222; border-radius:0; background:transparent; }
+  table.qcdoc-apv { flex:0 0 auto; width:auto; border-collapse:collapse; margin-left:auto; }
+  table.qcdoc-apv th, table.qcdoc-apv td { border:1px solid #222; padding:0; }
+  table.qcdoc-apv th { background:#f0f0f0; color:#222; font-weight:800; font-size:13px; padding:8px 18px; white-space:nowrap; }
+  table.qcdoc-apv td.lbl { background:#f0f0f0; color:#222; font-weight:800; writing-mode:vertical-rl; text-align:center; padding:6px 4px; }
+  table.qcdoc-apv td input.txt { border:0; border-radius:0; text-align:center; width:100%; min-width:110px; height:40px; background:transparent; }
+  table.qcdoc-apv td input.txt:focus { box-shadow:none; background:#f0f0f0; }
+  table.qcdoc-kv { width:100%; border-collapse:collapse; margin-bottom:0; border:1px solid #222; border-top:0; }
+  table.qcdoc-kv th, table.qcdoc-kv td { border:1px solid #222; padding:0; }
+  table.qcdoc-kv th { background:#f0f0f0; color:#222; font-weight:800; font-size:13px; width:14%; white-space:nowrap; padding:0 12px; }
+  table.qcdoc-kv td { width:36%; }
+  table.qcdoc-kv td input.txt { border:0; border-radius:0; width:100%; height:42px; background:transparent; }
+  table.qcdoc-kv td input.txt:focus { box-shadow:none; background:#f0f0f0; }
+  /* 관리대상(검사인력/장비/시약)은 사진처럼 왼쪽에 세로로 긴 라벨 칸을 두고, 그 옆에 실제 입력 표(행 추가 가능)를 둔다 */
+  .qcdoc-mgmt { display:flex; flex-direction:column; border:1px solid #222; border-top:0; }
+  .qcdoc-cat { display:flex; align-items:stretch; border-top:1px solid #222; }
+  .qcdoc-cat:first-child { border-top:0; }
+  .qcdoc-catlabel { flex:0 0 72px; background:#f0f0f0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:10px 4px; border-right:1px solid #222; font-weight:800; font-size:14px; text-align:center; }
+  .qcdoc-catlabel .qcdoc-catbtns { display:flex; flex-direction:column; gap:3px; }
+  .qcdoc-catlabel button { font-size:14px; line-height:1; padding:3px 6px; border-radius:4px; background:#fff; border:1px solid #999; cursor:pointer; }
+  .qcdoc-sheet { flex:1; min-width:0; overflow-x:auto; }
+  .qcdoc-related { display:flex; align-items:flex-start; gap:0; border:1px solid #222; border-top:0; }
+  .qcdoc-related > span { flex:0 0 100px; background:#f0f0f0; font-weight:800; font-size:13px; padding:10px 12px; border-right:1px solid #222; }
+  .qcdoc-related textarea { flex:1; border:0; border-radius:0; resize:vertical; background:transparent; }
+  @media (prefers-color-scheme: dark) {
+    .qcdoc { background:#1e1e1e; border-color:#999; color:#eee; }
+    .qcdoc-top, .qcdoc-kv, .qcdoc-mgmt, .qcdoc-related { border-color:#999; }
+    table.qcdoc-apv th, table.qcdoc-apv td.lbl, table.qcdoc-kv th, .qcdoc-catlabel, .qcdoc-related > span { background:#2b2b2b; color:#eee; }
+    table.qcdoc-apv th, table.qcdoc-apv td, table.qcdoc-kv th, table.qcdoc-kv td, .qcdoc-cat, .qcdoc-catlabel, .qcdoc-related > span { border-color:#999; }
+    .qcdoc-catlabel button { background:#2b2b2b; border-color:#777; color:#eee; }
+  }
   .simple-row-head b { color:var(--mut); font-size:12.5px; font-weight:700; }
   .simple-row-head .linkbtn { color:var(--bad); }
   .prntwrap { position:relative; border:1px solid var(--line); border-radius:14px; overflow:auto; background:#fff; }
@@ -854,11 +871,12 @@
   </div>
 
   <div id="qcMasterSection" hidden>
-    <section class="card">
-      <div class="chead"><h2>📋 내부정도관리 계획서</h2><span class="hint">검사인력·장비·시약의 관리계획을 큰 틀에서 한 장에 정리해요. 각 대상의 자세한 내용(시약 Lot 비교, 장비 전/후 등)은 아래 🧪 시약 / 👥 인력 / 🔧 장비 탭의 "세부계획"에 딸려 있어요.</span></div>
-      <div class="qcmaster-top">
-        <div class="qcmaster-date">작성일<span class="dwrap"><input id="qcMasterDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcMasterDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></div>
-        <table class="qcmaster-apv">
+    <p class="hint" style="margin-bottom:10px">검사인력·장비·시약의 관리계획을 큰 틀에서 한 장에 정리해요(실제 한글 서식과 같은 모양). 각 대상의 자세한 내용(시약 Lot 비교, 장비 전/후 등)은 아래 🧪 시약 / 👥 인력 / 🔧 장비 탭의 "세부계획"에 딸려 있어요.</p>
+    <section class="qcdoc">
+      <h1 class="qcdoc-title">내부정도관리 계획서</h1>
+      <div class="qcdoc-top">
+        <div class="qcdoc-date">작성일<span class="dwrap"><input id="qcMasterDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcMasterDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></div>
+        <table class="qcdoc-apv">
           <tr><td class="lbl" rowspan="2">결재</td><th>작성자</th><th>실험실책임자</th><th>운영책임자</th></tr>
           <tr>
             <td><input id="qcMasterAuthor" class="txt" type="text" placeholder="이름"></td>
@@ -867,27 +885,27 @@
           </tr>
         </table>
       </div>
-      <table class="qcmaster-kv">
+      <table class="qcdoc-kv">
         <tr>
           <th>감염병명</th><td><input id="qcMasterDisease" class="txt" type="text" placeholder="예) 코로나19(SARS-CoV-2)"></td>
           <th>검사법명</th><td><input id="qcMasterTestMethod" class="txt" type="text" placeholder="예) 유전자검출검사(Real-time RT-PCR)"></td>
         </tr>
       </table>
-      <div id="qcMasterCats" class="qcmaster-cats">
-        <div class="qcmaster-cat">
-          <div class="qcmaster-cat-head"><h3>검사인력</h3><div class="row" style="margin:0"><button type="button" data-madd="personnel">➕ 행 추가</button><button type="button" data-mclear="personnel">🗑️ 지우기</button></div></div>
-          <div class="scroll" id="qcMasterSheetHost_personnel"></div>
+      <div id="qcMasterCats" class="qcdoc-mgmt">
+        <div class="qcdoc-cat">
+          <div class="qcdoc-catlabel">검사인력<div class="qcdoc-catbtns"><button type="button" data-madd="personnel" title="행 추가">＋</button><button type="button" data-mclear="personnel" title="지우기">🗑️</button></div></div>
+          <div class="qcdoc-sheet" id="qcMasterSheetHost_personnel"></div>
         </div>
-        <div class="qcmaster-cat">
-          <div class="qcmaster-cat-head"><h3>장비</h3><div class="row" style="margin:0"><button type="button" data-madd="equipment">➕ 행 추가</button><button type="button" data-mclear="equipment">🗑️ 지우기</button></div></div>
-          <div class="scroll" id="qcMasterSheetHost_equipment"></div>
+        <div class="qcdoc-cat">
+          <div class="qcdoc-catlabel">장비<div class="qcdoc-catbtns"><button type="button" data-madd="equipment" title="행 추가">＋</button><button type="button" data-mclear="equipment" title="지우기">🗑️</button></div></div>
+          <div class="qcdoc-sheet" id="qcMasterSheetHost_equipment"></div>
         </div>
-        <div class="qcmaster-cat">
-          <div class="qcmaster-cat-head"><h3>시약</h3><div class="row" style="margin:0"><button type="button" data-madd="reagent">➕ 행 추가</button><button type="button" data-mclear="reagent">🗑️ 지우기</button></div></div>
-          <div class="scroll" id="qcMasterSheetHost_reagent"></div>
+        <div class="qcdoc-cat">
+          <div class="qcdoc-catlabel">시약<div class="qcdoc-catbtns"><button type="button" data-madd="reagent" title="행 추가">＋</button><button type="button" data-mclear="reagent" title="지우기">🗑️</button></div></div>
+          <div class="qcdoc-sheet" id="qcMasterSheetHost_reagent"></div>
         </div>
       </div>
-      <label>관련문서<textarea id="qcMasterRelatedDocs" class="txt" rows="2" placeholder="예) 코로나19 실험실 진단검사 내부정도관리 지침(질병관리청, 2021.8)"></textarea></label>
+      <div class="qcdoc-related"><span>관련문서</span><textarea id="qcMasterRelatedDocs" class="txt" rows="2" placeholder="예) 코로나19 실험실 진단검사 내부정도관리 지침(질병관리청, 2021.8)"></textarea></div>
     </section>
     <section class="card">
       <div class="chead"><h2>📤 계획서 저장</h2></div>
