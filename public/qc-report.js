@@ -52,7 +52,7 @@ export function buildMasterPlanModel(data) {
     filledRows(data.cats?.[key]).map((r, i) => [i === 0 ? label : '', ...r.slice(0, 5)]));
   return [
     { t: 'title', text: '내부정도관리 계획서' },
-    { t: 'approval', roles: MASTER_APPROVAL_ROLES },
+    { t: 'approval', compact: true, roles: MASTER_APPROVAL_ROLES },
     { t: 'p', small: true, text: `작성자: ${data.author || '–'}  ·  실험실책임자: ${data.labManager || '–'}  ·  운영책임자: ${data.opManager || '–'}  ·  작성일: ${data.date || '–'}` },
     { t: 'kv', rows: [['감염병명', data.disease || '–'], ['검사법명', data.testMethod || '–']] },
     { t: 'table', small: true, head, widths: [1.3, 1.5, 1.8, 3, 2.2, 2.2], rows: rows.length ? rows : [head.map(() => '')] },
@@ -69,13 +69,13 @@ export function buildReagentModel(data) {
   };
   return [
     { t: 'title', text: '내부정도관리(시약) 세부계획' },
-    { t: 'approval', roles: APPROVAL_ROLES },
-    { t: 'h', text: '개요' },
+    { t: 'approval', compact: true, roles: APPROVAL_ROLES },
+    { t: 'h', text: '1. 개요' },
     planKv(data, data.materialType),
-    ...section('1. 추출시약 - 기존', data.qcrExtOld),
-    ...section('2. 추출시약 - 신규', data.qcrExtNew),
-    ...section('3. 증폭시약 - 기존', data.qcrAmpOld),
-    ...section('4. 증폭시약 - 신규', data.qcrAmpNew),
+    ...section('2. 추출시약 - 기존', data.qcrExtOld),
+    ...section('3. 추출시약 - 신규', data.qcrExtNew),
+    ...section('4. 증폭시약 - 기존', data.qcrAmpOld),
+    ...section('5. 증폭시약 - 신규', data.qcrAmpNew),
   ];
 }
 
@@ -86,13 +86,13 @@ export function buildPersonnelModel(data) {
   const row = (g, role, n) => [g, role, String(n || 0), ''];
   return [
     { t: 'title', text: '내부정도관리(인력) 세부계획' },
-    { t: 'approval', roles: APPROVAL_ROLES },
-    { t: 'h', text: '개요' },
+    { t: 'approval', compact: true, roles: APPROVAL_ROLES },
+    { t: 'h', text: '1. 개요' },
     planKv(data, data.material?.trim()),
     { t: 'p', small: true, text: '※ 개인정보 보호를 위해 이름은 시스템에 입력하지 않아요 — 출력한 뒤 "이름(수기 작성)" 칸에 손으로 적어 주세요.' },
-    { t: 'h', text: '1. 기존 인력' },
+    { t: 'h', text: '2. 기존 인력' },
     { t: 'table', small: true, head, rows: [row('기존', '주실험자', data.existingMain), row('기존', '대체자', data.existingSub)] },
-    { t: 'h', text: '2. 신규 인력' },
+    { t: 'h', text: '3. 신규 인력' },
     { t: 'table', small: true, head, rows: [row('신규', '주실험자', data.newMain), row('신규', '대체자', data.newSub)] },
   ];
 }
@@ -104,12 +104,12 @@ export function buildEquipmentModel(data) {
   const nw = (data.new || []).filter((n) => String(n ?? '').trim());
   return [
     { t: 'title', text: '내부정도관리(장비) 세부계획' },
-    { t: 'approval', roles: APPROVAL_ROLES },
-    { t: 'h', text: '개요' },
+    { t: 'approval', compact: true, roles: APPROVAL_ROLES },
+    { t: 'h', text: '1. 개요' },
     planKv(data, data.material?.trim()),
-    { t: 'h', text: '1. 기존장비' },
+    { t: 'h', text: '2. 기존장비' },
     { t: 'table', small: true, head, rows: ex.length ? ex.map((n) => [n]) : [['']] },
-    { t: 'h', text: '2. 신규장비' },
+    { t: 'h', text: '3. 신규장비' },
     { t: 'table', small: true, head, rows: nw.length ? nw.map((n) => [n]) : [['']] },
   ];
 }
