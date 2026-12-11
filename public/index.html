@@ -276,6 +276,10 @@
   table.qcmaster-kv td { width:36%; }
   table.qcmaster-kv td input.txt { border:0; border-radius:0; width:100%; height:42px; background:transparent; }
   table.qcmaster-kv td input.txt:focus { box-shadow:none; background:var(--accsoft); }
+  .qcmaster-cat { margin-bottom:16px; }
+  .qcmaster-cat-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .qcmaster-cat-head h3 { margin:0; font-size:14px; font-weight:800; color:var(--acc); background:var(--accsoft); padding:4px 14px; border-radius:999px; }
+  .qcmaster-cat-head .row button { font-size:12.5px; padding:6px 10px; }
   .simple-row-head b { color:var(--mut); font-size:12.5px; font-weight:700; }
   .simple-row-head .linkbtn { color:var(--bad); }
   .prntwrap { position:relative; border:1px solid var(--line); border-radius:14px; overflow:auto; background:#fff; }
@@ -869,7 +873,20 @@
           <th>검사법명</th><td><input id="qcMasterTestMethod" class="txt" type="text" placeholder="예) 유전자검출검사(Real-time RT-PCR)"></td>
         </tr>
       </table>
-      <div class="scroll" id="qcMasterSheetHost"></div>
+      <div id="qcMasterCats" class="qcmaster-cats">
+        <div class="qcmaster-cat">
+          <div class="qcmaster-cat-head"><h3>검사인력</h3><div class="row" style="margin:0"><button type="button" data-madd="personnel">➕ 행 추가</button><button type="button" data-mclear="personnel">🗑️ 지우기</button></div></div>
+          <div class="scroll" id="qcMasterSheetHost_personnel"></div>
+        </div>
+        <div class="qcmaster-cat">
+          <div class="qcmaster-cat-head"><h3>장비</h3><div class="row" style="margin:0"><button type="button" data-madd="equipment">➕ 행 추가</button><button type="button" data-mclear="equipment">🗑️ 지우기</button></div></div>
+          <div class="scroll" id="qcMasterSheetHost_equipment"></div>
+        </div>
+        <div class="qcmaster-cat">
+          <div class="qcmaster-cat-head"><h3>시약</h3><div class="row" style="margin:0"><button type="button" data-madd="reagent">➕ 행 추가</button><button type="button" data-mclear="reagent">🗑️ 지우기</button></div></div>
+          <div class="scroll" id="qcMasterSheetHost_reagent"></div>
+        </div>
+      </div>
       <label>관련문서<textarea id="qcMasterRelatedDocs" class="txt" rows="2" placeholder="예) 코로나19 실험실 진단검사 내부정도관리 지침(질병관리청, 2021.8)"></textarea></label>
     </section>
     <section class="card">

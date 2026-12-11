@@ -5,7 +5,7 @@
 // 평가결과: 계획서(HWPX)를 첨부(참고용 — 내용을 다시 읽지는 않고 파일명만 남김)하고, 시약의 경우 .eds 파일을 올리면
 // 실제 증폭 결과 요약을 더해서 의견·판정과 함께 하나의 평가결과서로 만든다.
 // 임시저장(이 브라우저 + 로그인 시 서버 30일)과 영구저장(승인된 모두에게 공개, 되돌릴 수 없음)을 모두 지원한다.
-import { buildMasterPlanModel, buildReagentModel, buildPersonnelModel, buildEquipmentModel, buildEvalModel, compareGroups, renderPages, buildHwpx } from './qc-report.js';
+import { buildMasterPlanModel, MASTER_CATEGORIES, buildReagentModel, buildPersonnelModel, buildEquipmentModel, buildEvalModel, compareGroups, renderPages, buildHwpx } from './qc-report.js';
 import { readEds, summarize } from './eds.js';
 import { SOP_DISEASES } from './sop-data.js';
 import {
@@ -162,33 +162,29 @@ const REAGENT_SHEETS = [
     columns: REAGENT_COLUMNS, sample: [['PowerChek SARS-CoV-2 Real-time PCR kit (가상 예시)', 'LOT2026E', '2028-01-31']] },
 ];
 
-// ---------- 전체 계획서(큰 틀): 검사인력·장비·시약 관리계획을 한 장(스프레드시트)에 정리 ----------
-// 시약/인력/장비 세부계획(각 탭의 "세부계획")은 이 문서 아래에 딸린 자세한 내용이다.
+// ---------- 전체 계획서(큰 틀): 검사인력·장비·시약 관리계획을 정리 ----------
+// 각 대상(검사인력/장비/시약)을 반복해서 적지 않도록 따로따로 된 표로 입력받고, 각 표마다 행을 하나씩 추가할 수 있게 한다.
+// (관리대상 칸은 보고서를 만들 때만 앞에 붙여서 하나의 표로 합친다 — buildMasterPlanModel 참고)
 const MASTER_SHEET_COLUMNS = [
-  { title: '관리대상', width: 90 },
-  { title: '관리시점', width: 130 },
-  { title: '평가물질', width: 160 },
-  { title: '평가방법', width: 260 },
-  { title: '결과 판정기준', width: 190 },
-  { title: '부적합시 조치사항', width: 190 },
+  { title: '관리시점', width: 150 },
+  { title: '평가물질', width: 190 },
+  { title: '평가방법', width: 300 },
+  { title: '결과 판정기준', width: 220 },
+  { title: '부적합시 조치사항', width: 220 },
 ];
-const MASTER_SHEET_CATEGORIES = ['검사인력', '장비', '시약'];
-const MASTER_SHEET_ROWS_PER_CATEGORY = 3;
-function masterSheetBlankRows() {
-  return MASTER_SHEET_CATEGORIES.flatMap((cat) => Array.from({ length: MASTER_SHEET_ROWS_PER_CATEGORY }, () => [cat, '', '', '', '', '']));
-}
+function masterCatBlankRows() { return [MASTER_SHEET_COLUMNS.map(() => '')]; }
 
 function initMasterPlan({ $, saveBlob }) {
   wireDateField($, 'qcMasterDate', 'qcMasterDatePick');
-  let sheet = null;
+  const sheets = new Map();
 
-  function buildSheet() {
-    const host = $('qcMasterSheetHost');
+  function buildSheet(cat) {
+    const host = $(`qcMasterSheetHost_${cat.key}`);
     if (typeof jspreadsheet === 'undefined') { host.innerHTML = '<p class="note">스프레드시트 라이브러리를 불러오지 못했어요. 새로고침해 주세요.</p>'; return; }
     const cols = MASTER_SHEET_COLUMNS.map((c) => ({ type: 'text', title: c.title, width: c.width }));
     const r = jspreadsheet(host, {
       worksheets: [{
-        data: masterSheetBlankRows(),
+        data: masterCatBlankRows(),
         columns: cols,
         minDimensions: [cols.length, 1],
         allowInsertRow: true, allowDeleteRow: true, allowInsertColumn: false, allowDeleteColumn: false,
@@ -196,11 +192,20 @@ function initMasterPlan({ $, saveBlob }) {
       }],
       toolbar: false,
     });
-    sheet = Array.isArray(r) ? r[0] : r.worksheets?.[0] ?? r;
+    sheets.set(cat.key, Array.isArray(r) ? r[0] : r.worksheets?.[0] ?? r);
   }
-  buildSheet();
+  MASTER_CATEGORIES.forEach(buildSheet);
+
+  $('qcMasterCats').addEventListener('click', (e) => {
+    const addKey = e.target.closest('[data-madd]')?.dataset.madd;
+    if (addKey) { sheets.get(addKey)?.insertRow(); return; }
+    const clearKey = e.target.closest('[data-mclear]')?.dataset.mclear;
+    if (clearKey) { if (confirm('이 표의 내용을 모두 지울까요? 되돌릴 수 없어요.')) sheets.get(clearKey)?.setData(masterCatBlankRows()); }
+  });
 
   function collectData() {
+    const cats = {};
+    MASTER_CATEGORIES.forEach((cat) => { cats[cat.key] = sheets.get(cat.key)?.getData() ?? masterCatBlankRows(); });
     return {
       date: $('qcMasterDate').value,
       author: $('qcMasterAuthor').value.trim(),
@@ -208,9 +213,22 @@ function initMasterPlan({ $, saveBlob }) {
       opManager: $('qcMasterOpManager').value.trim(),
       disease: $('qcMasterDisease').value.trim(),
       testMethod: $('qcMasterTestMethod').value.trim(),
-      rows: sheet?.getData() ?? masterSheetBlankRows(),
+      cats,
       relatedDocs: $('qcMasterRelatedDocs').value.trim(),
     };
+  }
+  // 예전(한 표에 검사인력·장비·시약을 반복해서 적던) 형식으로 저장된 임시저장을 새 형식으로 옮겨 준다.
+  function migrateOldRows(rows) {
+    const labelToKey = Object.fromEntries(MASTER_CATEGORIES.map((c) => [c.label, c.key]));
+    const cats = {}; MASTER_CATEGORIES.forEach((c) => { cats[c.key] = []; });
+    let lastKey = null;
+    (rows || []).forEach((r) => {
+      const key = labelToKey[r[0]] ?? lastKey;
+      if (!key) return;
+      lastKey = key;
+      cats[key].push(r.slice(1));
+    });
+    return cats;
   }
   async function applyData(data) {
     $('qcMasterDate').value = data.date || todayStr();
@@ -220,7 +238,11 @@ function initMasterPlan({ $, saveBlob }) {
     $('qcMasterOpManager').value = data.opManager || '';
     $('qcMasterDisease').value = data.disease || '';
     $('qcMasterTestMethod').value = data.testMethod || '';
-    sheet?.setData(data.rows?.length ? data.rows : masterSheetBlankRows());
+    const cats = data.cats ?? migrateOldRows(data.rows);
+    MASTER_CATEGORIES.forEach((cat) => {
+      const rows = cats?.[cat.key];
+      sheets.get(cat.key)?.setData(rows?.length ? rows : masterCatBlankRows());
+    });
     $('qcMasterRelatedDocs').value = data.relatedDocs || '';
   }
   function name() { return safeName(`내부정도관리_계획서_${($('qcMasterDate').value || todayStr()).replaceAll('-', '')}`); }

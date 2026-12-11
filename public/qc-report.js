@@ -35,11 +35,18 @@ function criteriaDetailLine(data) {
 
 // 전체 계획서(큰 틀): 검사인력·장비·시약 관리계획을 한 장에 정리한다. 시약/인력/장비 "세부계획"은 이 문서 아래에 딸린다.
 const MASTER_APPROVAL_ROLES = ['작성자', '실험실책임자', '운영책임자'];
-// data: { date, disease, testMethod, rows: [[관리대상,관리시점,평가물질,평가방법,결과 판정기준,부적합시 조치사항], ...], relatedDocs }
+// 입력 화면에서는 검사인력·장비·시약을 각각 따로 된 표(+행 추가)로 입력받고, 보고서에서만 "관리대상" 칸을 앞에 붙여 하나의 표로 합친다.
+export const MASTER_CATEGORIES = [
+  { key: 'personnel', label: '검사인력' },
+  { key: 'equipment', label: '장비' },
+  { key: 'reagent', label: '시약' },
+];
+// data: { date, disease, testMethod, cats: { personnel/equipment/reagent: [[관리시점,평가물질,평가방법,결과 판정기준,부적합시 조치사항], ...] }, relatedDocs }
 export function buildMasterPlanModel(data) {
   const head = ['관리대상', '관리시점', '평가물질', '평가방법', '결과 판정기준', '부적합시 조치사항'];
   // 관리대상(검사인력·장비·시약)은 종이 서식처럼 그룹의 첫 줄에만 적고 나머지는 비워 둔다(줄마다 반복해서 지저분해 보이지 않게).
-  const rows = filledRows(data.rows).map((r, i, arr) => (i > 0 && arr[i - 1][0] === r[0] ? ['', ...r.slice(1)] : r));
+  const rows = MASTER_CATEGORIES.flatMap(({ key, label }) =>
+    filledRows(data.cats?.[key]).map((r, i) => [i === 0 ? label : '', ...r.slice(0, 5)]));
   return [
     { t: 'title', text: '내부정도관리 계획서' },
     { t: 'approval', roles: MASTER_APPROVAL_ROLES },
