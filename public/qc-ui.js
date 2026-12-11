@@ -5,7 +5,7 @@
 // 평가결과: 계획서(HWPX)를 첨부(참고용 — 내용을 다시 읽지는 않고 파일명만 남김)하고, 시약의 경우 .eds 파일을 올리면
 // 실제 증폭 결과 요약을 더해서 의견·판정과 함께 하나의 평가결과서로 만든다.
 // 임시저장(이 브라우저 + 로그인 시 서버 30일)과 영구저장(승인된 모두에게 공개, 되돌릴 수 없음)을 모두 지원한다.
-import { buildReagentModel, buildPersonnelModel, buildEquipmentModel, buildEvalModel, compareGroups, renderPages, buildHwpx } from './qc-report.js';
+import { buildMasterPlanModel, buildReagentModel, buildPersonnelModel, buildEquipmentModel, buildEvalModel, compareGroups, renderPages, buildHwpx } from './qc-report.js';
 import { readEds, summarize } from './eds.js';
 import { SOP_DISEASES } from './sop-data.js';
 import {
@@ -161,6 +161,73 @@ const REAGENT_SHEETS = [
   { id: 'qcrAmpNew', kind: 'amp', title: '증폭시약 - 신규', example: '',
     columns: REAGENT_COLUMNS, sample: [['PowerChek SARS-CoV-2 Real-time PCR kit (가상 예시)', 'LOT2026E', '2028-01-31']] },
 ];
+
+// ---------- 전체 계획서(큰 틀): 검사인력·장비·시약 관리계획을 한 장(스프레드시트)에 정리 ----------
+// 시약/인력/장비 세부계획(각 탭의 "세부계획")은 이 문서 아래에 딸린 자세한 내용이다.
+const MASTER_SHEET_COLUMNS = [
+  { title: '관리대상', width: 100 },
+  { title: '관리시점', width: 150 },
+  { title: '평가물질', width: 170 },
+  { title: '평가방법', width: 220 },
+  { title: '결과 판정기준', width: 200 },
+  { title: '부적합시 조치사항', width: 220 },
+];
+const MASTER_SHEET_CATEGORIES = ['검사인력', '장비', '시약'];
+const MASTER_SHEET_ROWS_PER_CATEGORY = 3;
+function masterSheetBlankRows() {
+  return MASTER_SHEET_CATEGORIES.flatMap((cat) => Array.from({ length: MASTER_SHEET_ROWS_PER_CATEGORY }, () => [cat, '', '', '', '', '']));
+}
+
+function initMasterPlan({ $, saveBlob }) {
+  wireDateField($, 'qcMasterDate', 'qcMasterDatePick');
+  let sheet = null;
+
+  function buildSheet() {
+    const host = $('qcMasterSheetHost');
+    if (typeof jspreadsheet === 'undefined') { host.innerHTML = '<p class="note">스프레드시트 라이브러리를 불러오지 못했어요. 새로고침해 주세요.</p>'; return; }
+    const cols = MASTER_SHEET_COLUMNS.map((c) => ({ type: 'text', title: c.title, width: c.width }));
+    const r = jspreadsheet(host, {
+      worksheets: [{
+        data: masterSheetBlankRows(),
+        columns: cols,
+        minDimensions: [cols.length, 1],
+        allowInsertRow: true, allowDeleteRow: true, allowInsertColumn: false, allowDeleteColumn: false,
+        allowRenameColumn: false, allowComments: false, columnSorting: false, columnDrag: false, rowDrag: false, search: false, tableOverflow: false, wordWrap: false,
+      }],
+      toolbar: false,
+    });
+    sheet = Array.isArray(r) ? r[0] : r.worksheets?.[0] ?? r;
+  }
+  buildSheet();
+
+  function collectData() {
+    return {
+      date: $('qcMasterDate').value,
+      disease: $('qcMasterDisease').value.trim(),
+      testMethod: $('qcMasterTestMethod').value.trim(),
+      rows: sheet?.getData() ?? masterSheetBlankRows(),
+      relatedDocs: $('qcMasterRelatedDocs').value.trim(),
+    };
+  }
+  async function applyData(data) {
+    $('qcMasterDate').value = data.date || todayStr();
+    $('qcMasterDatePick').value = DATE_RE.test($('qcMasterDate').value) ? $('qcMasterDate').value : todayStr();
+    $('qcMasterDisease').value = data.disease || '';
+    $('qcMasterTestMethod').value = data.testMethod || '';
+    sheet?.setData(data.rows?.length ? data.rows : masterSheetBlankRows());
+    $('qcMasterRelatedDocs').value = data.relatedDocs || '';
+  }
+  function name() { return safeName(`내부정도관리_계획서_${($('qcMasterDate').value || todayStr()).replaceAll('-', '')}`); }
+  async function report() { const model = buildMasterPlanModel(collectData()); return { model, pages: renderPages(model, {}) }; }
+  async function exportHwpx(nameOverride) {
+    if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패 (네트워크 확인)');
+    const { model } = await report();
+    const blob = await buildHwpx(model, {}, { JSZip });
+    saveBlob(blob, `${safeName(nameOverride) || name()}.hwpx`);
+  }
+  wireStore($, 'master-plan', 'qcMaster', { collectData, applyData });
+  return { report, exportHwpx, name, collectData };
+}
 
 function initReagentPlan({ $, saveBlob }) {
   const sheets = new Map();
@@ -396,7 +463,7 @@ function initReagentPlan({ $, saveBlob }) {
     if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패 (네트워크 확인)');
     const { model } = await report();
     const blob = await buildHwpx(model, {}, { JSZip });
-    saveBlob(blob, `${safeName(nameOverride) || name()}_계획서.hwpx`);
+    saveBlob(blob, `${safeName(nameOverride) || name()}_세부계획서.hwpx`);
   }
 
   wireStore($, 'reagent-plan', 'qcr_plan', { collectData, applyData });
@@ -459,7 +526,7 @@ function initPersonnelPlan({ $, saveBlob }) {
     if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패 (네트워크 확인)');
     const { model } = await report();
     const blob = await buildHwpx(model, {}, { JSZip });
-    saveBlob(blob, `${safeName(nameOverride) || name()}_계획서.hwpx`);
+    saveBlob(blob, `${safeName(nameOverride) || name()}_세부계획서.hwpx`);
   }
   wireStore($, 'personnel-plan', 'qcp_plan', { collectData, applyData });
   return { report, exportHwpx, name, collectData };
@@ -546,7 +613,7 @@ function initEquipmentPlan({ $, saveBlob }) {
     if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패 (네트워크 확인)');
     const { model } = await report();
     const blob = await buildHwpx(model, {}, { JSZip });
-    saveBlob(blob, `${safeName(nameOverride) || name()}_계획서.hwpx`);
+    saveBlob(blob, `${safeName(nameOverride) || name()}_세부계획서.hwpx`);
   }
   wireStore($, 'equipment-plan', 'qce_plan', { collectData, applyData });
   return { report, exportHwpx, name, collectData };
@@ -869,6 +936,7 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
 }
 
 export function initQc({ $, saveBlob }) {
+  const masterPlan = initMasterPlan({ $, saveBlob });
   const reagentPlan = initReagentPlan({ $, saveBlob });
   const personnelPlan = initPersonnelPlan({ $, saveBlob });
   const equipmentPlan = initEquipmentPlan({ $, saveBlob });
@@ -877,13 +945,16 @@ export function initQc({ $, saveBlob }) {
   const equipmentEval = initEval({ $, saveBlob }, '장비', 'qce_eval', 'equipment-eval', { withEds: true });
 
   function setSub(next) {
+    $('qcSubMaster').classList.toggle('on', next === 'master');
     $('qcSubReagent').classList.toggle('on', next === 'reagent');
     $('qcSubPersonnel').classList.toggle('on', next === 'personnel');
     $('qcSubEquipment').classList.toggle('on', next === 'equipment');
+    $('qcMasterSection').hidden = next !== 'master';
     $('qcReagentSection').hidden = next !== 'reagent';
     $('qcPersonnelSection').hidden = next !== 'personnel';
     $('qcEquipmentSection').hidden = next !== 'equipment';
   }
+  $('qcSubMaster').addEventListener('click', () => setSub('master'));
   $('qcSubReagent').addEventListener('click', () => setSub('reagent'));
   $('qcSubPersonnel').addEventListener('click', () => setSub('personnel'));
   $('qcSubEquipment').addEventListener('click', () => setSub('equipment'));
@@ -915,6 +986,7 @@ export function initQc({ $, saveBlob }) {
   $('qcr_plan_saveShared').addEventListener('click', noteNames);
 
   return {
+    master: masterPlan,
     reagent: reagentPlan, personnel: personnelPlan, equipment: equipmentPlan,
     reagentEval, personnelEval, equipmentEval,
   };

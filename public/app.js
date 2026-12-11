@@ -873,6 +873,9 @@ function qcExport(kind, mode, which) {
     catch (e) { msg.textContent = 'HWPX 내보내기 실패: ' + e.message; }
   };
 }
+const qcMasterExport = qcExport('qcMaster', 'qcMaster', 'master');
+$('qcMasterPreview').addEventListener('click', qcPreview('qcMaster', 'qcMaster', 'master', '내부정도관리 계획서(전체) · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
+$('qcMasterHwpx').addEventListener('click', qcMasterExport);
 const qcrExport = qcExport('qcr', 'qcr', 'reagent');
 const qcpExport = qcExport('qcp', 'qcp', 'personnel');
 const qceExport = qcExport('qce', 'qce', 'equipment');

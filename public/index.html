@@ -827,19 +827,55 @@
 
   <div id="panelQc" hidden>
   <div class="seg" role="tablist" aria-label="내부정도관리 종류" style="margin-bottom:16px">
+    <button id="qcSubMaster" role="tab">📋 계획서</button>
     <button id="qcSubReagent" role="tab" class="on">🧪 시약</button>
     <button id="qcSubPersonnel" role="tab">👥 인력</button>
     <button id="qcSubEquipment" role="tab">🔧 장비</button>
   </div>
 
+  <div id="qcMasterSection" hidden>
+    <section class="card">
+      <div class="chead"><h2>📋 내부정도관리 계획서</h2><span class="hint">검사인력·장비·시약의 관리계획을 큰 틀에서 한 장에 정리해요. 각 대상의 자세한 내용(시약 Lot 비교, 장비 전/후 등)은 아래 🧪 시약 / 👥 인력 / 🔧 장비 탭의 "세부계획"에 딸려 있어요.</span></div>
+      <div class="row">
+        <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcMasterDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcMasterDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
+      </div>
+      <div class="row">
+        <label style="flex:1 1 260px">감염병명<input id="qcMasterDisease" class="txt" type="text" placeholder="예) 코로나19(SARS-CoV-2)"></label>
+        <label style="flex:1 1 260px">검사법명<input id="qcMasterTestMethod" class="txt" type="text" placeholder="예) 유전자검출검사(Real-time RT-PCR)"></label>
+      </div>
+      <div class="scroll" id="qcMasterSheetHost"></div>
+      <label>관련문서<textarea id="qcMasterRelatedDocs" class="txt" rows="2" placeholder="예) 코로나19 실험실 진단검사 내부정도관리 지침(질병관리청, 2021.8)"></textarea></label>
+    </section>
+    <section class="card">
+      <div class="chead"><h2>📤 계획서 저장</h2></div>
+      <div class="row" style="margin-bottom:0">
+        <button id="qcMasterPreview" type="button">👀 미리보기 (인쇄 · PDF · PNG)</button>
+        <button id="qcMasterHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
+      </div>
+      <p class="note" id="qcMasterExpMsg"></p>
+    </section>
+    <section class="card">
+      <div class="chead"><h2>💾 임시저장 · 🌐 영구저장</h2></div>
+      <div class="row">
+        <button id="qcMaster_saveDraft" type="button">💾 임시저장</button>
+        <button id="qcMaster_newDraft" type="button">➕ 새로 시작</button>
+        <button id="qcMaster_saveShared" type="button">🌐 영구저장(공유)</button>
+      </div>
+      <p class="note">📋 임시저장 목록</p>
+      <div id="qcMaster_draftList" class="logrec-list"></div>
+      <p class="note">🌐 공유 문서함(다른 사람 포함)</p>
+      <div id="qcMaster_sharedList" class="logrec-list"></div>
+    </section>
+  </div>
+
   <div id="qcReagentSection">
     <div class="seg" role="tablist" aria-label="시약: 계획/평가결과" style="margin-bottom:16px">
-      <button id="qcrPhasePlan" role="tab" class="on">📋 계획</button>
+      <button id="qcrPhasePlan" role="tab" class="on">📋 세부계획</button>
       <button id="qcrPhaseEval" role="tab">✅ 평가결과</button>
     </div>
     <div id="qcrPlanPanel">
       <section class="card">
-        <div class="chead"><h2>🧪 내부정도관리(시약) — 계획</h2><span class="hint">간편 입력 또는 스프레드시트로 기존시약·신규시약을 입력해요. 시약명은 입력하면 검색되고, 목록에서 골라 쓸 수도 있어요.</span></div>
+        <div class="chead"><h2>🧪 내부정도관리(시약) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 시약 세부계획이에요. 간편 입력 또는 스프레드시트로 기존시약·신규시약을 입력해요. 시약명은 입력하면 검색되고, 목록에서 골라 쓸 수도 있어요.</span></div>
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qcrAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcrDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcrDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
@@ -988,12 +1024,12 @@
 
   <div id="qcPersonnelSection" hidden>
     <div class="seg" role="tablist" aria-label="인력: 계획/평가결과" style="margin-bottom:16px">
-      <button id="qcpPhasePlan" role="tab" class="on">📋 계획</button>
+      <button id="qcpPhasePlan" role="tab" class="on">📋 세부계획</button>
       <button id="qcpPhaseEval" role="tab">✅ 평가결과</button>
     </div>
     <div id="qcpPlanPanel">
       <section class="card">
-        <div class="chead"><h2>👥 내부정도관리(인력) — 계획</h2><span class="hint">개인정보 보호를 위해 이름은 입력하지 않아요 — 인원수만 입력하고, 이름은 출력한 문서에 수기로 적어요.</span></div>
+        <div class="chead"><h2>👥 내부정도관리(인력) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 인력 세부계획이에요. 개인정보 보호를 위해 이름은 입력하지 않아요 — 인원수만 입력하고, 이름은 출력한 문서에 수기로 적어요.</span></div>
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qcpAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcpDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcpDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
@@ -1117,12 +1153,12 @@
 
   <div id="qcEquipmentSection" hidden>
     <div class="seg" role="tablist" aria-label="장비: 계획/평가결과" style="margin-bottom:16px">
-      <button id="qcePhasePlan" role="tab" class="on">📋 계획</button>
+      <button id="qcePhasePlan" role="tab" class="on">📋 세부계획</button>
       <button id="qcePhaseEval" role="tab">✅ 평가결과</button>
     </div>
     <div id="qcePlanPanel">
       <section class="card">
-        <div class="chead"><h2>🔧 내부정도관리(장비) — 계획</h2><span class="hint">기존장비·신규장비의 장비명을 입력해요. 행을 추가해 여러 대를 적을 수 있어요.</span></div>
+        <div class="chead"><h2>🔧 내부정도관리(장비) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 장비 세부계획이에요. 기존장비·신규장비의 장비명을 입력해요. 행을 추가해 여러 대를 적을 수 있어요.</span></div>
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qceAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qceDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qceDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>

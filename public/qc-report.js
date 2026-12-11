@@ -33,6 +33,22 @@ function criteriaDetailLine(data) {
   return { t: 'p', small: true, center: true, text: parts.join('  ·  ') };
 }
 
+// 전체 계획서(큰 틀): 검사인력·장비·시약 관리계획을 한 장에 정리한다. 시약/인력/장비 "세부계획"은 이 문서 아래에 딸린다.
+const MASTER_APPROVAL_ROLES = ['작성자', '실험실책임자', '운영책임자'];
+// data: { date, disease, testMethod, rows: [[관리대상,관리시점,평가물질,평가방법,결과 판정기준,부적합시 조치사항], ...], relatedDocs }
+export function buildMasterPlanModel(data) {
+  const head = ['관리대상', '관리시점', '평가물질', '평가방법', '결과 판정기준', '부적합시 조치사항'];
+  const rows = filledRows(data.rows);
+  return [
+    { t: 'title', text: '내부정도관리 계획서' },
+    { t: 'approval', roles: MASTER_APPROVAL_ROLES },
+    { t: 'p', small: true, center: true, text: `작성일: ${data.date || '–'}` },
+    { t: 'table', small: true, head: ['감염병명', '검사법명'], rows: [[data.disease || '–', data.testMethod || '–']] },
+    { t: 'table', small: true, head, rows: rows.length ? rows : [head.map(() => '')] },
+    { t: 'p', small: true, text: `관련문서: ${data.relatedDocs || '–'}` },
+  ];
+}
+
 // data: { author, date, timing, method, materialType, criteria, qcrExtOld/qcrExtNew/qcrAmpOld/qcrAmpNew: [[시약명,Lot,Expire date], ...] }
 export function buildReagentModel(data) {
   const head = ['시약명', 'Lot', 'Expire date'];
@@ -43,7 +59,7 @@ export function buildReagentModel(data) {
   const info = planInfoLine([['평가시점', data.timing], ['평가방법', data.method], ['평가물질', data.materialType], ['평가기준', data.criteria]]);
   const detail = criteriaDetailLine(data);
   return [
-    { t: 'title', text: '내부정도관리(시약) 계획' },
+    { t: 'title', text: '내부정도관리(시약) 세부계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
     authorLine(data),
     ...(info ? [info] : []),
@@ -63,7 +79,7 @@ export function buildPersonnelModel(data) {
   const info = planInfoLine([['평가시점', data.timing], ['평가방법', data.method], ['평가기준', data.criteria]]);
   const detail = criteriaDetailLine(data);
   return [
-    { t: 'title', text: '내부정도관리(인력) 계획' },
+    { t: 'title', text: '내부정도관리(인력) 세부계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
     authorLine(data),
     ...(info ? [info] : []),
@@ -85,7 +101,7 @@ export function buildEquipmentModel(data) {
   const info = planInfoLine([['평가시점', data.timing], ['평가방법', data.method], ['평가기준', data.criteria]]);
   const detail = criteriaDetailLine(data);
   return [
-    { t: 'title', text: '내부정도관리(장비) 계획' },
+    { t: 'title', text: '내부정도관리(장비) 세부계획' },
     { t: 'approval', roles: APPROVAL_ROLES },
     authorLine(data),
     ...(info ? [info] : []),
