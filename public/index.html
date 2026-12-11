@@ -308,6 +308,7 @@
   .qcplan-doc .chead .hint { color:#555; }
   .qcplan-doc .note { color:#555; }
   .qcplan-doc { margin-bottom:22px; }
+  .qcsave-sep { border-top:1px dashed #999; margin:16px 0 12px; }
   .qcinline { background:#fff; border:1px solid #222; border-radius:2px; box-shadow:none; color:#1a1a1a; margin-bottom:22px; }
   .qcinline .chead { display:block; text-align:center; margin-bottom:14px; }
   .qcinline .chead h2 { font-size:20px; letter-spacing:1px; padding-bottom:8px; border-bottom:1.5px solid #222; color:inherit; }
@@ -1073,9 +1074,8 @@
           <button id="qcrHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
         </div>
         <p class="note" id="qcrExpMsg"></p>
-      </section>
-      <section class="card">
-        <div class="chead"><h2>💾 임시저장 · 🌐 영구저장</h2><span class="hint">임시저장은 이 브라우저(로그인 시 30일 서버 백업)에만, 영구저장은 승인된 모두가 볼 수 있어요(되돌릴 수 없음).</span></div>
+        <div class="qcsave-sep"></div>
+        <p class="note" style="margin:0 0 8px"><b>💾 임시저장 · 🌐 영구저장</b> — 임시저장은 이 브라우저(로그인 시 30일 서버 백업)에만, 영구저장은 승인된 모두가 볼 수 있어요(되돌릴 수 없음).</p>
         <div class="row">
           <button id="qcr_plan_saveDraft" type="button">💾 임시저장</button>
           <button id="qcr_plan_newDraft" type="button">➕ 새로 시작</button>
@@ -1195,7 +1195,7 @@
           <label style="flex:1 1 220px">평가기준<select id="qcpPlanCriteria" class="txt"><option value="">선택</option><option value="정성평가">정성평가</option><option value="정량평가">정량평가</option><option value="정성+정량평가">정성+정량평가</option></select></label>
         </div>
         <div class="row">
-          <label style="flex:1 1 100%">평가물질<textarea id="qcpPlanMaterial" class="txt" rows="2" placeholder="예) 기존 인력: 홍길동 외 1명 → 신규 인력: 김철수 외 1명"></textarea></label>
+          <label style="flex:1 1 100%">평가물질<select id="qcpPlanMaterial" class="txt"><option value="">선택</option><option value="양성검체">양성검체</option><option value="표준물질(Reference Material)">표준물질(Reference Material)</option><option value="합성물질-DNA">합성물질-DNA</option><option value="합성물질-RNA">합성물질-RNA</option></select></label>
         </div>
         <div class="row" id="qcpPlanQualBlock" hidden>
           <label style="flex:0 0 200px">양성 일치율(%)<input id="qcpPlanQualPosRate" class="txt" type="number" min="0" max="100" step="0.1" value="100"></label>
@@ -1230,9 +1230,8 @@
           <button id="qcpHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
         </div>
         <p class="note" id="qcpExpMsg"></p>
-      </section>
-      <section class="card">
-        <div class="chead"><h2>💾 임시저장 · 🌐 영구저장</h2></div>
+        <div class="qcsave-sep"></div>
+        <p class="note" style="margin:0 0 8px"><b>💾 임시저장 · 🌐 영구저장</b> — 임시저장은 이 브라우저(로그인 시 30일 서버 백업)에만, 영구저장은 승인된 모두가 볼 수 있어요(되돌릴 수 없음).</p>
         <div class="row">
           <button id="qcp_plan_saveDraft" type="button">💾 임시저장</button>
           <button id="qcp_plan_newDraft" type="button">➕ 새로 시작</button>
@@ -1334,7 +1333,7 @@
           <label style="flex:1 1 220px">평가기준<select id="qcePlanCriteria" class="txt"><option value="">선택</option><option value="정성평가">정성평가</option><option value="정량평가">정량평가</option><option value="정성+정량평가">정성+정량평가</option></select></label>
         </div>
         <div class="row">
-          <label style="flex:1 1 100%">평가물질<textarea id="qcePlanMaterial" class="txt" rows="2" placeholder="예) 기존장비: ABI 7500 Fast → 신규장비: QuantStudio 5"></textarea></label>
+          <label style="flex:1 1 100%">평가물질<select id="qcePlanMaterial" class="txt"><option value="">선택</option><option value="양성검체">양성검체</option><option value="표준물질(Reference Material)">표준물질(Reference Material)</option><option value="합성물질-DNA">합성물질-DNA</option><option value="합성물질-RNA">합성물질-RNA</option></select></label>
         </div>
         <div class="row" id="qcePlanQualBlock" hidden>
           <label style="flex:0 0 200px">양성 일치율(%)<input id="qcePlanQualPosRate" class="txt" type="number" min="0" max="100" step="0.1" value="100"></label>
@@ -1365,9 +1364,8 @@
           <button id="qceHwpx" type="button" class="primary">📥 HWPX로 내보내기</button>
         </div>
         <p class="note" id="qceExpMsg"></p>
-      </section>
-      <section class="card">
-        <div class="chead"><h2>💾 임시저장 · 🌐 영구저장</h2></div>
+        <div class="qcsave-sep"></div>
+        <p class="note" style="margin:0 0 8px"><b>💾 임시저장 · 🌐 영구저장</b> — 임시저장은 이 브라우저(로그인 시 30일 서버 백업)에만, 영구저장은 승인된 모두가 볼 수 있어요(되돌릴 수 없음).</p>
         <div class="row">
           <button id="qce_plan_saveDraft" type="button">💾 임시저장</button>
           <button id="qce_plan_newDraft" type="button">➕ 새로 시작</button>

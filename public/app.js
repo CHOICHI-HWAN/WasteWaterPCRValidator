@@ -862,23 +862,34 @@ async function logExport() {
 $('logPreview').addEventListener('click', logPreview);
 $('logHwpx').addEventListener('click', logExport);
 const qc = initQc({ $, saveBlob });
+async function qcRenderInline(kind, mode, which, scroll) {
+  const r = await qc[which].report();
+  const id = `${kind}Inline`;
+  let box = document.getElementById(id);
+  if (!box) {
+    box = document.createElement('section'); box.id = id; box.className = 'card qcinline';
+    box.innerHTML = `<div class="chead"><h2>📄 HWPX 결과 미리보기</h2><span class="hint">내보낼 HWPX와 같은 내용을 바로 보여줘요. 입력하면 자동으로 바뀌어요. (실제 한글 화면과는 약간 다를 수 있어요)</span></div><div class="qcinline-tray"><div class="paper"></div></div><div class="row" style="margin:14px 0 0;justify-content:center"><button type="button" data-a="big">🔍 크게 보기 · 인쇄 · PDF · PNG</button><button type="button" class="primary" data-a="hwpx">📥 HWPX로 내보내기</button></div>`;
+    $(`${kind}Preview`).closest('section').after(box);
+    box.querySelector('[data-a="big"]').addEventListener('click', () => { pvMode = mode; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${box.querySelector('.paper').innerHTML}</div>`; $('preview').showModal(); });
+    box.querySelector('[data-a="hwpx"]').addEventListener('click', () => $(`${kind}Hwpx`).click());
+  }
+  box.querySelector('.paper').innerHTML = r.pages.join('');
+  if (scroll) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 function qcPreview(kind, mode, which, noteText) {
   return async () => {
     const msg = $(`${kind}ExpMsg`); msg.textContent = '';
-    try {
-      const r = await qc[which].report();
-      pvMode = mode; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`;
-      $('pvNote').innerHTML = noteText;
-      const id = `${kind}Inline`;
-      let box = document.getElementById(id);
-      if (!box) { box = document.createElement('section'); box.id = id; box.className = 'card qcinline'; $(`${kind}Preview`).closest('section').after(box); }
-      box.innerHTML = `<div class="chead"><h2>📄 미리보기</h2><span class="hint">${noteText}</span></div><div class="qcinline-tray"><div class="paper">${r.pages.join('')}</div></div><div class="row" style="margin:14px 0 0;justify-content:center"><button type="button" data-a="big">🔍 크게 보기 · 인쇄 · PDF · PNG</button><button type="button" class="primary" data-a="hwpx">📥 HWPX로 내보내기</button><button type="button" data-a="close">닫기</button></div>`;
-      box.querySelector('[data-a="big"]').addEventListener('click', () => { pvMode = mode; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`; $('preview').showModal(); });
-      box.querySelector('[data-a="hwpx"]').addEventListener('click', () => $(`${kind}Hwpx`).click());
-      box.querySelector('[data-a="close"]').addEventListener('click', () => box.remove());
-      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch (e) { msg.textContent = '미리보기 실패: ' + e.message; }
+    try { await qcRenderInline(kind, mode, which, true); }
+    catch (e) { msg.textContent = '미리보기 실패: ' + e.message; }
   };
+}
+function qcLivePreview(kind, mode, which) {
+  const panel = $(`${kind}PlanPanel`);
+  let t = null;
+  const run = () => { clearTimeout(t); t = setTimeout(() => { if (!panel.hidden && panel.offsetParent !== null) qcRenderInline(kind, mode, which, false).catch(() => {}); }, 350); };
+  panel.addEventListener('input', run); panel.addEventListener('change', run); panel.addEventListener('click', run);
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[role="tab"]')) setTimeout(run, 150); });
+  setTimeout(run, 1200);
 }
 function qcExport(kind, mode, which) {
   return async () => {
@@ -898,6 +909,7 @@ $('qcrHwpx').addEventListener('click', qcrExport);
 $('qcpPreview').addEventListener('click', qcPreview('qcp', 'qcp', 'personnel', '내부정도관리(인력) 결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
 $('qcpHwpx').addEventListener('click', qcpExport);
 $('qcePreview').addEventListener('click', qcPreview('qce', 'qce', 'equipment', '내부정도관리(장비) 결과서 · <b>HWPX로 내보내기</b>, 인쇄, PDF, PNG를 쓸 수 있어요.'));
+qcLivePreview('qcr', 'qcr', 'reagent'); qcLivePreview('qcp', 'qcp', 'personnel'); qcLivePreview('qce', 'qce', 'equipment');
 $('qceHwpx').addEventListener('click', qceExport);
 function qcEvalPreview(prefix, mode, which, noteText) {
   return async () => {
