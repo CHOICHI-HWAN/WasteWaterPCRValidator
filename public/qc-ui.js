@@ -210,6 +210,19 @@ function initReagentPlan({ $, saveBlob }) {
     REAGENT_SHEETS.forEach((s) => { sheets.get(s.id)?.setData(padded(s, s.sample)); if (mode === 'simple') renderSimple(s); });
   }
 
+  // 추출/증폭시약테스트: 비교하려는 쪽(추출 또는 증폭)만 기존·신규를 넣고, 나머지 한쪽은 기존만 넣어 변수를 고정한다
+  // (신규 쪽을 비워 둬야 "그 시약만 바꿨을 때"를 비교할 수 있다).
+  function loadReagentTest(which) {
+    const fillSheet = (id) => { const s = REAGENT_SHEETS.find((s) => s.id === id); sheets.get(id)?.setData(padded(s, s.sample)); if (mode === 'simple') renderSimple(s); };
+    if (which === 'ext') {
+      fillSheet('qcrExtOld'); fillSheet('qcrExtNew'); fillSheet('qcrAmpOld');
+      clearSheet(REAGENT_SHEETS.find((s) => s.id === 'qcrAmpNew'));
+    } else {
+      fillSheet('qcrAmpOld'); fillSheet('qcrAmpNew'); fillSheet('qcrExtOld');
+      clearSheet(REAGENT_SHEETS.find((s) => s.id === 'qcrExtNew'));
+    }
+  }
+
   function setMode(next) {
     mode = next;
     $('qcrTabSimple').classList.toggle('on', mode === 'simple');
@@ -235,20 +248,14 @@ function initReagentPlan({ $, saveBlob }) {
   REAGENT_SHEETS.forEach(buildSheet);
   setMode('simple');
 
-  // 감염병 선택(SOP 참고): 급수를 먼저 고르고, 검사법을 고르면(현재는 유전자검출검사법 하나) 그 급수·검사법에 등록된 감염병만
-  // 입력·검색(datalist) 또는 목록에서 고를 수 있다. 고른 감염병의 추출/증폭시약을 추출시약·증폭시약의 기존/신규 표에 한 번에 담을 수 있게 버튼을 보여 준다.
+  // 감염병 선택(SOP 참고): 급수를 먼저 골라도 되지만, 의무는 아니다 — 감염병을 입력·선택하면 급수를 자동으로 맞춰 준다.
+  // 검사법을 고르면(현재는 유전자검출검사법 하나) 그 검사법에 등록된 감염병만 입력·검색(datalist) 또는 목록에서 고를 수 있다.
+  // 고른 감염병의 추출/증폭시약을 추출시약·증폭시약의 기존/신규 표에 한 번에 담을 수 있게 버튼을 보여 준다.
   const diseaseLabel = (d) => d.subtype ? `${d.disease} (${d.subtype})` : d.disease;
   function refreshDiseaseList() {
     const grade = $('qcrGrade').value;
     const method = $('qcrTestMethod').value;
-    const input = $('qcrDisease');
-    if (!grade) {
-      input.value = ''; input.disabled = true; input.placeholder = '급수를 먼저 선택하세요';
-      $('qcrDiseaseList').innerHTML = '';
-      return;
-    }
-    input.disabled = false; input.placeholder = '입력하면 검색되거나 목록에서 골라요';
-    const names = [...new Set(SOP_DISEASES.filter((d) => d.grade === grade && d.method === method).map(diseaseLabel))];
+    const names = [...new Set(SOP_DISEASES.filter((d) => (!grade || d.grade === grade) && d.method === method).map(diseaseLabel))];
     $('qcrDiseaseList').innerHTML = names.map((n) => `<option value="${esc(n)}">`).join('');
   }
   refreshDiseaseList();
@@ -264,7 +271,9 @@ function initReagentPlan({ $, saveBlob }) {
     const name = $('qcrDisease').value.trim();
     const grade = $('qcrGrade').value;
     const method = $('qcrTestMethod').value;
-    const d = SOP_DISEASES.find((d) => d.grade === grade && d.method === method && diseaseLabel(d) === name);
+    let d = SOP_DISEASES.find((d) => (!grade || d.grade === grade) && d.method === method && diseaseLabel(d) === name);
+    if (!d) d = SOP_DISEASES.find((d) => d.method === method && diseaseLabel(d) === name); // 급수가 안 맞아도 이름으로 찾아 급수를 맞춰 준다
+    if (d && $('qcrGrade').value !== d.grade) { $('qcrGrade').value = d.grade; refreshDiseaseList(); }
     const host = $('qcrDiseaseInfo');
     if (!d) { host.innerHTML = ''; return; }
     const part = (label, opts, oldId, newId) => {
@@ -287,6 +296,8 @@ function initReagentPlan({ $, saveBlob }) {
   $('qcrTabSimple').addEventListener('click', () => setMode('simple'));
   $('qcrTabSheet').addEventListener('click', () => setMode('sheet'));
   $('qcrSample').addEventListener('click', loadSample);
+  $('qcrTestExt').addEventListener('click', () => loadReagentTest('ext'));
+  $('qcrTestAmp').addEventListener('click', () => loadReagentTest('amp'));
   $('qcrSheets').addEventListener('click', (e) => {
     const addId = e.target.closest('[data-add]')?.dataset.add;
     if (addId) { sheets.get(addId)?.insertRow(); if (mode === 'simple') renderSimple(REAGENT_SHEETS.find((s) => s.id === addId)); return; }

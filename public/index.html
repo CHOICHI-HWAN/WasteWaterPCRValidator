@@ -176,6 +176,12 @@
   .seg button { border:0; background:transparent; box-shadow:none; padding:7px 16px; font-size:13.5px; color:var(--mut); }
   .seg button:hover { background:transparent; transform:none; box-shadow:none; color:var(--fg); }
   .seg button.on { background:var(--card); color:var(--acc); box-shadow:var(--shadow-s); }
+  /* 도구 탭(아래에 있던 줄)을 hero 배너 오른쪽 위로 옮긴 모양 — 배경이 밝은 색이라 흰 글자로 */
+  .seg.seg-hero { margin-bottom:0; background:rgba(255,255,255,.14); flex-wrap:wrap; max-width:min(52%,480px); }
+  .seg.seg-hero button { color:rgba(255,255,255,.82); padding:6px 11px; font-size:12.5px; white-space:nowrap; }
+  .seg.seg-hero button:hover { color:#fff; }
+  .seg.seg-hero button.on { background:rgba(255,255,255,.92); color:#14313b; }
+  @media (max-width:760px) { .seg.seg-hero { max-width:100%; margin-top:10px; } .hero-in { flex-wrap:wrap; } }
   #ctSheetWrap { color-scheme:light; background:#fff; color:#000; border:1px solid var(--line); border-radius:14px; padding:10px; overflow-x:auto; }
   #ctSheetWrap .jss_content { max-width:100%; } #ctSheetWrap td { font-size:13px; font-variant-numeric:tabular-nums; }
   #ct td.conc { white-space:nowrap; }
@@ -378,6 +384,8 @@
   /* ===== 로그인·승인 게이트 (wwpcr.web.app 웹 전용, Tauri 앱은 건너뜀) ===== */
   body:not(.auth-ok) .menubar, body:not(.auth-ok) .hero, body:not(.auth-ok) .betabox, body:not(.auth-ok) .layout, body:not(.auth-ok) #landing { display:none; }
   .hero[hidden], .betabox[hidden], .layout[hidden] { display:none; }
+  /* #landing도 같은 버그 — display:flex를 직접 지정해 둬서 [hidden]보다 우선 적용돼 카드를 눌러도 안 사라지던 것을 고침 */
+  #landing[hidden] { display:none; }
   #authGate { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:var(--bg); padding:20px; }
   #authGate .box { max-width:360px; width:100%; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px 24px; text-align:center; box-shadow:0 8px 30px rgba(0,0,0,.12); }
   #authGate h1 { margin:0 0 8px; font-size:20px; color:var(--fg); }
@@ -430,12 +438,12 @@
       <h1 class="lp-title">어떤 도구를 쓸까요?</h1>
       <p class="lp-sub">카드를 하나 골라서 들어가요. 각 도구의 자세한 설명은 들어간 뒤에 볼 수 있어요.</p>
       <div class="lp-grid">
-        <button type="button" class="lp-card" data-enter="main"><span class="lp-ico">📈</span><h3>직선성 검증</h3><p>Linearity Test · 표준곡선 · 증폭효율 · 회수율</p></button>
+        <button type="button" class="lp-card" data-enter="main"><span class="lp-ico">📈</span><h3>직선성 검증</h3><p>표준곡선 · 증폭효율 · 회수율</p></button>
         <button type="button" class="lp-card" data-enter="probit"><span class="lp-ico">🧬</span><h3>Probit 분석</h3><p>검출한계(LoD) · C05 · C50 · C95</p></button>
-        <button type="button" class="lp-card" data-enter="logger"><span class="lp-ico">📓</span><h3>LabLoger</h3><p>검체 접수 → 전처리 → 핵산추출 → 유전자증폭 기록</p></button>
-        <button type="button" class="lp-card" data-enter="eds"><span class="lp-ico">🧫</span><h3>7500FAST</h3><p>Applied Biosystems 7500 Fast .eds 결과 보기</p></button>
-        <button type="button" class="lp-card" data-enter="prnt"><span class="lp-ico">🦠</span><h3>PRNT 플라크 세기</h3><p>웰 자동 검출 · 앙상블 검출 · PRNT50/80/90</p></button>
+        <button type="button" class="lp-card" data-enter="logger"><span class="lp-ico">📓</span><h3>검사일지(LabLoger)</h3><p>검체 접수 → 전처리 → 핵산추출 → 유전자증폭 기록</p></button>
+        <button type="button" class="lp-card" data-enter="eds"><span class="lp-ico">🧫</span><h3>결과정리(ABI;7500fast)</h3><p>.eds 결과 보기</p></button>
         <button type="button" class="lp-card" data-enter="qc"><span class="lp-ico">🛡️</span><h3>내부정도관리</h3><p>시약 · 인력 · 장비 계획/평가결과</p></button>
+        <button type="button" class="lp-card" data-enter="prnt"><span class="lp-ico">🦠</span><h3>PRNT 플라크 세기</h3><p>웰 자동 검출 · PRNT50/80/90</p></button>
       </div>
       <p class="lp-foot">© 2026 치치박사&amp;박박사 · GPL v3 · <a href="info.html" target="_blank" rel="noopener">ℹ️ 안내 · 다운로드 · Releases</a></p>
     </div>
@@ -461,6 +469,14 @@
           <a class="chip" href="info.html" target="_blank" rel="noopener" style="text-decoration:none;color:#fff">ℹ️ 안내 · 다운로드</a>
         </div>
       </div>
+      <div class="seg seg-hero" role="tablist" aria-label="분석 메뉴" id="mainTabs" style="margin-left:auto">
+        <button id="mtMain" role="tab" class="on">📈 직선성 검증</button>
+        <button id="mtProbit" role="tab">🧬 Probit</button>
+        <button id="mtLog" role="tab">📓 검사일지</button>
+        <button id="mtEds" role="tab">🧫 결과정리</button>
+        <button id="mtQc" role="tab">🛡️ 내부정도관리</button>
+        <button id="mtPrnt" role="tab">🦠 PRNT</button>
+      </div>
     </div>
     <svg class="wave" viewBox="0 0 1440 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34V14C120 30 240 32 360 22S600 0 720 8s240 24 360 20 240-16 360-12v18z"/></svg>
   </header>
@@ -469,14 +485,6 @@
 
   <div class="layout" hidden>
   <div id="appRoot">
-  <div class="seg" role="tablist" aria-label="분석 메뉴" id="mainTabs" style="margin-bottom:16px">
-    <button id="mtMain" role="tab" class="on">📈 직선성 검증 (Linearity Test)</button>
-    <button id="mtProbit" role="tab">🧬 Probit 분석 (LoD)</button>
-    <button id="mtLog" role="tab">📓 LabLoger</button>
-    <button id="mtEds" role="tab">🧫 7500FAST</button>
-    <button id="mtPrnt" role="tab">🦠 PRNT 플라크</button>
-    <button id="mtQc" role="tab">🛡️ 내부정도관리</button>
-  </div>
   <div id="panelMain">
   <details class="card guide" open>
     <summary>🧭 처음이세요? 이렇게 쓰시면 돼요</summary>
@@ -829,9 +837,13 @@
           <button id="qcrSample" type="button" style="align-self:flex-end">🧪 샘플 불러오기 (가상 데이터)</button>
         </div>
         <div class="row">
+          <button id="qcrTestExt" type="button">🧪 추출시약테스트(추출 기존·신규 + 증폭 기존만)</button>
+          <button id="qcrTestAmp" type="button">🧪 증폭시약테스트(증폭 기존·신규 + 추출 기존만)</button>
+        </div>
+        <div class="row">
           <label style="flex:0 0 150px">감염병 급수<select id="qcrGrade" class="txt"><option value="">선택</option><option value="제1급">제1급</option><option value="제2급">제2급</option><option value="제3급">제3급</option><option value="제4급">제4급</option></select></label>
           <label style="flex:0 0 220px">검사법<select id="qcrTestMethod" class="txt"><option value="유전자검출검사">유전자검출검사법</option></select></label>
-          <label style="flex:1 1 320px">감염병 선택(SOP 참고)<input id="qcrDisease" class="txt" type="text" list="qcrDiseaseList" placeholder="급수를 먼저 선택하세요" disabled></label>
+          <label style="flex:1 1 320px">감염병 선택(SOP 참고)<input id="qcrDisease" class="txt" type="text" list="qcrDiseaseList" placeholder="입력하면 검색되거나 목록에서 골라요(급수는 자동으로 맞춰져요)"></label>
         </div>
         <datalist id="qcrDiseaseList"></datalist>
         <div class="note" id="qcrDiseaseInfo"></div>
