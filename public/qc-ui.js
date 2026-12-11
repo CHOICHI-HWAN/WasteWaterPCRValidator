@@ -516,16 +516,57 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
   }
 
   // 시약 평가결과만: 평가기준(정성/정량/정성+정량)에 따라 일치성 입력칸·정량평가 방법 선택칸을 보여 준다.
+  function refreshCriteria() {
+    const criteria = $(`${prefix}_criteria`)?.value;
+    if (criteria === undefined) return;
+    $(`${prefix}_qualBlock`).hidden = criteria !== '정성평가' && criteria !== '정성+정량평가';
+    $(`${prefix}_quantBlock`).hidden = criteria !== '정량평가' && criteria !== '정성+정량평가';
+    renderStats();
+  }
   if (topicKey === 'reagent' && $(`${prefix}_criteria`)) {
-    const refreshCriteria = () => {
-      const criteria = $(`${prefix}_criteria`).value;
-      $(`${prefix}_qualBlock`).hidden = criteria !== '정성평가' && criteria !== '정성+정량평가';
-      $(`${prefix}_quantBlock`).hidden = criteria !== '정량평가' && criteria !== '정성+정량평가';
-      renderStats();
-    };
     $(`${prefix}_criteria`).addEventListener('change', refreshCriteria);
     $(`${prefix}_quantMethod`).addEventListener('change', renderStats);
     refreshCriteria();
+  }
+
+  // 시약 평가결과만: "샘플 평가결과 채우기" — 추출시약 비교(기존 2웰·신규 2웰) 예시를 모든 칸에 채워 넣어
+  // 웰 선택·판정까지 전체 흐름을 한 번에 보여 준다(가상 데이터, 실제 eds 파일 없이 동작).
+  if (topicKey === 'reagent' && $(`${prefix}_sample`)) {
+    $(`${prefix}_sample`).addEventListener('click', () => {
+      $(`${prefix}_author`).value = '김검사';
+      $(`${prefix}_date`).value = todayStr();
+      $(`${prefix}_datePick`).value = todayStr();
+      $(`${prefix}_evaluator`).value = '박평가관';
+      $(`${prefix}_timing`).value = '2026-12 정기평가';
+      $(`${prefix}_method`).value = '핵산추출시약 및 장비 변경평가';
+      $(`${prefix}_extRepeat`).value = '2';
+      $(`${prefix}_ampRepeat`).value = '';
+      $(`${prefix}_materialType`).value = '표준물질(Reference Material)';
+      $(`${prefix}_posCount`).value = '4';
+      $(`${prefix}_negCount`).value = '2';
+      $(`${prefix}_criteria`).value = '정성+정량평가';
+      $(`${prefix}_posMatch`).value = '4';
+      $(`${prefix}_posTotal`).value = '4';
+      $(`${prefix}_negMatch`).value = '2';
+      $(`${prefix}_negTotal`).value = '2';
+      $(`${prefix}_quantMethod`).value = 'CV';
+      refreshCriteria();
+      edsFileName = '샘플_추출시약비교.eds(가상 데이터)';
+      edsSummary = [
+        { sample: 'S1', target: 'GENE_A', n: 4, pos: 4, mean: 20.5 },
+        { sample: 'S1', target: 'IC', n: 4, pos: 4, mean: 25.15 },
+      ];
+      edsWells = [
+        { well: 'A1', sample: 'S1', targets: { GENE_A: { ct: 20.1, detected: true }, IC: { ct: 25.0, detected: true } } },
+        { well: 'A2', sample: 'S1', targets: { GENE_A: { ct: 20.4, detected: true }, IC: { ct: 25.2, detected: true } } },
+        { well: 'A3', sample: 'S1', targets: { GENE_A: { ct: 20.6, detected: true }, IC: { ct: 25.1, detected: true } } },
+        { well: 'A4', sample: 'S1', targets: { GENE_A: { ct: 20.9, detected: true }, IC: { ct: 25.3, detected: true } } },
+      ];
+      wellTags = { A1: 'ext-old', A2: 'ext-old', A3: 'ext-new', A4: 'ext-new' };
+      $(`${prefix}_opinion`).value = '추출시약(QIAamp Viral RNA Mini kit → NucleoMag 96 Virus kit) 변경 전후 Ct 값 차이가 허용범위(CV% ≤5%) 이내로 확인되어 적합으로 판정함. (샘플 데이터)';
+      $(`${prefix}_verdict`).value = '적합';
+      renderEdsTable(); renderWellTags(); renderStats(); updateFileMsg();
+    });
   }
 
   if (withEds) {
