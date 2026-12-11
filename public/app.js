@@ -865,6 +865,12 @@ async function logExport() {
 $('logPreview').addEventListener('click', logPreview);
 $('logHwpx').addEventListener('click', logExport);
 const qc = initQc({ $, saveBlob });
+// 좁은 화면(폰)에서는 종이를 794px 그대로 그린 뒤 화면 폭에 맞춰 줄여 보여 준다(데스크톱 모양 그대로, 가로로 밀어 볼 수도 있음)
+function qcFitPaper(box) {
+  const tray = box.querySelector('.qcinline-tray'); if (!tray) return;
+  const w = tray.clientWidth - 28; tray.style.setProperty('--pz', w > 0 && w < 794 ? (w / 794).toFixed(3) : '1');
+}
+window.addEventListener('resize', () => document.querySelectorAll('.qcinline').forEach(qcFitPaper));
 async function qcRenderInline(kind, mode, which, scroll) {
   const r = await qc[which].report();
   const id = `${kind}Inline`;
@@ -877,6 +883,7 @@ async function qcRenderInline(kind, mode, which, scroll) {
     box.querySelector('[data-a="hwpx"]').addEventListener('click', () => $(`${kind}Hwpx`).click());
   }
   box.querySelector('.paper').innerHTML = r.pages.join('');
+  qcFitPaper(box);
   if (scroll) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function qcPreview(kind, mode, which, noteText) {
