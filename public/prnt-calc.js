@@ -261,10 +261,15 @@ export function distanceTransform(mask, w, h) {
 // 크기가 제각각이어도 된다: 평균 크기와 비교하지 않고, 거리변환의 극대점(= 각 둥근 덩어리의 한가운데)을 센다.
 // 맞붙은 원 두 개는 잘록한 경계 때문에 극대점이 둘로 나뉘고, 그냥 큰 플라크 하나는 극대점이 하나뿐이다.
 export function countLobes(mask, w, h, opts = {}) {
-  const { minPeakFrac = 0.3, sepFrac = 0.75 } = opts;
+  const { minPeakFrac = 0.3, sepFrac = 0.75, minSplitMaxD = 2.5 } = opts;
   const dist = distanceTransform(mask, w, h);
   let maxD = 0; for (const d of dist) if (d < 1e8 && d > maxD) maxD = d;
   if (maxD <= 0) return { count: 1, peaks: [] };
+  // 아주 작거나 가느다란 덩어리(최대 거리 자체가 몇 픽셀 안 됨)는 여러 개로 쪼개 보지 않는다 — 거리변환 해상도가
+  // 너무 낮아서 "같은 거리값"인 픽셀이 길게 이어지면(예: 두께 2px짜리 가는 얼룩) 전부 극대점으로 잡혀 하나의 작은
+  // 잡음 덩어리가 수십 개의 "플라크"로 잘못 쪼개지는 버그가 있었다(실측: 2×6px 덩어리가 7개로 계산됨).
+  // 진짜로 플라크 여러 개가 맞붙었다고 자신 있게 말하려면 각 플라크의 중심(극대점)이 최소 이 정도는 떨어져 있어야 한다.
+  if (maxD < minSplitMaxD) return { count: 1, peaks: [] };
   const candidates = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x; if (!mask[i]) continue;

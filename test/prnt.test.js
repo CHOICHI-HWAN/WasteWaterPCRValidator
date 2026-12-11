@@ -137,6 +137,12 @@ const orMask = (a, b) => { const o = new Uint8Array(a.length); for (let i = 0; i
   three = orMask(three, drawCircleMask(100, 36, 46, 18, 10));
   three = orMask(three, drawCircleMask(100, 36, 74, 18, 12));
   assert.equal(countLobes(three, 100, 36).count, 3, `세 원이 맞붙었는데 ${countLobes(three, 100, 36).count}개로 셈`);
+
+  // 실사용 사진에서 확인된 버그: 두께 2px짜리 가늘고 긴 잡음 덩어리(JPEG 노이즈·반사 줄무늬)는 거리변환 극대점이
+  // 죄다 비슷한 값이라(해상도가 너무 낮음) 여러 개의 "플라크"로 잘못 쪼개졌다(예: 2×6px 덩어리가 7개로 계산됨).
+  // 최대 거리값 자체가 작은(= 가늘거나 아주 작은) 덩어리는 절대 여러 개로 쪼개면 안 된다.
+  const sliver = new Uint8Array(6 * 2).fill(1); // 6×2 가득 찬 가는 띠
+  assert.equal(countLobes(sliver, 6, 2).count, 1, `가는 잡음 띠를 여러 개로 잘못 쪼갬: ${countLobes(sliver, 6, 2).count}`);
   console.log('distanceTransform/countLobes tests passed');
 }
 
