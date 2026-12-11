@@ -938,6 +938,10 @@
       <section class="card">
         <div class="chead"><h2>🧪 내부정도관리(시약) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 시약 세부계획이에요. 간편 입력 또는 스프레드시트로 기존시약·신규시약을 입력해요. 시약명은 입력하면 검색되고, 목록에서 골라 쓸 수도 있어요.</span></div>
         <div class="row">
+          <label style="flex:1 1 320px">연결된 내부정도관리 계획서(선택)<select id="qcrMasterLink" class="txt"><option value="">선택 안 함</option></select></label>
+        </div>
+        <p class="note" id="qcrMasterLinkInfo"></p>
+        <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qcrAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcrDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcrDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
           <button id="qcrSample" type="button" style="align-self:flex-end">🧪 샘플 불러오기 (가상 데이터)</button>
@@ -1092,6 +1096,10 @@
       <section class="card">
         <div class="chead"><h2>👥 내부정도관리(인력) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 인력 세부계획이에요. 개인정보 보호를 위해 이름은 입력하지 않아요 — 인원수만 입력하고, 이름은 출력한 문서에 수기로 적어요.</span></div>
         <div class="row">
+          <label style="flex:1 1 320px">연결된 내부정도관리 계획서(선택)<select id="qcpMasterLink" class="txt"><option value="">선택 안 함</option></select></label>
+        </div>
+        <p class="note" id="qcpMasterLinkInfo"></p>
+        <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qcpAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcpDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcpDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
         </div>
@@ -1220,6 +1228,10 @@
     <div id="qcePlanPanel">
       <section class="card">
         <div class="chead"><h2>🔧 내부정도관리(장비) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 장비 세부계획이에요. 기존장비·신규장비의 장비명을 입력해요. 행을 추가해 여러 대를 적을 수 있어요.</span></div>
+        <div class="row">
+          <label style="flex:1 1 320px">연결된 내부정도관리 계획서(선택)<select id="qceMasterLink" class="txt"><option value="">선택 안 함</option></select></label>
+        </div>
+        <p class="note" id="qceMasterLinkInfo"></p>
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qceAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qceDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qceDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
