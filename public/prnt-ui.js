@@ -12,7 +12,7 @@ import { available as trainAvailable, submitTrainingSample } from './prnt-traini
 // 0.5(=127)가 평균오차·상관계수 모두 가장 낫더(sweep_threshold.mjs). 색상 임계값 방식과 달리 웰마다 자동 조정하지 않는다.
 const AI_PROB_THRESHOLD = 127;
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ANALYSIS_MAX = 1400; // 분석·표시용 캔버스 긴 변 최대 픽셀
 const WELL_LAYOUT = { 6: { rows: 2, cols: 3 }, 12: { rows: 3, cols: 4 }, 24: { rows: 4, cols: 6 } };
 // 표준 평저(flat-bottom) 배양 플레이트의 공칭 웰 지름(mm, 제조사 카탈로그 기준 — 브랜드마다 ±1mm 정도 다를 수 있어요).
@@ -654,13 +654,13 @@ export function initPrnt({ $, saveBlob }) {
     host.innerHTML = list.map((rec) => {
       const n = rec.data.wells?.length ? `웰 ${rec.data.wells.length}개 · 결과 ${rec.data.results?.length ?? 0}개` : '웰 미검출';
       return `
-      <div class="logrec-item${rec.id === activeDraftId ? ' on' : ''}" data-open="${rec.id}" role="button" tabindex="0">
+      <div class="logrec-item${rec.id === activeDraftId ? ' on' : ''}" data-open="${esc(rec.id)}" role="button" tabindex="0">
         <div class="lr-main">
           <div class="lr-title">${esc(rec.data.fileName || '(이름 없음)')}</div>
           <div class="lr-sub">마지막 저장 ${fmtTime(rec.updatedAt)}</div>
         </div>
         <span class="lr-badge">${esc(n)}</span>
-        <button type="button" class="lr-del" data-del="${rec.id}" title="목록에서 삭제">✕</button>
+        <button type="button" class="lr-del" data-del="${esc(rec.id)}" title="목록에서 삭제">✕</button>
       </div>`;
     }).join('');
   }

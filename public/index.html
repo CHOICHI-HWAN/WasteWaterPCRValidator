@@ -741,6 +741,7 @@
     <p class="fx" style="margin:0 0 12px">probit(p) = a + b · log10(농도)  ·  C<sub>p</sub> = 10<sup>(z<sub>p</sub> − a) / b</sup>  (z<sub>p</sub> = Φ<sup>−1</sup>(p), C50 = 10<sup>−a/b</sup>, C95는 z = 1.645)</p>
     <div class="row">
       <label>농도 단위<input id="pbUnit" class="txt" type="text" value="copies/µL" placeholder="예: copies/µL"></label>
+      <label>신뢰수준<select id="pbConf" class="txt"><option value="0.95">95% (기본)</option><option value="0.9">90%</option><option value="0.99">99%</option><option value="0.8">80%</option></select></label>
       <label>신뢰구간 방법<select id="pbCi" class="txt"><option value="fieller">Fieller (기본)</option><option value="profile">프로파일 우도</option></select></label>
       <button id="pbSample">🧪 샘플 불러오기</button>
       <button id="pbAdd">➕ 농도 추가</button>

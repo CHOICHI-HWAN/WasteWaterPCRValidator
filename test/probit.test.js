@@ -111,3 +111,16 @@ console.log('probit ok', { a: +f1.a.toFixed(4), b: +f1.b.toFixed(4), C05: +f1.C0
   assert.deepEqual(c.map((r) => r[0]), ['C05', 'C50', 'C95']);
   assert.ok(renderPages(m, { plot: { dataUrl: 'data:image/png;base64,AA' } }).length >= 2);
 }
+
+// ---- 신뢰수준 옵션 · 모형 검정(우도비 χ², 의사 R²) ----
+{
+  const lv = [{ conc: 1, n: 20, k: 1 }, { conc: 2, n: 20, k: 6 }, { conc: 4, n: 20, k: 14 }, { conc: 8, n: 20, k: 19 }];
+  const f95 = probitFit(lv), f99 = probitFit(lv, { conf: 0.99 }), f90 = probitFit(lv, { conf: 0.9 }), pr = probitFit(lv, { ci: 'profile', conf: 0.99 });
+  if (f95.confPct !== '95%' || f99.confPct !== '99%') throw new Error('신뢰수준 표기');
+  if (f95.a !== f99.a || f95.b !== f99.b || f95.C50.c !== f99.C50.c) throw new Error('신뢰수준이 점추정에 영향을 주면 안 돼요');
+  if (!(f99.C95.hi - f99.C95.lo > f95.C95.hi - f95.C95.lo && f95.C95.hi - f95.C95.lo > f90.C95.hi - f90.C95.lo)) throw new Error('신뢰수준이 높을수록 구간이 넓어야 해요');
+  if (!(pr.C95.hi > f95.C95.hi * 0.5 && pr.C95.lo < pr.C95.c)) throw new Error('프로파일 구간 이상');
+  if (!(f95.model.chi2 > 10 && f95.model.p < 0.001 && f95.model.coxSnell > 0 && f95.model.coxSnell < f95.model.nagelkerke && f95.model.nagelkerke <= 1)) throw new Error('모형 검정 값 이상');
+  if (probitFit(lv, { conf: 0.5 }).confPct !== '95%') throw new Error('허용하지 않는 신뢰수준은 95%로');
+  console.log('probit conf/model tests passed');
+}

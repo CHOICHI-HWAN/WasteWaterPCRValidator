@@ -3,7 +3,7 @@
 // Probit 결과 표시: 숫자 서식, 검출률 곡선 그래프(SVG)
 import { normCdf, wilson } from './probit.js';
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // 농도 표시: 유효숫자 3자리 (큰 수는 쉼표)
 export function fmtC(v) {
@@ -68,7 +68,7 @@ export function plotSvg(fit, unit = '') {
 // Dose-Response table: 확률별 용량과 95% 신뢰구간
 export function doseTable(fit, ciLabel = '') {
   const hi = new Set([0.05, 0.5, 0.95]);
-  let h = `<table class="drt"><thead><tr><th>Probability</th><th>Dose</th><th>95% CI lower</th><th>95% CI upper</th></tr></thead><tbody>`;
+  let h = `<table class="drt"><thead><tr><th>Probability</th><th>Dose</th><th>${fit.confPct} CI lower</th><th>${fit.confPct} CI upper</th></tr></thead><tbody>`;
   const rows = [];
   for (const p of PB_PROBS) {
     const c = fit.cp(p);

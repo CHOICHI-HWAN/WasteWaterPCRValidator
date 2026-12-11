@@ -74,7 +74,7 @@ const SAMPLE = {
   recSummary: { mean: 11.10, sd: 1.26, rsd: 11.32 },
 };
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DEMO_META = { // 재미로 넣은 가상 데이터 (실제 기관 아님)
   '기관명': '상상시 하수탐정 보건환경연구원', '패널 수령일': '2026. 10. 20.', '검사 수행일': '2026. 10. 21.',
   '검사 수행자': '김하수 (별명: 똥물 셜록)', '유전자증폭기모델명': 'QuantStudio 5 (애칭: 퀀트돌이)',
@@ -300,7 +300,7 @@ async function handleFile(file) {
     $('meta').textContent = Object.entries(d.meta).filter(([, v]) => v).map(([k, v]) => `${k.trim()}: ${v}`).join(' · ');
     const warn = d.cts.length !== 5 ? ` · 희석 단계가 ${d.cts.length}개로 읽혔습니다` : '';
     msg.textContent = `${file.name} 불러옴 — 표준곡선 ${d.cts.length}단계, 회수율 ${d.rec.length}반복${warn}`;
-  } catch (e) { msg.innerHTML = badge(false, '', '읽기 실패') + ' ' + e.message; }
+  } catch (e) { msg.innerHTML = badge(false, '', '읽기 실패') + ' ' + esc(e.message); }
 }
 
 // ---- 회수율 표: 방향키 이동 / 엑셀 붙여넣기 ----
@@ -673,16 +673,17 @@ function recalcPb() {
   });
   const msgs = [], clear = () => { $('pbResult').hidden = true; $('pbTable').innerHTML = ''; $('pbTiles').innerHTML = ''; $('pbDetail').innerHTML = ''; $('pbPlot').innerHTML = ''; pbLast = null; };
   if (!rows.length) { $('pbMsgs').innerHTML = '<div class="note">자료를 입력하거나 <b>샘플 불러오기</b>를 눌러 보세요.</div>'; clear(); return; }
-  const fit = probitFit(rows, { ci: $('pbCi').value });
-  fit.dropped.forEach((d) => msgs.push(`<div class="pbwarn">${d.rowNo}행은 계산에서 제외했어요 — ${badRaw[d.rowNo] ?? d.reason}</div>`));
+  const fit = probitFit(rows, { ci: $('pbCi').value, conf: $('pbConf').value });
+  fit.dropped.forEach((d) => msgs.push(`<div class="pbwarn">${d.rowNo}행은 계산에서 제외했어요 — ${esc(badRaw[d.rowNo] ?? d.reason)}</div>`));
   if (!fit.ok) { msgs.push(`<div class="pberr">${fit.reason}</div>`); $('pbMsgs').innerHTML = msgs.join(''); clear(); return; }
   fit.warnings.forEach((w) => msgs.push(`<div class="pbwarn">⚠ ${w}</div>`));
   $('pbMsgs').innerHTML = msgs.join('');
   const u = unit ? ` ${unit}` : '';
-  const tile = (lab, c, cls = '') => `<div class="tile ${cls}"><span>${lab} <small>(검출률 ${fixed(c.p * 100, 0)} %)</small></span><b>${fmtC(c.c)}</b><small>${c.bounded ? `95% 신뢰구간 ${fmtC(c.lo)} – ${fmtC(c.hi)}${u}` : '신뢰구간을 정할 수 없음'}</small></div>`;
+  const tile = (lab, c, cls = '') => `<div class="tile ${cls}"><span>${lab} <small>(검출률 ${fixed(c.p * 100, 0)} %)</small></span><b>${fmtC(c.c)}</b><small>${c.bounded ? `${fit.confPct} 신뢰구간 ${fmtC(c.lo)} – ${fmtC(c.hi)}${u}` : '신뢰구간을 정할 수 없음'}</small></div>`;
   $('pbTiles').innerHTML = tile('C05', fit.C05) + tile('C50', fit.C50) + tile('C95', fit.C95, 'eff');
   const p3 = (p) => (p === null ? '–' : p < 0.001 ? '< 0.001' : fixed(p, 3));
   $('pbDetail').innerHTML = `probit(p) = <b>${fixed(fit.a, 3)}</b> + <b>${fixed(fit.b, 3)}</b> · log10(농도) &nbsp;·&nbsp; a SE ${fixed(fit.seA, 3)}, b SE ${fixed(fit.seB, 3)} (기울기 p ${p3(fit.pSlope)})<br>` +
+    `모형 검정: 우도비 χ²(1) ${fixed(fit.model.chi2, 2)} (p = ${p3(fit.model.p)}), Cox &amp; Snell R² ${fixed(fit.model.coxSnell, 3)}${fit.model.nagelkerke === null ? '' : `, Nagelkerke R² ${fixed(fit.model.nagelkerke, 3)}`}<br>` +
     `적합도: 편차 ${fixed(fit.deviance, 2)} (자유도 ${fit.df}${fit.df > 0 ? `, p = ${p3(fit.pDev)}` : ''}), Pearson χ² ${fixed(fit.pearson, 2)}${fit.df > 0 ? ` (p = ${p3(fit.pPear)})` : ''} &nbsp;·&nbsp; 농도 수준 ${fit.used.length}개, 총 시행 ${fit.n}회, 반복 계산 ${fit.iter}회`;
   $('pbResult').hidden = false;
   $('pbPlot').innerHTML = plotSvg(fit, unit);
@@ -694,13 +695,14 @@ function recalcPb() {
 const PB_STORE_KEY = 'probit.input.v1';
 function collectPbData() {
   return {
-    unit: $('pbUnit').value, ci: $('pbCi').value,
+    unit: $('pbUnit').value, ci: $('pbCi').value, conf: $('pbConf').value,
     rows: [...pbBody.rows].map((tr) => ({ conc: tr.querySelector('.pbc').value, n: tr.querySelector('.pbn').value, k: tr.querySelector('.pbk').value })),
   };
 }
 function applyPbData(data) {
   $('pbUnit').value = data.unit ?? '';
   $('pbCi').value = data.ci ?? $('pbCi').value;
+  $('pbConf').value = data.conf ?? $('pbConf').value;
   pbBody.innerHTML = '';
   (data.rows?.length ? data.rows : Array.from({ length: 5 }, () => ({}))).forEach((r) => addPbRow({ conc: parseStrict(r.conc), n: parseStrict(r.n), k: parseStrict(r.k) }));
 }
@@ -833,7 +835,8 @@ function showLanding() {
 $('landing').addEventListener('click', (e) => { const btn = e.target.closest('.lp-card'); if (btn) { const k = btn.dataset.enter; if (k === 'biorad') { enterTool('eds'); eds.setKind('bio'); } else { enterTool(k); if (k === 'eds') eds.setKind('abi'); } } });
 $('mbHome').addEventListener('click', showLanding);
 $('pbCi').addEventListener('change', recalc);
-const pbTsv = (sep) => ['Probability', 'Dose', '95% CI lower', '95% CI upper'].join(sep) + '\n' + pbRows.map(([p, c]) => [p.toFixed(3), c.c, c.bounded ? c.lo : '', c.bounded ? c.hi : ''].join(sep)).join('\n');
+$('pbConf').addEventListener('change', recalc);
+const pbTsv = (sep) => ['Probability', 'Dose', `${pbLast?.confPct ?? '95%'} CI lower`, `${pbLast?.confPct ?? '95%'} CI upper`].join(sep) + '\n' + pbRows.map(([p, c]) => [p.toFixed(3), c.c, c.bounded ? c.lo : '', c.bounded ? c.hi : ''].join(sep)).join('\n');
 $('pbCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(pbTsv('\t')); $('pbCopy').textContent = '✅ 복사됨'; setTimeout(() => { $('pbCopy').textContent = '📋 표 복사'; }, 1500); } catch { $('pbCopy').textContent = '복사 실패'; } });
 $('pbCsv').addEventListener('click', () => saveBlob(new Blob(['\ufeff' + pbTsv(',')], { type: 'text/csv;charset=utf-8' }), 'Probit_dose_response.csv'));
 // ?only=probit 등으로 열면(Probit 전용 exe처럼 한 도구만 들어 있는 빌드용) 도구 선택 화면·다른 도구 탭·"도구 선택" 버튼을
@@ -993,7 +996,7 @@ async function downloadXlsx() {
     const blob = await buildWorkbook(window.JSZip, excelState());
     saveBlob(blob, 'BCoV_검증_엑셀.xlsx');
     msg.textContent = 'BCoV_검증_엑셀.xlsx 저장됨 · 수식이 살아 있는 엑셀 파일이에요(매크로 없음). 녹색 칸을 고치면 결과가 바로 다시 계산돼요.';
-  } catch (e) { msg.innerHTML = badge(false, '', '엑셀 만들기 실패') + ' ' + e.message; }
+  } catch (e) { msg.innerHTML = badge(false, '', '엑셀 만들기 실패') + ' ' + esc(e.message); }
 }
 // 표준곡선 그래프만 PNG로 저장 (2074×1212)
 function downloadPlotPng() {
@@ -1034,7 +1037,7 @@ async function doExport() {
     a.href = URL.createObjectURL(blob); a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     msg.textContent = `${filename} 저장됨` + (skipped.length ? ` · 채우지 못한 칸: ${skipped.join(', ')}` : '') + (isDemo() ? ` · ${DEMO_WARN}` : '');
-  } catch (e) { msg.innerHTML = badge(false, '', '내보내기 실패') + ' ' + e.message; }
+  } catch (e) { msg.innerHTML = badge(false, '', '내보내기 실패') + ' ' + esc(e.message); }
 }
 
 // 이벤트

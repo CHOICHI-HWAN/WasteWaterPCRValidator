@@ -6,7 +6,7 @@ import { parseBiorad } from './biorad.js';
 import { buildModel, renderPages, buildHwpx } from './eds-report.js';
 import { VERSION, APP_INFO } from './version.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // 임계값·베이스라인 직접 수정 잠금. 평문 비밀번호는 코드에 두지 않고 SHA-256 해시만 비교한다(완전한 보안은 아니고, 실수로 값을 건드리는 걸 막는 용도).
 const THR_LOCK_HASH = '462b01670e50875a9df97c18e87cd367dbe7fbd6f32783be20883747e37d5af6';
 async function sha256Hex(s) {

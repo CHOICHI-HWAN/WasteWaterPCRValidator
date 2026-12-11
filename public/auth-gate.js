@@ -3,6 +3,7 @@
 // 로그인·승인 게이트. wwpcr.web.app(웹)에서만 동작 — 데스크톱·안드로이드(Tauri) 앱은 건너뛴다.
 // 계정 정보(이메일·소속)는 Firestore에 저장되고, 계산 데이터는 여전히 서버에 저장되지 않는다.
 
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ADMIN_EMAILS = ['jihyunenim@gmail.com', 'c.mario8609@gmail.com'];
 
 function markReady() {
@@ -59,7 +60,7 @@ async function init() {
   function renderNeedAffiliation(user) {
     render(`
       <h1>소속 입력</h1>
-      <p>${user.email}<br>승인 요청을 위해 소속을 입력해 주세요.</p>
+      <p>${esc(user.email)}<br>승인 요청을 위해 소속을 입력해 주세요.</p>
       <input class="txt" id="affInput" placeholder="예: OO대학교병원 진단검사의학과" />
       <button class="primary" id="affSubmit">승인 요청하기</button>
       <button class="linkbtn2" id="affSignOut">다른 계정으로 로그인</button>
@@ -135,7 +136,7 @@ async function init() {
       },
       (err) => {
         console.error(err);
-        render(`<h1>오류</h1><p>승인 정보를 불러오지 못했어요.<br>${err && err.message ? err.message : err}</p>
+        render(`<h1>오류</h1><p>승인 정보를 불러오지 못했어요.<br>${esc(err && err.message ? err.message : err)}</p>
           <button class="linkbtn2" id="errSignOut">로그아웃</button>`);
         document.getElementById('errSignOut').onclick = () => signOut(auth);
       }

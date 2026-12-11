@@ -2,7 +2,7 @@
 // Copyright (C) 2026 치치박사&박박사
 // Probit 분석(LoD) 결과 보고서: 보고서 모델(eds-report.js 의 renderPages · buildHwpx 로 그리는 블록 목록)과 그래프 PNG 변환
 import { PB_PROBS, fmtC } from './probit-ui.js';
-import { wilson } from './probit.js';
+import { wilson, normQuantile } from './probit.js';
 
 const f = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : '–');
 const p3 = (p) => (p === null || p === undefined ? '–' : p < 0.001 ? '< 0.001' : p.toFixed(3));
@@ -16,7 +16,7 @@ export function buildProbitModel(fit, o) {
   B.push({ t: 'p', small: true, center: true, text: `생성: ${o.program} Probit v${o.version}  ·  ${(o.now ?? new Date()).toLocaleString('ko-KR', { hour12: false })}` });
 
   B.push({ t: 'h', text: '1. 분석 조건' });
-  B.push({ t: 'kv', rows: [['농도 단위', unit || '–'], ['신뢰구간 방법', `${ci} (95 %)`], ['농도 수준', `${fit.used.length}개`], ['총 시행 수', `${fit.n}회`], ['총 양성 수', `${fit.used.reduce((s, x) => s + x.k, 0)}회`], ['반복 계산', `${fit.iter}회`]] });
+  B.push({ t: 'kv', rows: [['농도 단위', unit || '–'], ['신뢰구간 방법', `${ci} (${fit.confPct})`], ['농도 수준', `${fit.used.length}개`], ['총 시행 수', `${fit.n}회`], ['총 양성 수', `${fit.used.reduce((s, x) => s + x.k, 0)}회`], ['반복 계산', `${fit.iter}회`]] });
   if (fit.dropped.length) B.push({ t: 'p', text: `계산에서 제외한 행: ${fit.dropped.map((d) => `${d.rowNo ?? d.row}행(${d.reason})`).join(', ')}` });
 
   B.push({ t: 'h', text: '2. 입력 자료' });
@@ -26,7 +26,7 @@ export function buildProbitModel(fit, o) {
   B.push({ t: 'p', small: true, text: '같은 농도를 여러 줄로 입력했다면 합쳐서 한 줄로 계산했어요.' });
 
   B.push({ t: 'h', text: '3. 검출한계 (C05 · C50 · C95)' });
-  B.push({ t: 'table', head: ['항목', '검출률', `농도${unit ? ` (${unit})` : ''}`, '95 % 신뢰구간 하한', '95 % 신뢰구간 상한'], widths: [1, 1, 1.4, 1.6, 1.6],
+  B.push({ t: 'table', head: ['항목', '검출률', `농도${unit ? ` (${unit})` : ''}`, `${fit.confPct} 신뢰구간 하한`, `${fit.confPct} 신뢰구간 상한`], widths: [1, 1, 1.4, 1.6, 1.6],
     rows: [['C05', fit.C05], ['C50', fit.C50], ['C95', fit.C95]].map(([n, c]) => [n, `${Math.round(c.p * 100)} %`, fmtC(c.c), c.bounded ? fmtC(c.lo) : '–', c.bounded ? fmtC(c.hi) : '–']) });
   B.push({ t: 'p', text: `C95 = ${fmtC(fit.C95.c)}${u}: 이 농도에서 시료의 95 %가 검출될 것으로 추정해요 (일반적인 LoD 정의).` });
 
@@ -36,14 +36,14 @@ export function buildProbitModel(fit, o) {
     `probit(p) = a + b · log10(농도) = ${f(fit.a, 3)} + ${f(fit.b, 3)} · log10(농도)  (최대우도법으로 추정)`,
     'C_p = 10^((z_p − a) ÷ b),  z_p = Φ⁻¹(p) (표준정규분포의 분위수),  C50 = 10^(−a ÷ b),  C95 : z = 1.645',
     '검출률 95 % 구간 (Wilson) = [ p̂ + z²/2n ± z·√( p̂(1−p̂)/n + z²/4n² ) ] ÷ ( 1 + z²/n ),  z = 1.96',
-    `95 % 신뢰구간: ${ci}${o.ci === 'profile' ? ' — 프로파일 우도(우도비 검정)에서 χ²(1) 3.84 이내인 농도 범위' : ' — C_p 추정값의 분산을 델타법으로 구한 구간'}`] });
+    `${fit.confPct} 신뢰구간: ${ci}${o.ci === 'profile' ? ' — 프로파일 우도(우도비 검정)에서 χ²(1) ${(normQuantile((1 + fit.conf) / 2) ** 2).toFixed(2)} 이내인 농도 범위' : ' — C_p 추정값의 분산을 델타법으로 구한 구간'}`] });
   if (fit.warnings.length) { B.push({ t: 'h', text: '유의 사항' }); fit.warnings.forEach((w) => B.push({ t: 'p', text: `· ${w}` })); }
 
   B.push({ t: 'h', text: '5. Dose-Response 그래프' });
-  B.push({ t: 'img', id: 'plot', caption: '곡선: 적합한 검출률, 하늘색 띠 · 점선: 95 % 신뢰구간, 점과 막대: 관측 검출률과 Wilson 95 % 구간' });
+  B.push({ t: 'img', id: 'plot', caption: `곡선: 적합한 검출률, 하늘색 띠 · 점선: ${fit.confPct} 신뢰구간, 점과 막대: 관측 검출률과 Wilson 95 % 구간` });
 
   B.push({ t: 'h', text: '6. Dose-Response 표' });
-  B.push({ t: 'table', head: ['Probability', `Dose${unit ? ` (${unit})` : ''}`, '95 % CI lower', '95 % CI upper'], widths: [1, 1.4, 1.4, 1.4],
+  B.push({ t: 'table', head: ['Probability', `Dose${unit ? ` (${unit})` : ''}`, `${fit.confPct} CI lower`, `${fit.confPct} CI upper`], widths: [1, 1.4, 1.4, 1.4],
     rows: PB_PROBS.map((p) => { const c = fit.cp(p); return [p.toFixed(3), fmtC(c.c), c.bounded ? fmtC(c.lo) : '–', c.bounded ? fmtC(c.hi) : '–']; }) });
   return B;
 }

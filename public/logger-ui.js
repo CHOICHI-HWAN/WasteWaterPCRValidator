@@ -7,7 +7,7 @@ import { recognizeText } from './ocr-lite.js';
 import { buildModel, renderPages, buildHwpx } from './logger-report.js';
 import { available as cloudAvailable, pushRecord as cloudPush, deleteRecordRemote as cloudDelete, pullRecords as cloudPull } from './logger-cloud.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- 목록 저장(이 브라우저에만, localStorage) ----------
 const STORE_KEY = 'labloger.records.v1';
@@ -276,13 +276,13 @@ export function initLogger({ $, saveBlob }) {
       const label = idx < 0 ? '비어 있음' : `${SHEETS[idx].title}까지 입력`;
       const title = esc(`${rec.data.author || '(이름 없음)'} · ${rec.data.date || ''}`);
       return `
-      <div class="logrec-item${rec.id === activeId ? ' on' : ''}" data-open="${rec.id}" role="button" tabindex="0">
+      <div class="logrec-item${rec.id === activeId ? ' on' : ''}" data-open="${esc(rec.id)}" role="button" tabindex="0">
         <div class="lr-main">
           <div class="lr-title">${title}</div>
           <div class="lr-sub">마지막 저장 ${fmtTime(rec.updatedAt)}</div>
         </div>
         <span class="lr-badge">${esc(label)}</span>
-        <button type="button" class="lr-del" data-del="${rec.id}" title="목록에서 삭제">✕</button>
+        <button type="button" class="lr-del" data-del="${esc(rec.id)}" title="목록에서 삭제">✕</button>
       </div>`;
     }).join('');
   }

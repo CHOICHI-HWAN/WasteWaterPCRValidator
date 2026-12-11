@@ -2,7 +2,7 @@
 // Copyright (C) 2026 치치박사&박박사
 // 오른쪽 사이드 패널의 "Releases": 변경 이력(CHANGELOG.md)에서 버전 목록을, releases.json(배포 때 생성)에서 다운로드 파일을 읽어 보여 준다.
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(2)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const ICON = { exe: '🪟', zip: '🗜️', '7z': '🔐' };
 

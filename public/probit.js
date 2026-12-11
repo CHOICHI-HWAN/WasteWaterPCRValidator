@@ -73,6 +73,7 @@ export function wilson(k, n, z = 1.959964) {
 // levels: [{ conc, n, k }]  (conc > 0, 0 ≤ k ≤ n, n ≥ 1). 반환: { ok, reason, ... }
 export function probitFit(levels, opts = {}) {
   const method = opts.ci === 'profile' ? 'profile' : 'fieller';
+  const conf = [0.8, 0.9, 0.95, 0.99].includes(Number(opts.conf)) ? Number(opts.conf) : 0.95, confPct = `${Math.round(conf * 100)}%`;
   const used = [], dropped = [], warnings = [];
   levels.forEach((l, i) => {
     const { conc, n, k } = l;
@@ -130,8 +131,8 @@ export function probitFit(levels, opts = {}) {
   const res = { ok: true, used: L, dropped, warnings, a, b, seA, seB, cov, deviance, pearson: pear, df, logLik: ll, iter, n: L.reduce((s, l) => s + l.n, 0),
     pDev: df > 0 ? chi2sf(deviance, df) : null, pPear: df > 0 ? chi2sf(pear, df) : null, informative: info,
     pSlope: 2 * normCdf(-Math.abs(b / seB)) };
-  // C_p 와 95% 신뢰구간 (Fieller)
-  const t = 1.959964;
+  // C_p 와 신뢰구간 (Fieller, 기본 95%)
+  const t = normQuantile((1 + conf) / 2);
   const fieller = (z) => {                  // Fieller: (a - z + b x)² = t² (v_aa + 2x v_ab + x² v_bb)  의 두 근 (log10 농도)
     const A = b * b - t * t * cov.bb, B = 2 * ((a - z) * b - t * t * cov.ab), C = (a - z) ** 2 - t * t * cov.aa, disc = B * B - 4 * A * C;
     if (!(A > 0 && disc >= 0)) return null;
@@ -140,7 +141,7 @@ export function probitFit(levels, opts = {}) {
   };
   // 프로파일 우도: x_p 를 고정하고 b 에 대해 최대화한 로그우도가 (최대값 − χ²₁(0.95)/2) 이상인 x_p 의 범위
   const llxy = (aa, bb) => { let s = 0; for (const l of L) { const e = aa + bb * l.x, mu = Math.min(Math.max(P(e), 1e-300), 1), nu = Math.min(Math.max(Q(e), 1e-300), 1); s += (l.k > 0 ? l.k * Math.log(mu) : 0) + (l.n - l.k > 0 ? (l.n - l.k) * Math.log(nu) : 0); } return s; };
-  const llMax = llxy(a, b), crit = llMax - 1.920729;
+  const llMax = llxy(a, b), crit = llMax - t * t / 2;
   const profLL = (z, x) => { let lo = 1e-3, hi = Math.max(60, 20 * Math.abs(b)); const g = (bb) => llxy(z - bb * x, bb); for (let i = 0; i < 48; i++) { const m1 = lo + (hi - lo) * 0.381966, m2 = lo + (hi - lo) * 0.618034; if (g(m1) < g(m2)) lo = m1; else hi = m2; } return g((lo + hi) / 2); };
   const profile = (z, hint) => {
     const xhat = (z - a) / b, out = [null, null];
@@ -155,6 +156,10 @@ export function probitFit(levels, opts = {}) {
     });
     return out[0] !== null && out[1] !== null ? out : null;
   };
+  // 모형 전체 검정: 기울기 없는 모형(전체 검출률 하나)과 비교한 우도비 χ²(자유도 1)와 의사 R²(Cox & Snell, Nagelkerke)
+  { const K = L.reduce((q, l) => q + l.k, 0), N = res.n, p0 = K / N, ll0 = (K > 0 ? K * Math.log(p0) : 0) + (N - K > 0 ? (N - K) * Math.log(1 - p0) : 0), chi2 = Math.max(0, 2 * (ll - ll0)), cs = 1 - Math.exp((2 / N) * (ll0 - ll)), mx = 1 - Math.exp((2 / N) * ll0);
+    res.model = { nullLogLik: ll0, chi2, p: chi2sf(chi2, 1), coxSnell: cs, nagelkerke: mx > 0 ? cs / mx : null }; }
+  res.conf = conf; res.confPct = confPct;
   res.method = method;
   res.cp = (p, m = method) => {
     const z = normQuantile(p), x = (z - a) / b, out = { p, z, x, c: 10 ** x, lo: null, hi: null, bounded: false, method: m };
@@ -172,7 +177,7 @@ export function probitFit(levels, opts = {}) {
   const outside = [['C05', res.C05], ['C50', res.C50], ['C95', res.C95]].filter(([, v]) => v.c < cmin || v.c > cmax).map(([k]) => k);
   if (outside.length) warnings.push(`${outside.join('·')}가 시험한 농도 범위(${cmin}–${cmax}) 밖이에요 — 외삽한 값이라 신뢰할 수 없어요.`);
   const unb = [['C05', res.C05], ['C50', res.C50], ['C95', res.C95]].filter(([, v]) => !v.bounded).map(([k]) => k);
-  if (unb.length) warnings.push(`${unb.join('·')}의 95% 신뢰구간을 정할 수 없어요(자료가 부족해 한쪽이 무한대).`);
+  if (unb.length) warnings.push(`${unb.join('·')}의 ${confPct} 신뢰구간을 정할 수 없어요(자료가 부족해 한쪽이 무한대).`);
   else { const hiOut = [['C05', res.C05], ['C50', res.C50], ['C95', res.C95]].filter(([, v]) => v.hi > cmax).map(([k]) => k); if (hiOut.length) warnings.push(`${hiOut.join('·')}의 신뢰구간 상한이 최고 시험 농도(${cmax})를 넘어요 — 그 부근에 농도 수준을 추가하세요.`); }
   if (df > 0 && res.pDev < 0.05) warnings.push(`적합도가 낮아요(편차 p = ${res.pDev.toFixed(3)}). 모형이 자료에 잘 맞지 않을 수 있어요.`);
   if (info < 3) warnings.push(`검출률이 0~100% 사이인 농도 수준이 ${info}개뿐이에요. 3개 이상(권장 5개 이상)이면 더 믿을 수 있어요.`);

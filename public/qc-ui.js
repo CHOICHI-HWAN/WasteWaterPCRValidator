@@ -15,7 +15,7 @@ import {
   noteReagentName, listReagentNames,
 } from './qc-cloud.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const todayStr = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -121,9 +121,9 @@ function wireStore($, kind, prefix, { collectData, applyData }) {
     const list = loadDrafts().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
     if (!list.length) { host.innerHTML = '<p class="logrec-empty">아직 임시저장한 문서가 없어요.</p>'; return; }
     host.innerHTML = list.map((rec) => `
-      <div class="logrec-item${rec.id === activeId ? ' on' : ''}" data-open="${rec.id}" role="button" tabindex="0">
+      <div class="logrec-item${rec.id === activeId ? ' on' : ''}" data-open="${esc(rec.id)}" role="button" tabindex="0">
         <div class="lr-main"><div class="lr-title">${esc(rec.data.author || '(이름 없음)')} · ${esc(rec.data.date || '')}</div><div class="lr-sub">마지막 저장 ${fmtTime(rec.updatedAt)}</div></div>
-        <button type="button" class="lr-del" data-del="${rec.id}" title="목록에서 삭제">✕</button>
+        <button type="button" class="lr-del" data-del="${esc(rec.id)}" title="목록에서 삭제">✕</button>
       </div>`).join('');
   }
   async function saveDraft() {
@@ -154,7 +154,7 @@ function wireStore($, kind, prefix, { collectData, applyData }) {
     const list = await pullShared(kind);
     if (!list.length) { host.innerHTML = '<p class="logrec-empty">아직 영구저장된 문서가 없어요.</p>'; return; }
     host.innerHTML = list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).map((rec) => `
-      <div class="logrec-item" data-sopen="${rec.id}" role="button" tabindex="0">
+      <div class="logrec-item" data-sopen="${esc(rec.id)}" role="button" tabindex="0">
         <div class="lr-main"><div class="lr-title">${esc(rec.data.author || '(이름 없음)')} · ${esc(rec.data.date || '')}</div><div class="lr-sub">${esc(rec.ownerName || '')} · ${fmtTime(rec.createdAt)}</div></div>
       </div>`).join('');
   }

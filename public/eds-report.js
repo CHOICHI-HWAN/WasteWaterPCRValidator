@@ -3,7 +3,7 @@
 // 7500FAST 결과 보고서: 하나의 "문서 모델"을 만들고, 미리보기(HTML 쪽들)와 HWPX 두 곳에서 같이 쓴다.
 // 문서 모델 블록: title / sub / h / p / fx / kv / table / img / pb
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const f2 = (v) => (v === null || v === undefined || !Number.isFinite(v) ? '' : v.toFixed(2));
 const fT = (v) => (v === null || v === undefined ? '–' : v < 100 ? String(+v.toPrecision(4)) : Math.round(v).toLocaleString('en-US'));
 const when = (ms) => (ms ? new Date(ms).toLocaleString('ko-KR', { hour12: false }) : '–');

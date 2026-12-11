@@ -38,14 +38,15 @@ function fmtDate(ts) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function row(id, u, forPending) {
   const tr = document.createElement('tr');
   const badge = `<span class="badge ${u.status}">${u.status === 'approved' ? '승인' : u.status === 'rejected' ? '거부' : '대기'}</span>`;
   if (forPending) {
-    tr.innerHTML = `<td>${u.email}</td><td>${u.name || '-'}</td><td>${u.affiliation || '-'}</td><td>${fmtDate(u.requestedAt)}</td>
+    tr.innerHTML = `<td>${esc(u.email)}</td><td>${esc(u.name || '-')}</td><td>${esc(u.affiliation || '-')}</td><td>${fmtDate(u.requestedAt)}</td>
       <td><button class="btn ok" data-act="approve">승인</button><button class="btn no" data-act="reject">거부</button></td>`;
   } else {
-    tr.innerHTML = `<td>${u.email}</td><td>${u.name || '-'}</td><td>${u.affiliation || '-'}</td><td>${badge}</td>
+    tr.innerHTML = `<td>${esc(u.email)}</td><td>${esc(u.name || '-')}</td><td>${esc(u.affiliation || '-')}</td><td>${badge}</td>
       <td><button class="btn del" data-act="delete">삭제</button></td>`;
   }
   tr.querySelectorAll('button').forEach((btn) => {

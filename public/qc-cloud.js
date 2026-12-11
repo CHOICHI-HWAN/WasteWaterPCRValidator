@@ -74,7 +74,7 @@ export async function pullShared(kind) {
   try {
     const { db, fs } = await mods();
     const snap = await fs.getDocs(fs.query(fs.collection(db, 'qcShared'), fs.where('kind', '==', kind)));
-    const out = []; snap.forEach((d) => out.push({ id: d.id, ...d.data() })); return out;
+    const out = []; snap.forEach((d) => out.push({ ...d.data(), id: d.id })); return out;
   } catch (e) { console.warn('내부정도관리 공유 문서함 불러오기 실패:', e); return []; }
 }
 export async function deleteShared(id) {
