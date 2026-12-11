@@ -869,7 +869,14 @@ function qcPreview(kind, mode, which, noteText) {
       const r = await qc[which].report();
       pvMode = mode; $('pvFileName').value = ''; $('pvDiff').closest('label').hidden = true; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`;
       $('pvNote').innerHTML = noteText;
-      $('preview').showModal();
+      const id = `${kind}Inline`;
+      let box = document.getElementById(id);
+      if (!box) { box = document.createElement('section'); box.id = id; box.className = 'card qcinline'; $(`${kind}Preview`).closest('section').after(box); }
+      box.innerHTML = `<div class="chead"><h2>📄 미리보기</h2><span class="hint">${noteText}</span></div><div class="qcinline-tray"><div class="paper">${r.pages.join('')}</div></div><div class="row" style="margin:14px 0 0;justify-content:center"><button type="button" data-a="big">🔍 크게 보기 · 인쇄 · PDF · PNG</button><button type="button" class="primary" data-a="hwpx">📥 HWPX로 내보내기</button><button type="button" data-a="close">닫기</button></div>`;
+      box.querySelector('[data-a="big"]').addEventListener('click', () => { pvMode = mode; $('pvBody').innerHTML = `<div class="paper">${r.pages.join('')}</div>`; $('preview').showModal(); });
+      box.querySelector('[data-a="hwpx"]').addEventListener('click', () => $(`${kind}Hwpx`).click());
+      box.querySelector('[data-a="close"]').addEventListener('click', () => box.remove());
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) { msg.textContent = '미리보기 실패: ' + e.message; }
   };
 }

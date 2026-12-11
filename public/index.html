@@ -308,6 +308,13 @@
   .qcplan-doc .chead .hint { color:#555; }
   .qcplan-doc .note { color:#555; }
   .qcplan-doc { margin-bottom:22px; }
+  .qcinline { background:#fff; border:1px solid #222; border-radius:2px; box-shadow:none; color:#1a1a1a; margin-bottom:22px; }
+  .qcinline .chead { display:block; text-align:center; margin-bottom:14px; }
+  .qcinline .chead h2 { font-size:20px; letter-spacing:1px; padding-bottom:8px; border-bottom:1.5px solid #222; color:inherit; }
+  .qcinline .chead .hint { display:block; margin-top:6px; color:#555; }
+  .qcinline-tray { background:#e9ecf1; border-radius:10px; padding:18px 14px; overflow-x:auto; }
+  .qcinline-tray .paper .pg { max-width:794px; margin:0 auto 18px; box-shadow:0 4px 18px rgba(0,0,0,.18); }
+  .qcinline-tray .paper .pg:last-child { margin-bottom:0; }
   #qcrSheets > .card { background:#fff; border:1px solid #222; border-radius:2px; box-shadow:none; color:#1a1a1a; margin-bottom:22px; }
   #qcrSheets > .card .chead { display:block; position:relative; text-align:center; margin-bottom:16px; }
   #qcrSheets > .card .chead > .min-handle { position:absolute; right:0; top:0; }
@@ -323,6 +330,7 @@
   .qcplan-doc .row:has(> label) + .row:has(> label), .qcplan-doc .row:has(> label) + label { border-top:0; }
   .qcplan-doc .row > label { flex:1 1 0 !important; min-width:240px; display:grid; grid-template-columns:112px minmax(0,1fr); align-items:center; border-right:1px solid #222; border-bottom:1px solid #222; font-size:13px; font-weight:800; color:#222; text-align:center; background:linear-gradient(90deg,#f0f0f0 112px,transparent 112px); padding:0; margin:0; min-height:46px; }
   .qcplan-doc .row > label[hidden] { display:none; }
+  .qcplan-doc .row > label, .qcplan-doc > label, .qcplan-doc .qclink-body label { white-space:nowrap; word-break:keep-all; }
   .qcplan-doc .row > label > .txt, .qcplan-doc .row > label > .dwrap { align-self:stretch; border:0; border-left:1px solid #222; border-radius:0; background:transparent; min-height:46px; height:100%; width:100%; box-shadow:none; font-weight:400; color:inherit; text-align:center; text-align-last:center; margin:0; }
   .qcplan-doc .row > label > .dwrap { display:flex; align-items:center; justify-content:center; gap:6px; padding-right:6px; }
   .qcplan-doc .row > label > .dwrap input.txt { border:0; border-radius:0; background:transparent; text-align:center; height:44px; min-height:0; flex:1; }
@@ -330,7 +338,7 @@
   .qcplan-doc .row > label:not(:has(> .txt, > .dwrap)) { display:block; }
   .qcplan-doc .row > button { align-self:center; margin:8px 0 8px 10px; }
   .qcplan-doc > label { display:grid; grid-template-columns:112px minmax(0,1fr); border:1px solid #222; margin-top:-0px; font-size:13px; font-weight:800; color:#222; text-align:center; background:linear-gradient(90deg,#f0f0f0 112px,transparent 112px); align-items:center; }
-  .qcplan-doc > label > .txt { border:0; border-left:1px solid #222; border-radius:0; background:transparent; box-shadow:none; font-weight:400; color:inherit; resize:vertical; text-align:center; align-self:stretch; min-height:60px; padding-top:14px; }
+  .qcplan-doc > label > .txt { border:0; border-left:1px solid #222; border-radius:0; background:transparent; box-shadow:none; font-weight:400; color:inherit; resize:none; text-align:center; align-self:stretch; min-height:60px; padding-top:14px; }
   .qcplan-doc .qclink { display:grid; grid-template-columns:112px minmax(0,1fr); gap:0; padding:0; border:1px solid #222; border-radius:0; background:transparent; margin-bottom:18px; align-items:stretch; }
   .qcplan-doc .qclink-ico { display:none; }
   .qcplan-doc .qclink-body { display:contents; }
@@ -346,6 +354,9 @@
     .qcplan-doc .chead h2 { border-bottom-color:#999; }
     #qcrSheets > .card { background:#1e1e1e; border-color:#999; color:#eee; }
     .qcplan-doc .row:has(> label) { border-color:#999; }
+    .qcinline { background:#1e1e1e; border-color:#999; color:#eee; }
+    .qcinline .chead h2 { border-bottom-color:#999; }
+    .qcinline-tray { background:#2a2d33; }
     #qcrSheets > .card { background:#1e1e1e; border-color:#999; color:#eee; }
     #qcrSheets > .card .chead h2 { border-bottom-color:#999; }
     .qcplan-doc .row > label, .qcplan-doc > label, .qcplan-doc .qclink { border-color:#999; color:#eee; }
@@ -1006,7 +1017,7 @@
         <div class="qclink">
           <span class="qclink-ico">🔗</span>
           <div class="qclink-body">
-            <label for="qcrMasterLink">연결된 내부정도관리 계획서</label>
+            <label for="qcrMasterLink">연결 계획서</label>
             <select id="qcrMasterLink" class="txt"><option value="">선택 안 함</option></select>
             <p class="note" id="qcrMasterLinkInfo"></p>
           </div>
@@ -1042,7 +1053,7 @@
         <div class="row">
           <label style="flex:0 0 150px">감염병 급수<select id="qcrGrade" class="txt"><option value="">선택</option><option value="제1급">제1급</option><option value="제2급">제2급</option><option value="제3급">제3급</option><option value="제4급">제4급</option></select></label>
           <label style="flex:0 0 220px">검사법<select id="qcrTestMethod" class="txt"><option value="유전자검출검사">유전자검출검사법</option></select></label>
-          <label style="flex:1 1 320px">감염병 선택(SOP 참고)<input id="qcrDisease" class="txt" type="text" list="qcrDiseaseList" placeholder="입력하면 검색되거나 목록에서 골라요(급수는 자동으로 맞춰져요)"></label>
+          <label style="flex:1 1 320px">감염병 선택<input id="qcrDisease" class="txt" type="text" list="qcrDiseaseList" placeholder="입력하면 검색되거나 목록에서 골라요(급수는 자동으로 맞춰져요)"></label>
         </div>
         <datalist id="qcrDiseaseList"></datalist>
         <div class="note" id="qcrDiseaseInfo"></div>
@@ -1168,7 +1179,7 @@
         <div class="qclink">
           <span class="qclink-ico">🔗</span>
           <div class="qclink-body">
-            <label for="qcpMasterLink">연결된 내부정도관리 계획서</label>
+            <label for="qcpMasterLink">연결 계획서</label>
             <select id="qcpMasterLink" class="txt"><option value="">선택 안 함</option></select>
             <p class="note" id="qcpMasterLinkInfo"></p>
           </div>
@@ -1305,7 +1316,7 @@
         <div class="qclink">
           <span class="qclink-ico">🔗</span>
           <div class="qclink-body">
-            <label for="qceMasterLink">연결된 내부정도관리 계획서</label>
+            <label for="qceMasterLink">연결 계획서</label>
             <select id="qceMasterLink" class="txt"><option value="">선택 안 함</option></select>
             <p class="note" id="qceMasterLinkInfo"></p>
           </div>
