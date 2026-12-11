@@ -458,6 +458,9 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
   wireDateField($, `${prefix}_date`, `${prefix}_datePick`);
   const topicKey = topic === '시약' ? 'reagent' : topic === '인력' ? 'personnel' : 'equipment';
   let planFileName = '', edsFileName = '', edsSummary = null, edsWells = [], wellTags = {};
+  let plateSel = new Set(), dragging = false, dragAdd = true, plateWired = false;
+  const TAG_COLORS = { 'ext-old': '#6b8fc7', 'ext-new': '#2f6fe0', 'amp-old': '#d19a52', 'amp-new': '#e0792f', old: '#6b8fc7', new: '#2f6fe0' };
+  const wellRowCol = (w) => { const m = /^([A-Za-z]+)(\d+)$/.exec(w || ''); return m ? { row: m[1].toUpperCase(), col: parseInt(m[2], 10) } : null; };
 
   function updateFileMsg() {
     const parts = [];
@@ -484,8 +487,31 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
     const host = $(`${prefix}_wellTags`); if (!host) return;
     if (!edsWells.length) { host.innerHTML = ''; return; }
     const opts = WELL_TAG_OPTIONS[topicKey];
-    host.innerHTML = `<p class="note">이 eds의 각 웰이 어떤 ${topic === '시약' ? '시약' : topic === '인력' ? '인력' : '장비'}으로 처리됐는지 지정해 주세요(신규/기존 비교에 쓰여요).</p>
-      <table class="drt"><thead><tr><th>웰</th><th>시료</th><th>구분</th></tr></thead><tbody>${
+    const tagOpts = opts.filter(([v]) => v);
+    const plateable = edsWells.map((w) => ({ ...w, rc: wellRowCol(w.well) })).filter((w) => w.rc);
+    plateSel = new Set([...plateSel].filter((w) => plateable.some((p) => p.well === w)));
+    let plateHtml = '';
+    if (plateable.length) {
+      const rows = [...new Set(plateable.map((w) => w.rc.row))].sort();
+      const cols = [...new Set(plateable.map((w) => w.rc.col))].sort((a, b) => a - b);
+      const byWell = new Map(plateable.map((w) => [w.well, w]));
+      plateHtml = `<p class="note">아래 플레이트에서 웰을 눌러서 끌면 여러 개를 한 번에 고를 수 있어요(7500FAST 웰 선택과 같은 방식). 구분을 고르고 "적용"을 누르면 선택한 웰에 한 번에 지정돼요. 낱개로 바꾸려면 아래 표의 드롭다운을 써도 돼요.</p>
+        <div class="qcplate-toolbar">
+          <select id="${prefix}_plateTag" class="txt" style="flex:0 0 auto">${tagOpts.map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join('')}</select>
+          <button id="${prefix}_plateApply" type="button">✅ 선택한 웰(<span id="${prefix}_plateCount">${plateSel.size}</span>)에 적용</button>
+          <button id="${prefix}_plateClear" type="button" class="linkbtn">선택 해제</button>
+        </div>
+        <table class="qcplate"><thead><tr><th></th>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${
+          rows.map((rl) => `<tr><th>${esc(rl)}</th>${cols.map((c) => {
+            const well = `${rl}${c}`; const w = byWell.get(well);
+            if (!w) return '<td class="e"></td>';
+            const tag = wellTags[well];
+            return `<td class="pw${plateSel.has(well) ? ' sel' : ''}${tag ? ' tagged' : ''}" data-well="${esc(well)}" style="${tag ? `--bg:${TAG_COLORS[tag] || '#9aa5ab'}` : ''}" title="${esc(well)} · ${esc(w.sample)}${tag ? ' · ' + esc(tagLabel[tag] || tag) : ''}">${esc(well)}</td>`;
+          }).join('')}</tr>`).join('')
+        }</tbody></table>`;
+    }
+    host.innerHTML = `<p class="note">이 eds의 각 웰이 어떤 ${topic === '시약' ? '시약' : topic === '인력' ? '인력' : '장비'}으로 처리됐는지 지정해 주세요(신규/기존 비교에 쓰여요).</p>` + plateHtml +
+      `<table class="drt"><thead><tr><th>웰</th><th>시료</th><th>구분</th></tr></thead><tbody>${
         edsWells.map((w) => `<tr><td>${esc(w.well)}</td><td>${esc(w.sample)}</td><td><select class="txt wtag" data-well="${esc(w.well)}">${
           opts.map(([v, label]) => `<option value="${esc(v)}" ${wellTags[w.well] === v ? 'selected' : ''}>${esc(label)}</option>`).join('')
         }</select></td></tr>`).join('')
@@ -493,8 +519,47 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
     host.querySelectorAll('.wtag').forEach((sel) => sel.addEventListener('change', () => {
       const v = sel.value; const well = sel.dataset.well;
       if (v) wellTags[well] = v; else delete wellTags[well];
-      renderStats();
+      renderStats(); renderWellTags();
     }));
+    if (plateable.length) wirePlateEvents(host);
+  }
+
+  function wirePlateEvents(host) {
+    if (plateWired) return; plateWired = true;
+    const findTd = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('td.pw') : null; };
+    const toggle = (td) => {
+      const well = td.dataset.well;
+      if (dragAdd) plateSel.add(well); else plateSel.delete(well);
+      td.classList.toggle('sel', dragAdd);
+      const el = $(`${prefix}_plateCount`); if (el) el.textContent = plateSel.size;
+    };
+    host.addEventListener('mousedown', (e) => {
+      const td = e.target.closest('td.pw'); if (!td) return;
+      e.preventDefault(); dragging = true; dragAdd = !plateSel.has(td.dataset.well); toggle(td);
+    });
+    host.addEventListener('mouseover', (e) => {
+      if (!dragging) return; const td = e.target.closest('td.pw'); if (!td) return; toggle(td);
+    });
+    host.addEventListener('touchstart', (e) => {
+      const td = e.target.closest('td.pw'); if (!td) return;
+      e.preventDefault(); dragging = true; dragAdd = !plateSel.has(td.dataset.well); toggle(td);
+    }, { passive: false });
+    host.addEventListener('touchmove', (e) => {
+      if (!dragging) return; e.preventDefault();
+      const t = e.touches[0]; const td = findTd(t.clientX, t.clientY); if (!td) return; toggle(td);
+    }, { passive: false });
+    host.addEventListener('click', (e) => {
+      if (e.target.id === `${prefix}_plateApply`) {
+        const tag = $(`${prefix}_plateTag`).value;
+        if (!tag || !plateSel.size) return;
+        plateSel.forEach((well) => { wellTags[well] = tag; });
+        renderStats(); renderWellTags();
+      } else if (e.target.id === `${prefix}_plateClear`) {
+        plateSel.clear(); renderWellTags();
+      }
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    window.addEventListener('touchend', () => { dragging = false; });
   }
 
   const tagLabel = Object.fromEntries(WELL_TAG_OPTIONS[topicKey].filter(([v]) => v).map(([v, label]) => [v, label]));

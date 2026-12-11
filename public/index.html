@@ -287,6 +287,15 @@
   .edsplate .sn { display:block; font-size:11.5px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .edsplate .dots { display:flex; gap:3px; justify-content:center; margin-top:3px; }
   .edsplate .dots i, .edslegend .dot { width:9px; height:9px; border-radius:50%; background:var(--c,#555); display:inline-block; } .edsplate .dots i.nd { background:transparent; border:2px solid var(--c); width:9px; height:9px; box-sizing:border-box; }
   .edslegend { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:12.5px; color:var(--mut); } .edslegend .lg { display:inline-flex; gap:5px; align-items:center; } .edslegend .lg i:not(.dot) { width:12px; height:12px; border-radius:4px; display:inline-block; } .edslegend .dot { background:var(--mut); } .edslegend .dot.nd { background:transparent; border:2px solid var(--mut); box-sizing:border-box; }
+  /* 내부정도관리 평가결과: 7500FAST 플레이트처럼 웰을 끌어서 여러 개 고른 뒤 신규/기존을 한 번에 지정하는 위젯 */
+  .qcplate-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+  .qcplate { border-collapse:separate; border-spacing:3px; width:100%; table-layout:fixed; min-width:420px; margin-bottom:10px; user-select:none; }
+  .qcplate th { font-size:11px; color:var(--mut); font-weight:700; }
+  .qcplate td { height:34px; border-radius:8px; border:1px solid var(--line); text-align:center; vertical-align:middle; font-size:11.5px; font-weight:700; background:color-mix(in srgb, var(--line) 20%, var(--card)); cursor:pointer; touch-action:none; }
+  .qcplate td.e { cursor:default; background:transparent; border-color:transparent; }
+  .qcplate td.pw:hover { outline:2px solid var(--acc); }
+  .qcplate td.pw.sel { outline:3px solid var(--acc); box-shadow:0 0 0 2px var(--card) inset; }
+  .qcplate td.pw.tagged { background:color-mix(in srgb, var(--bg,#9aa5ab) 55%, var(--card)); color:#fff; text-shadow:0 1px 1px rgba(0,0,0,.35); }
   .edstip { position:absolute; pointer-events:none; background:#14313b; color:#fff; font-size:12px; line-height:1.5; padding:6px 10px; border-radius:8px; white-space:nowrap; z-index:5; }
   .edsplate { user-select:none; -webkit-user-select:none; } .edsplate td.drag { outline:3px dashed var(--acc); } .edsplate th[data-r], .edsplate th[data-c], .edsplate th[data-all] { cursor:pointer; } .edsplate th[data-r]:hover, .edsplate th[data-c]:hover, .edsplate th[data-all]:hover { background:var(--accsoft); border-radius:8px; }
   .edsdet td, .edsdet th { text-align:left; } .edsdet tbody tr { cursor:pointer; } .edsdet tr.off td { opacity:.45; } .stdwrap { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:16px; } .stdc { border:1px solid var(--line); border-radius:14px; padding:12px; }
