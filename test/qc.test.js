@@ -26,7 +26,11 @@ assert.deepEqual(e.filter((b) => b.t === 'table').map((t) => t.rows), [[['7500']
 
 // 전체 계획서
 assert.equal(MASTER_CATEGORIES.length, 3);
-assert.ok(buildMasterPlanModel({ cats: {} }).some((b) => b.t === 'approval' && b.compact));
+const mp = buildMasterPlanModel({ cats: {} });
+assert.ok(mp.some((b) => b.t === 'approval' && b.compact));
+assert.deepEqual(mp.find((b) => b.t === 'kv').rows.map((r) => r[0]), ['작성자', '작성일', '실험실책임자', '운영책임자', '감염병명', '검사법명']);
+assert.ok(mp.every((b) => b.t !== 'p' || !/–/.test(b.text))); // 빈 값을 대시로 채우지 않음
+assert.equal(mp.find((b) => b.t === 'kv' && b.wide).rows[0][0], '관련문서');
 
 // 비교 통계
 const wells = (tag, cts) => cts.map((ct, i) => ({ well: `${tag}${i}`, targets: { G: { ct, detected: true } } }));

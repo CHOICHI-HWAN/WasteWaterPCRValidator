@@ -53,10 +53,9 @@ export function buildMasterPlanModel(data) {
   return [
     { t: 'title', text: '내부정도관리 계획서' },
     { t: 'approval', compact: true, roles: MASTER_APPROVAL_ROLES },
-    { t: 'p', small: true, text: `작성자: ${data.author || '–'}  ·  실험실책임자: ${data.labManager || '–'}  ·  운영책임자: ${data.opManager || '–'}  ·  작성일: ${data.date || '–'}` },
-    { t: 'kv', rows: [['감염병명', data.disease || '–'], ['검사법명', data.testMethod || '–']] },
+    { t: 'kv', rows: [['작성자', data.author || ''], ['작성일', data.date || ''], ['실험실책임자', data.labManager || ''], ['운영책임자', data.opManager || ''], ['감염병명', data.disease || ''], ['검사법명', data.testMethod || '']] },
     { t: 'table', small: true, head, widths: [1.3, 1.5, 1.8, 3, 2.2, 2.2], rows: rows.length ? rows : [head.map(() => '')] },
-    { t: 'p', small: true, text: `관련문서: ${data.relatedDocs || '–'}` },
+    { t: 'kv', rows: [['관련문서', data.relatedDocs || '']], wide: true },
   ];
 }
 
@@ -236,16 +235,16 @@ export function buildEvalModel(topic, data) {
   let n = 1;
   B.push({ t: 'h', text: `${n++}. 평가 개요` });
   const overview = [
-    ['기관명', data.institution || '–'],
-    ['담당자', data.manager || '–'],
-    ['평가자', data.evaluator || '–'],
-    ['평가시점', data.timing || '–'],
-    ['평가방법', data.method || '–'],
-    ['추출장비', data.extEquip || '–'],
-    ['추출시약', data.extReagent || '–'],
-    ['증폭장비', data.ampEquip || '–'],
-    ['증폭시약', data.ampReagent || '–'],
-    ['증폭조건', data.ampCondition || '–'],
+    ['기관명', data.institution || ''],
+    ['담당자', data.manager || ''],
+    ['평가자', data.evaluator || ''],
+    ['평가시점', data.timing || ''],
+    ['평가방법', data.method || ''],
+    ['추출장비', data.extEquip || ''],
+    ['추출시약', data.extReagent || ''],
+    ['증폭장비', data.ampEquip || ''],
+    ['증폭시약', data.ampReagent || ''],
+    ['증폭조건', data.ampCondition || ''],
   ];
   if (topic === 'personnel') overview.push(['감염병정보', data.disease || '–'], ['추출시약', data.extReagent || '–'], ['증폭시약', data.ampReagent || '–']);
   if (topic === 'reagent') {

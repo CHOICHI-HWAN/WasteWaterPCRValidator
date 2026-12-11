@@ -103,7 +103,7 @@ export function renderPages(model, images = {}) {
     else if (b.t === 'fx') add(`<p class="fn">${b.lines.map(esc).join('<br>')}</p>`, weight(b));
     else if (b.t === 'kv') {
       let h = '<table class="form" style="table-layout:fixed"><tbody>';
-      for (let k = 0; k < b.rows.length; k += 2) { const a = b.rows[k], c = b.rows[k + 1]; h += `<tr><th class="l" style="width:16%">${esc(a[0])}</th><td style="text-align:left">${esc(a[1])}</td>${c ? `<th class="l" style="width:16%">${esc(c[0])}</th><td style="text-align:left">${esc(c[1])}</td>` : '<td></td><td></td>'}</tr>`; }
+      for (let k = 0; k < b.rows.length; k += b.wide ? 1 : 2) { const a = b.rows[k], c = b.wide ? null : b.rows[k + 1]; if (b.wide) { h += `<tr><th class="l" style="width:16%">${esc(a[0])}</th><td colspan="3" style="text-align:left">${esc(a[1])}</td></tr>`; continue; } h += `<tr><th class="l" style="width:16%">${esc(a[0])}</th><td style="text-align:left">${esc(a[1])}</td>${c ? `<th class="l" style="width:16%">${esc(c[0])}</th><td style="text-align:left">${esc(c[1])}</td>` : '<td></td><td></td>'}</tr>`; }
       add(h + '</tbody></table>', weight(b));
     } else if (b.t === 'img') {
       const src = images[b.id]?.dataUrl;
@@ -189,6 +189,7 @@ export async function buildHwpx(model, images, { JSZip, templateUrl = 'template.
     else if (b.t === 'h') body += spacer() + para(b.text, { c: cp(1100, true) });
     else if (b.t === 'p') body += para(b.text, { c: cp(900, false), pr: b.center ? PCENTER : PLEFT });
     else if (b.t === 'fx') b.lines.forEach((l) => { body += para(l, { c: cp(850, false) }); });
+    else if (b.t === 'kv' && b.wide) body += table(['항목', '값'], b.rows, [1.4, 7.4], { leftCols: [1] });
     else if (b.t === 'kv') {
       const rows = []; for (let k = 0; k < b.rows.length; k += 2) { const a = b.rows[k], c = b.rows[k + 1]; rows.push([a[0], a[1], c?.[0] ?? '', c?.[1] ?? '']); }
       body += table(['항목', '값', '항목', '값'], rows, [1.4, 3, 1.4, 3], { leftCols: [1, 3] });
