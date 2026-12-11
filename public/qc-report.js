@@ -30,9 +30,9 @@ function criteriaDetailLine(data) {
   if (!parts.length) return null;
   return { t: 'p', small: true, center: true, text: parts.map(([l, v]) => `${l}: ${v}`).join('  ·  ') };
 }
-// 세부계획 머리 정보를 한글 서식처럼 "항목 | 값" 표로 만든다(미리보기·HWPX 공통). 비어 있는 항목은 "–"로 둔다.
+// 세부계획 머리 정보를 한글 서식처럼 "항목 | 값" 표로 만든다(미리보기·HWPX 공통). 비어 있는 항목은 빈칸으로 둬 손으로 적을 수 있게 한다.
 function planKv(data, material) {
-  const rows = [['작성자', data.author || '–'], ['작성일', data.date || '–'], ['평가시점', data.timing || '–'], ['평가방법', data.method || '–'], ['평가물질', material || '–'], ['평가기준', data.criteria || '–'], ...criteriaParts(data)];
+  const rows = [['작성자', data.author || ''], ['작성일', data.date || ''], ['평가시점', data.timing || ''], ['평가방법', data.method || ''], ['평가물질', material || ''], ['평가기준', data.criteria || ''], ...criteriaParts(data)];
   return { t: 'kv', rows };
 }
 
