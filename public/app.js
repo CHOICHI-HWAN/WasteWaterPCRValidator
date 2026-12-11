@@ -871,6 +871,13 @@ function qcFitPaper(box) {
   const w = tray.clientWidth - 28; tray.style.setProperty('--pz', w > 0 && w < 794 ? (w / 794).toFixed(3) : '1');
 }
 window.addEventListener('resize', () => document.querySelectorAll('.qcinline').forEach(qcFitPaper));
+// 크게 보기 대화상자: 폭이 794px보다 좁으면(폰) 종이를 데스크톱 폭 그대로 그린 뒤 통째로 줄여 보여 준다(PNG로 저장한 모양과 같음)
+function fitPvPaper() {
+  const b = $('pvBody'); if (!b) return;
+  const w = b.clientWidth - 8; b.style.setProperty('--pz', w > 0 && w < 794 ? (w / 794).toFixed(3) : '1');
+}
+if (window.ResizeObserver && $('pvBody')) new ResizeObserver(fitPvPaper).observe($('pvBody'));
+window.addEventListener('resize', fitPvPaper);
 async function qcRenderInline(kind, mode, which, scroll) {
   const r = await qc[which].report();
   const id = `${kind}Inline`;

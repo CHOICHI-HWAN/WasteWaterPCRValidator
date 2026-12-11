@@ -87,7 +87,7 @@ function tableHtml(b, rows) {
 function approvalHtml(b) {
   const n = b.roles.length;
   if (b.compact) return `<table class="form apv" style="margin:0 0 8px auto;width:${22 + n * 11}%"><tbody><tr><th rowspan="2" style="width:12%;padding:2px 4px">결<br>재</th>${b.roles.map((r) => `<th style="padding:3px 4px;font-size:10px">${esc(r)}</th>`).join('')}</tr><tr>${b.roles.map(() => '<td style="height:30px"></td>').join('')}</tr></tbody></table>`;
-  return `<table class="form apv" style="margin:0 0 8px auto;width:${46 + n * 15}%"><tbody><tr><th rowspan="3" style="width:11%">결<br>재</th>${b.roles.map((r) => `<th>${esc(r)}</th>`).join('')}</tr><tr>${b.roles.map(() => '<td style="height:46px"></td>').join('')}</tr><tr>${b.roles.map(() => '<td style="font-size:10px;color:#666;text-align:left">일자 :</td>').join('')}</tr></tbody></table>`;
+  return `<table class="form apv" style="margin:0 0 8px auto;width:${24 + n * 12}%"><tbody><tr><th rowspan="3" style="width:12%;padding:2px 4px">결<br>재</th>${b.roles.map((r) => `<th style="padding:3px 4px;font-size:10px">${esc(r)}</th>`).join('')}</tr><tr>${b.roles.map(() => '<td style="height:34px"></td>').join('')}</tr><tr>${b.roles.map(() => '<td style="font-size:9.5px;color:#666;text-align:left;height:20px">일자 :</td>').join('')}</tr></tbody></table>`;
 }
 export function renderPages(model, images = {}) {
   const pages = []; let cur = '', used = 0; const CAP = 52;
@@ -178,10 +178,15 @@ export async function buildHwpx(model, images, { JSZip, templateUrl = 'template.
   for (const b of model) {
     if (b === first) continue;
     if (b.t === 'approval') {
-      const n = b.roles.length, cB = cp(900, true), cN = cp(800, false), W0 = b.compact ? 2400 : 3600, WR = b.compact ? 6000 : 8000, widthTot = W0 + n * WR, rowH = b.compact ? [1200, 2200] : [1500, 3200, 1400];
-      const cells = (r, ri) => r.map((v, ci) => cell(v, ci, ri, ci === 0 ? W0 : WR, rowH[ri], { head: ri === 0 || ci === 0, c: ri === 0 || ci === 0 ? cB : cN, left: ri === 2 && ci > 0 }));
-      const rowsV = [['결재', ...b.roles], ['서명', ...b.roles.map(() => '')], ['일자', ...b.roles.map(() => '')]].slice(0, b.compact ? 2 : 3);
-      const trs = rowsV.map((r, ri) => `<hp:tr>${cells(r, ri).join('')}</hp:tr>`).join('');
+      // 결재란: 왼쪽에 "결 / 재"를 세로로 합친 칸, 오른쪽에 역할(회색 머리) · 서명 칸 · (선택) 일자 칸 — 미리보기와 같은 모양
+      const n = b.roles.length, cB = cp(900, true), cN = cp(800, false), W0 = 1800, WR = b.compact ? 5600 : 6200, widthTot = W0 + n * WR, rowH = b.compact ? [1100, 2000] : [1200, 2400, 1000], R = rowH.length;
+      const labelCell = `<hp:tc name="" header="1" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="${grayId}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${para('결', { c: cB, pr: PCELL })}${para('재', { c: cB, pr: PCELL })}</hp:subList><hp:cellAddr colAddr="0" rowAddr="0"/><hp:cellSpan colSpan="1" rowSpan="${R}"/><hp:cellSz width="${W0}" height="${rowH.reduce((a, c) => a + c, 0)}"/><hp:cellMargin left="141" right="141" top="141" bottom="141"/></hp:tc>`;
+      const roleRow = b.roles.map((v, ci) => cell(v, ci + 1, 0, WR, rowH[0], { head: true, c: cB }));
+      const signRow = b.roles.map((v, ci) => cell('', ci + 1, 1, WR, rowH[1], { head: false, c: cN }));
+      const dateRow = b.roles.map((v, ci) => cell('일자 :', ci + 1, 2, WR, rowH[2], { head: false, c: cN, left: true }));
+      const rowsX = [labelCell + roleRow.join(''), signRow.join(''), ...(b.compact ? [] : [dateRow.join('')])];
+      const rowsV = rowsX;
+      const trs = rowsX.map((r) => `<hp:tr>${r}</hp:tr>`).join('');
       body += `<hp:p id="2147483648" paraPrIDRef="${PLEFT}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${cN}"><hp:tbl id="${tblId++}" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="0" rowCnt="${rowsV.length}" colCnt="${n + 1}" cellSpacing="0" borderFillIDRef="3" noAdjust="0"><hp:sz width="${widthTot}" widthRelTo="ABSOLUTE" height="${rowH.reduce((a, c) => a + c, 0)}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="0" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="RIGHT" vertOffset="0" horzOffset="0"/><hp:outMargin left="140" right="140" top="140" bottom="140"/><hp:inMargin left="141" right="141" top="141" bottom="141"/>${trs}</hp:tbl><hp:t/></hp:run></hp:p>`;
       continue;
     }

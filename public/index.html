@@ -316,6 +316,9 @@
   .qcinline-tray { background:#e9ecf1; border-radius:10px; padding:18px 14px; overflow-x:auto; }
   /* 폰에서도 데스크톱과 같은 종이 폭(794px)으로 그린 뒤 화면 폭에 맞춰 통째로 줄인다(--pz). 글자가 줄바꿈되며 서식이 깨지지 않는다 */
   .qcinline-tray .paper { width:794px; max-width:none; margin:0 auto; zoom:var(--pz,1); }
+  /* 크게 보기(대화상자) 미리보기도 폰에서 PNG처럼 데스크톱 폭으로 그려 화면 폭에 맞춰 줄인다 */
+  @media (max-width:860px) { dialog#preview #pvBody .paper { width:794px; max-width:none; margin:0 auto; zoom:var(--pz,1); } }
+  @media print { dialog#preview #pvBody .paper { width:auto !important; zoom:1 !important; } }
   .qcinline-tray .paper .pg { max-width:794px; margin:0 auto 18px; box-shadow:0 4px 18px rgba(0,0,0,.18); }
   .qcinline-tray .paper .pg:last-child { margin-bottom:0; }
   #qcrSheets > .card { background:#fff; border:1px solid #222; border-radius:2px; box-shadow:none; color:#1a1a1a; margin-bottom:22px; }
