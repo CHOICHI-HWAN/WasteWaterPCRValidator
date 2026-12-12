@@ -1,0 +1,24 @@
+/* 🎄 크리스마스 테마 — body.xmas 일 때만 적용(색 변수만 덮어쓰고, 보고서 종이(.paper)는 건드리지 않음) */
+body.xmas.xmas {
+  --bg:#fbf4ee; --card:#ffffff; --fg:#3a1f1f; --mut:#8a6a62; --line:#f0dcd2;
+  --acc:#c0392b; --acc2:#2e8b57; --accsoft:#fde9e4; --inbg:#f6faf4; --inbd:#cfe3d2;
+  --shadow:0 1px 1px rgba(120,30,20,.04), 0 10px 30px -6px rgba(120,30,20,.14); --shadow-s:0 1px 2px rgba(120,30,20,.06), 0 3px 10px -2px rgba(120,30,20,.12);
+}
+@media (prefers-color-scheme: dark) { body.xmas.xmas {
+  --bg:#150e0e; --card:#221615; --fg:#f6e7e2; --mut:#bf9d94; --line:#3a2523;
+  --acc:#ff7a6b; --acc2:#6fd09a; --accsoft:#3a1f1d; --inbg:#18261c; --inbd:#2f5a3a;
+} }
+body.xmas .hero { background:linear-gradient(135deg,#a82a20 0%,#d9453a 45%,#2e8b57 100%) !important; }
+body.xmas .hero::after { content:"🎄 ❄️ 🎁 ⭐ 🔔"; position:absolute; right:18px; bottom:8px; font-size:20px; letter-spacing:8px; opacity:.85; pointer-events:none; }
+body.xmas .step, body.xmas button.primary { box-shadow:0 3px 8px rgba(192,57,43,.35) !important; }
+body.xmas .menubar { border-bottom:3px solid transparent; border-image:repeating-linear-gradient(90deg,#c0392b 0 18px,#fff 18px 24px,#2e8b57 24px 42px,#fff 42px 48px) 1; }
+body.xmas .card { border-top:3px solid color-mix(in srgb, var(--acc) 60%, transparent); }
+#xmasBtn { background:none; border:0; font-size:15px; cursor:pointer; padding:2px 6px; opacity:.8; }
+#xmasBtn:hover { opacity:1; transform:none; box-shadow:none; background:none; }
+/* 눈 내리는 효과(순수 CSS, 클릭 방해 없음) */
+#xmasSnow { position:fixed; inset:0; pointer-events:none; z-index:55; overflow:hidden; display:none; }
+body.xmas #xmasSnow { display:block; }
+#xmasSnow i { position:absolute; top:-10px; color:#fff; text-shadow:0 0 3px rgba(80,120,160,.7); animation:xmasFall linear infinite; font-style:normal; }
+@keyframes xmasFall { to { transform:translate3d(var(--dx,20px),105vh,0) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #xmasSnow { display:none !important; } }
+@media print { #xmasSnow, #xmasBtn, body.xmas .hero::after { display:none !important; } body.xmas .menubar { border-image:none; } }
