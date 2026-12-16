@@ -37,7 +37,7 @@ function planKv(data, material) {
 }
 
 // 전체 계획서(큰 틀): 검사인력·장비·시약 관리계획을 한 장에 정리한다. 시약/인력/장비 "세부계획"은 이 문서 아래에 딸린다.
-const MASTER_APPROVAL_ROLES = ['작성자', '실험실책임자', '운영책임자'];
+const MASTER_APPROVAL_ROLES = ['작성자', '중간관리자', '실험실책임자'];
 // 입력 화면에서는 검사인력·장비·시약을 각각 따로 된 표(+행 추가)로 입력받고, 보고서에서만 "관리대상" 칸을 앞에 붙여 하나의 표로 합친다.
 export const MASTER_CATEGORIES = [
   { key: 'personnel', label: '검사인력' },
@@ -53,7 +53,7 @@ export function buildMasterPlanModel(data) {
   return [
     { t: 'title', text: '내부정도관리 계획서' },
     { t: 'approval', compact: true, roles: MASTER_APPROVAL_ROLES },
-    { t: 'kv', rows: [['작성자', data.author || ''], ['작성일', data.date || ''], ['실험실책임자', data.labManager || ''], ['운영책임자', data.opManager || ''], ['감염병명', data.disease || ''], ['검사법명', data.testMethod || '']] },
+    { t: 'kv', rows: [['부서', data.dept || ''], ['재개정일', data.date || ''], ['감염병명', data.disease || ''], ['검사방법', data.testMethod || '']] },
     { t: 'table', small: true, head, widths: [1.3, 1.5, 1.8, 3, 2.2, 2.2], rows: rows.length ? rows : [head.map(() => '')] },
     { t: 'kv', rows: [['관련문서', data.relatedDocs || '']], wide: true },
   ];

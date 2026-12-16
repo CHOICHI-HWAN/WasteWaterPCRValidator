@@ -273,7 +273,7 @@
      결재·감염병명/검사법명·관리대상·관련문서는 각자 자기 테두리만 가지며, 그 표들 사이에는 간격을 둔다(사진처럼 서로 붙지 않게). */
   .qcdoc { background:#fff; border:0; box-shadow:none; padding:10px 4px; color:#1a1a1a; }
   .qcdoc-title { margin:0 0 26px; text-align:center; font-size:26px; font-weight:800; letter-spacing:2px; color:inherit; }
-  .qcdoc-top { display:flex; gap:18px; align-items:stretch; flex-wrap:wrap; margin-bottom:22px; padding-bottom:14px; border-bottom:1.5px solid #222; }
+  .qcdoc-top { display:flex; justify-content:flex-end; gap:18px; align-items:stretch; flex-wrap:wrap; margin-bottom:22px; padding-bottom:14px; border-bottom:1.5px solid #222; }
   .qcdoc-date { flex:1 1 160px; padding-top:10px; font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; }
   .qcdoc-date .dwrap input.txt { width:140px; font-weight:700; border:0; border-bottom:1px solid #222; border-radius:0; background:transparent; }
   table.qcdoc-apv { flex:0 0 auto; width:auto; border-collapse:collapse; margin-left:auto; }
@@ -975,9 +975,9 @@
     <section class="qcdoc">
       <h1 class="qcdoc-title">내부정도관리 계획서</h1>
       <div class="qcdoc-top">
-        <div class="qcdoc-date">작성일<span class="dwrap"><input id="qcMasterDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcMasterDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></div>
+        
         <table class="qcdoc-apv">
-          <tr><td class="lbl" rowspan="2">결재</td><th>작성자</th><th>실험실책임자</th><th>운영책임자</th></tr>
+          <tr><td class="lbl" rowspan="2">결재</td><th>작성자</th><th>중간관리자</th><th>실험실책임자</th></tr>
           <tr>
             <td><input id="qcMasterAuthor" class="txt" type="text" placeholder="이름"></td>
             <td><input id="qcMasterLabManager" class="txt" type="text" placeholder="이름"></td>
@@ -987,8 +987,12 @@
       </div>
       <table class="qcdoc-kv">
         <tr>
+          <th>부서</th><td><input id="qcMasterDept" class="txt" type="text" placeholder="예) 부서명"></td>
+          <th>재개정일</th><td><span class="dwrap"><input id="qcMasterDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcMasterDatePick" tabindex="-1" aria-label="재개정일 달력"></span></span></td>
+        </tr>
+        <tr>
           <th>감염병명</th><td><input id="qcMasterDisease" class="txt" type="text" placeholder="예) 코로나19(SARS-CoV-2)"></td>
-          <th>검사법명</th><td><input id="qcMasterTestMethod" class="txt" type="text" placeholder="예) 유전자검출검사(Real-time RT-PCR)"></td>
+          <th>검사방법</th><td><input id="qcMasterTestMethod" class="txt" type="text" placeholder="예) 유전자검출검사(Real-time RT-PCR)"></td>
         </tr>
       </table>
       <div id="qcMasterCats" class="qcdoc-mgmt">

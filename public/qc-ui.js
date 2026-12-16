@@ -68,7 +68,7 @@ function wireMasterLink($, prefix) {
   }
   function showInfo() {
     const o = opts.find((x) => x.key === sel.value);
-    if (info) info.textContent = o ? `감염병명: ${o.data.disease || '–'} · 검사법명: ${o.data.testMethod || '–'} · 작성일: ${o.data.date || '–'}` : '';
+    if (info) info.textContent = o ? `감염병명: ${o.data.disease || '–'} · 검사법명: ${o.data.testMethod || '–'} · 재개정일: ${o.data.date || '–'}` : '';
   }
   sel.addEventListener('change', () => {
     showInfo();
@@ -256,6 +256,7 @@ function initMasterPlan({ $, saveBlob }) {
     return {
       date: $('qcMasterDate').value,
       author: $('qcMasterAuthor').value.trim(),
+      dept: $('qcMasterDept').value.trim(),
       labManager: $('qcMasterLabManager').value.trim(),
       opManager: $('qcMasterOpManager').value.trim(),
       disease: $('qcMasterDisease').value.trim(),
@@ -281,6 +282,7 @@ function initMasterPlan({ $, saveBlob }) {
     $('qcMasterDate').value = data.date || todayStr();
     $('qcMasterDatePick').value = DATE_RE.test($('qcMasterDate').value) ? $('qcMasterDate').value : todayStr();
     $('qcMasterAuthor').value = data.author || '';
+    $('qcMasterDept').value = data.dept || '';
     $('qcMasterLabManager').value = data.labManager || '';
     $('qcMasterOpManager').value = data.opManager || '';
     $('qcMasterDisease').value = data.disease || '';
