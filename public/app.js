@@ -1232,5 +1232,13 @@ function applyToolAccess() {
   if (!(currentTab === 'eds' ? ok('eds') || ok('biorad') : ok(currentTab))) { showLanding(); return; }
   if (currentTab === 'eds' && !ok('eds') && ok('biorad')) eds.setKind('bio');
 }
-window.addEventListener('authtools', applyToolAccess);
+function showTeamBadge() {
+  let b = document.getElementById('teamBadge');
+  if (!b) { b = document.createElement('span'); b.id = 'teamBadge'; b.style.cssText = 'font-size:12px;font-weight:700;margin-right:4px;opacity:.85'; const a = document.getElementById('adminLink'); if (a) a.insertAdjacentElement('beforebegin', b); else return; }
+  const t = window.__teamId;
+  b.hidden = !t;
+  b.textContent = t ? `👥 ${window.__teamName || '팀'}` : '';
+  b.title = t ? '이 팀과 검사일지·내부정도관리 임시저장을 공유 중이에요' : '';
+}
+window.addEventListener('authtools', () => { applyToolAccess(); showTeamBadge(); });
 applyToolAccess();

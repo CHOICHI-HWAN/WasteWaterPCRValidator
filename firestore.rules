@@ -10,6 +10,24 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved';
     }
 
+    // 같은 팀 소속인지(관리자가 users/{uid}.teamId로 한 사람을 한 팀에 배정). 승인된 사용자만.
+    function inTeam(teamId) {
+      return isApproved()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('teamId', '') == teamId;
+    }
+
+    // 팀: 관리자가 만들고 지운다. 팀원은 자기 팀 문서와 그 아래 기록(LabLoger·내부정도관리 임시저장)을 같이 읽고 쓴다. 관리자는 모두 볼 수 있다.
+    match /teams/{teamId} {
+      allow read: if isAdmin() || inTeam(teamId);
+      allow write: if isAdmin();
+      match /labRecords/{recordId} {
+        allow read, write: if isAdmin() || inTeam(teamId);
+      }
+      match /qcDrafts/{draftId} {
+        allow read, write: if isAdmin() || inTeam(teamId);
+      }
+    }
+
     match /users/{userId} {
       allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
 

@@ -146,6 +146,23 @@ function wireStore($, kind, prefix, { collectData, applyData }) {
     renderDraftList();
     if (qcCloudAvailable()) deleteDraftRemote(id);
   }
+  // 서버(본인 백업 + 팀 공유)의 임시저장을 이 기기와 합친다: 더 최근에 저장된 쪽을 따르고, 이 기기에만 있거나 더 최신이면 서버에 올린다.
+  async function syncDrafts() {
+    if (!qcCloudAvailable()) return;
+    const remote = await pullDrafts(kind);
+    const local = loadDrafts();
+    if (!remote.length && !local.length) return;
+    const byId = new Map(local.map((r) => [r.id, r]));
+    let changed = false;
+    for (const r of remote) {
+      const loc = byId.get(r.id);
+      if (!loc || (r.updatedAt || '') > (loc.updatedAt || '')) { byId.set(r.id, { id: r.id, data: r.data, updatedAt: r.updatedAt }); changed = true; }
+    }
+    const merged = [...byId.values()];
+    if (changed) { saveDrafts(merged); renderDraftList(); }
+    const rem = new Map(remote.map((r) => [r.id, r]));
+    merged.forEach((r) => { const x = rem.get(r.id); if (!x || (r.updatedAt || '') > (x.updatedAt || '')) pushDraft(kind, r.id, r.data); });
+  }
   function newDraft() { activeId = null; applyData({}); renderDraftList(); }
 
   async function renderSharedList() {
@@ -167,6 +184,8 @@ function wireStore($, kind, prefix, { collectData, applyData }) {
   }
 
   if ($(`${prefix}_draftList`)) renderDraftList();
+  syncDrafts();
+  window.addEventListener('authtools', () => syncDrafts()); // 로그인·팀 배정이 확인된 뒤 다시 맞춘다
   if ($(`${prefix}_saveDraft`)) $(`${prefix}_saveDraft`).addEventListener('click', saveDraft);
   if ($(`${prefix}_newDraft`)) $(`${prefix}_newDraft`).addEventListener('click', newDraft);
   if ($(`${prefix}_draftList`)) $(`${prefix}_draftList`).addEventListener('click', (e) => {

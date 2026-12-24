@@ -32,14 +32,23 @@ async function uid() {
   } catch (e) { console.warn('LabLoger 클라우드 연결 실패(오프라인이면 정상 — 이 기기에는 그대로 저장됨):', e); return null; }
 }
 
+// 팀에 소속돼 있으면 teams/{팀}/labRecords(팀원 모두 읽고 씀), 아니면 본인 것(users/{uid}/labRecords)에 둔다.
+const teamId = () => window.__teamId || null;
+async function collRef(uidv) {
+  const { db, fs } = await mods();
+  return { db, fs, ref: (id) => (teamId() ? fs.doc(db, 'teams', teamId(), 'labRecords', id) : fs.doc(db, 'users', uidv, 'labRecords', id)) };
+}
+
 export async function pushRecord(rec) {
   const id = await uid();
   if (!id) return;
   try {
-    const { db, fs } = await mods();
-    await fs.setDoc(fs.doc(db, 'users', id, 'labRecords', rec.id), {
+    const { fs, ref } = await collRef(id);
+    const { auth } = await mods();
+    await fs.setDoc(ref(rec.id), {
       data: rec.data,
       updatedAt: rec.updatedAt,
+      ...(teamId() ? { ownerUid: id, ownerName: auth.currentUser?.displayName || auth.currentUser?.email || '' } : {}),
       expireAt: new Date(Date.parse(rec.updatedAt) + TTL_DAYS * 86400000),
     });
   } catch (e) { console.warn('LabLoger 클라우드 백업 실패(이 기기에는 저장됨):', e); }
@@ -49,8 +58,9 @@ export async function deleteRecordRemote(id) {
   const uidv = await uid();
   if (!uidv) return;
   try {
-    const { db, fs } = await mods();
-    await fs.deleteDoc(fs.doc(db, 'users', uidv, 'labRecords', id));
+    const { db, fs, ref } = await collRef(uidv);
+    await fs.deleteDoc(ref(id));
+    if (teamId()) fs.deleteDoc(fs.doc(db, 'users', uidv, 'labRecords', id)).catch(() => {}); // 예전 개인 백업도 같이 정리
   } catch (e) { console.warn('LabLoger 클라우드 삭제 실패:', e); }
 }
 
@@ -59,15 +69,19 @@ export async function pullRecords() {
   if (!id) return [];
   try {
     const { db, fs } = await mods();
-    const snap = await fs.getDocs(fs.collection(db, 'users', id, 'labRecords'));
+    const snaps = [await fs.getDocs(fs.collection(db, 'users', id, 'labRecords'))];
+    if (teamId()) snaps.push(await fs.getDocs(fs.collection(db, 'teams', teamId(), 'labRecords')));
     const now = Date.now();
+    const byId = new Map();
     const out = [];
-    snap.forEach((d) => {
+    snaps.forEach((snap) => snap.forEach((d) => {
       const v = d.data();
       const expMs = v.expireAt?.toMillis ? v.expireAt.toMillis() : Date.parse(v.expireAt);
       if (Number.isFinite(expMs) && expMs < now) { fs.deleteDoc(d.ref).catch(() => {}); return; }
-      out.push({ id: d.id, data: v.data, updatedAt: v.updatedAt });
-    });
+      const prev = byId.get(d.id);
+      if (!prev || (v.updatedAt || '') > (prev.updatedAt || '')) byId.set(d.id, { id: d.id, data: v.data, updatedAt: v.updatedAt, owner: v.ownerName || '' });
+    }));
+    byId.forEach((r) => out.push(r));
     return out;
   } catch (e) { console.warn('LabLoger 클라우드 목록 불러오기 실패:', e); return []; }
 }

@@ -31,32 +31,42 @@ async function uid() {
   catch (e) { console.warn('내부정도관리 클라우드 연결 실패(오프라인이면 정상):', e); return null; }
 }
 
-// ---------- 임시저장(이 사람만, 30일) ----------
+// ---------- 임시저장(30일): 팀에 소속돼 있으면 팀원 모두 같이 보고 이어 쓰고, 아니면 이 사람만 ----------
+const teamId = () => window.__teamId || null;
 export async function pushDraft(kind, id, data) {
   const u = await uid(); if (!u) return;
   try {
     const { db, fs } = await mods();
     const updatedAt = new Date().toISOString();
-    await fs.setDoc(fs.doc(db, 'users', u, 'qcDrafts', id), { kind, data, updatedAt, expireAt: new Date(Date.now() + TTL_DAYS * 86400000) });
+    const { auth } = await mods();
+    const ref = teamId() ? fs.doc(db, 'teams', teamId(), 'qcDrafts', id) : fs.doc(db, 'users', u, 'qcDrafts', id);
+    await fs.setDoc(ref, { kind, data, updatedAt, expireAt: new Date(Date.now() + TTL_DAYS * 86400000), ...(teamId() ? { ownerUid: u, ownerName: auth.currentUser?.displayName || auth.currentUser?.email || '' } : {}) });
   } catch (e) { console.warn('내부정도관리 임시저장 백업 실패(이 기기에는 저장됨):', e); }
 }
 export async function deleteDraftRemote(id) {
   const u = await uid(); if (!u) return;
-  try { const { db, fs } = await mods(); await fs.deleteDoc(fs.doc(db, 'users', u, 'qcDrafts', id)); }
+  try {
+    const { db, fs } = await mods();
+    await fs.deleteDoc(teamId() ? fs.doc(db, 'teams', teamId(), 'qcDrafts', id) : fs.doc(db, 'users', u, 'qcDrafts', id));
+    if (teamId()) fs.deleteDoc(fs.doc(db, 'users', u, 'qcDrafts', id)).catch(() => {});
+  }
   catch (e) { console.warn('내부정도관리 임시저장 삭제 실패:', e); }
 }
 export async function pullDrafts(kind) {
   const u = await uid(); if (!u) return [];
   try {
     const { db, fs } = await mods();
-    const snap = await fs.getDocs(fs.collection(db, 'users', u, 'qcDrafts'));
-    const now = Date.now(), out = [];
-    snap.forEach((d) => {
+    const snaps = [await fs.getDocs(fs.collection(db, 'users', u, 'qcDrafts'))];
+    if (teamId()) snaps.push(await fs.getDocs(fs.collection(db, 'teams', teamId(), 'qcDrafts')));
+    const now = Date.now(), byId = new Map(), out = [];
+    snaps.forEach((snap) => snap.forEach((d) => {
       const v = d.data(); if (v.kind !== kind) return;
       const expMs = v.expireAt?.toMillis ? v.expireAt.toMillis() : Date.parse(v.expireAt);
       if (Number.isFinite(expMs) && expMs < now) { fs.deleteDoc(d.ref).catch(() => {}); return; }
-      out.push({ id: d.id, data: v.data, updatedAt: v.updatedAt });
-    });
+      const prev = byId.get(d.id);
+      if (!prev || (v.updatedAt || '') > (prev.updatedAt || '')) byId.set(d.id, { id: d.id, data: v.data, updatedAt: v.updatedAt, owner: v.ownerName || '' });
+    }));
+    byId.forEach((r) => out.push(r));
     return out;
   } catch (e) { console.warn('내부정도관리 임시저장 목록 불러오기 실패:', e); return []; }
 }

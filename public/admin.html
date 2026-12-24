@@ -50,13 +50,19 @@
 </header>
 <main id="main" style="display:none">
   <div class="card">
+    <h2>팀 관리</h2>
+    <p style="font-size:12.5px;color:#5c7680;margin:0 0 10px">사용자는 한 팀에만 속해요. 같은 팀원끼리 검사일지·내부정도관리 임시저장을 같이 보고 이어서 쓸 수 있고, 관리자는 모든 팀의 기록을 볼 수 있어요.</p>
+    <div style="display:flex;gap:8px;margin-bottom:10px"><input id="teamName" placeholder="새 팀 이름" maxlength="40" style="flex:1;padding:7px 10px;border:1px solid #cfdde2;border-radius:8px"><button class="btn ok" id="teamAdd">팀 만들기</button></div>
+    <div id="teamList"></div>
+  </div>
+  <div class="card">
     <h2>승인 대기</h2>
-    <table id="pendingTbl"><thead><tr><th>이메일</th><th>이름</th><th>소속</th><th>요청일</th><th>사용 가능한 도구</th><th></th></tr></thead><tbody></tbody></table>
+    <table id="pendingTbl"><thead><tr><th>이메일</th><th>이름</th><th>소속</th><th>요청일</th><th>사용 가능한 도구</th><th>팀</th><th></th></tr></thead><tbody></tbody></table>
     <div class="empty" id="pendingEmpty" style="display:none">대기 중인 요청이 없어요.</div>
   </div>
   <div class="card">
     <h2>전체 사용자</h2>
-    <table id="allTbl"><thead><tr><th>이메일</th><th>이름</th><th>소속</th><th>상태</th><th>사용 가능한 도구(체크하면 바로 저장)</th><th></th></tr></thead><tbody></tbody></table>
+    <table id="allTbl"><thead><tr><th>이메일</th><th>이름</th><th>소속</th><th>상태</th><th>사용 가능한 도구(체크하면 바로 저장)</th><th>팀(바로 저장)</th><th></th></tr></thead><tbody></tbody></table>
   </div>
 </main>
 <script type="module" src="admin.js"></script>

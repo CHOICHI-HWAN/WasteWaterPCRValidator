@@ -7,8 +7,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ADMIN_EMAILS = ['jihyunenim@gmail.com', 'c.mario8609@gmail.com'];
 
 // 이 사용자가 쓸 수 있는 도구 키 목록. null = 전부(관리자·데스크톱 앱·예전에 승인돼 권한 항목이 없는 계정).
-function setTools(list) {
+function setTools(list, team) {
   window.__allowedTools = Array.isArray(list) ? list : null;
+  window.__teamId = team?.id || null; window.__teamName = team?.name || '';
   window.dispatchEvent(new CustomEvent('authtools'));
 }
 
@@ -17,7 +18,7 @@ function markReady() {
 }
 
 if (window.__TAURI__) {
-  setTools(null);
+  setTools(null, null);
   markReady();
 } else {
   init();
@@ -32,7 +33,7 @@ async function init() {
   ]);
   const { initializeApp, getApps, getApp } = appMod;
   const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = authMod;
-  const { getFirestore, doc, setDoc, onSnapshot, serverTimestamp } = fsMod;
+  const { getFirestore, doc, setDoc, getDoc, onSnapshot, serverTimestamp } = fsMod;
 
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -126,14 +127,17 @@ async function init() {
     const ref = doc(db, 'users', user.uid);
     unsubDoc = onSnapshot(
       ref,
-      (snap) => {
+      async (snap) => {
         if (!snap.exists()) {
           renderNeedAffiliation(user);
           return;
         }
         const status = snap.data().status;
         if (status === 'approved') {
-          setTools(ADMIN_EMAILS.includes(user.email) ? null : snap.data().tools);
+          const tid = snap.data().teamId || null;
+          let team = null;
+          if (tid) { try { const t = await getDoc(doc(db, 'teams', tid)); team = { id: tid, name: t.exists() ? t.data().name || '' : '' }; } catch { team = { id: tid, name: '' }; } }
+          setTools(ADMIN_EMAILS.includes(user.email) ? null : snap.data().tools, team);
           gate.style.display = 'none';
           markReady();
         } else if (status === 'rejected') {

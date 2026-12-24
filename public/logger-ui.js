@@ -401,6 +401,7 @@ export function initLogger({ $, saveBlob }) {
   updateActiveIndicator();
   renderRecordList();
   syncCloud();
+  window.addEventListener('authtools', () => syncCloud()); // 로그인·팀 배정이 확인된 뒤 다시 맞춘다(팀원이 올린 기록도 받아 옴)
 
   $('logTabSimple').addEventListener('click', () => setMode('simple'));
   $('logTabSheet').addEventListener('click', () => setMode('sheet'));
