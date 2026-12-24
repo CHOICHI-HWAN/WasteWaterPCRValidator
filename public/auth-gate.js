@@ -6,11 +6,18 @@
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ADMIN_EMAILS = ['jihyunenim@gmail.com', 'c.mario8609@gmail.com'];
 
+// 이 사용자가 쓸 수 있는 도구 키 목록. null = 전부(관리자·데스크톱 앱·예전에 승인돼 권한 항목이 없는 계정).
+function setTools(list) {
+  window.__allowedTools = Array.isArray(list) ? list : null;
+  window.dispatchEvent(new CustomEvent('authtools'));
+}
+
 function markReady() {
   document.body.classList.add('auth-ok');
 }
 
 if (window.__TAURI__) {
+  setTools(null);
   markReady();
 } else {
   init();
@@ -126,6 +133,7 @@ async function init() {
         }
         const status = snap.data().status;
         if (status === 'approved') {
+          setTools(ADMIN_EMAILS.includes(user.email) ? null : snap.data().tools);
           gate.style.display = 'none';
           markReady();
         } else if (status === 'rejected') {

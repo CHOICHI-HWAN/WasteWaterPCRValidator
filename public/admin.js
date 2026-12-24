@@ -19,6 +19,7 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+import { TOOLS, TOOL_KEYS } from './tools.js';
 const $ = (id) => document.getElementById(id);
 let unsub = null;
 
@@ -39,22 +40,35 @@ function fmtDate(ts) {
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toolBoxes(u, forPending) {
+  if (ADMIN_EMAILS.includes(u.email)) return '<span style="color:#8aa0a8">전체(관리자)</span>';
+  const cur = Array.isArray(u.tools) ? u.tools : TOOL_KEYS; // 권한 항목이 없는 예전 계정은 전부 허용 상태
+  return TOOLS.map((t) => `<label style="display:inline-block;margin:0 8px 2px 0;white-space:nowrap;font-size:12px"><input type="checkbox" data-tool="${t.key}"${cur.includes(t.key) ? ' checked' : ''}> ${esc(t.label)}</label>`).join('');
+}
 function row(id, u, forPending) {
   const tr = document.createElement('tr');
   const badge = `<span class="badge ${u.status}">${u.status === 'approved' ? '승인' : u.status === 'rejected' ? '거부' : '대기'}</span>`;
   if (forPending) {
-    tr.innerHTML = `<td>${esc(u.email)}</td><td>${esc(u.name || '-')}</td><td>${esc(u.affiliation || '-')}</td><td>${fmtDate(u.requestedAt)}</td>
+    tr.innerHTML = `<td>${esc(u.email)}</td><td>${esc(u.name || '-')}</td><td>${esc(u.affiliation || '-')}</td><td>${fmtDate(u.requestedAt)}</td><td>${toolBoxes(u, true)}</td>
       <td><button class="btn ok" data-act="approve">승인</button><button class="btn no" data-act="reject">거부</button></td>`;
   } else {
-    tr.innerHTML = `<td>${esc(u.email)}</td><td>${esc(u.name || '-')}</td><td>${esc(u.affiliation || '-')}</td><td>${badge}</td>
+    tr.innerHTML = `<td>${esc(u.email)}</td><td>${esc(u.name || '-')}</td><td>${esc(u.affiliation || '-')}</td><td>${badge}</td><td>${u.status === 'approved' ? toolBoxes(u, false) : ''}</td>
       <td><button class="btn del" data-act="delete">삭제</button></td>`;
+  }
+  const pickedTools = () => [...tr.querySelectorAll('input[data-tool]:checked')].map((c) => c.dataset.tool);
+  if (!forPending) {
+    tr.querySelectorAll('input[data-tool]').forEach((cb) => {
+      cb.onchange = async () => {
+        try { await updateDoc(doc(db, 'users', id), { tools: pickedTools() }); } catch (e) { cb.checked = !cb.checked; alert('권한 저장에 실패했어요: ' + (e && e.message ? e.message : e)); }
+      };
+    });
   }
   tr.querySelectorAll('button').forEach((btn) => {
     btn.onclick = async () => {
       const act = btn.dataset.act;
       try {
         if (act === 'approve') {
-          await updateDoc(doc(db, 'users', id), { status: 'approved', approvedAt: serverTimestamp(), approvedBy: auth.currentUser.email });
+          await updateDoc(doc(db, 'users', id), { status: 'approved', tools: pickedTools(), approvedAt: serverTimestamp(), approvedBy: auth.currentUser.email });
         } else if (act === 'reject') {
           await updateDoc(doc(db, 'users', id), { status: 'rejected', approvedAt: serverTimestamp(), approvedBy: auth.currentUser.email });
         } else if (act === 'delete') {

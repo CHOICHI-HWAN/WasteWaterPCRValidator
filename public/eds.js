@@ -82,6 +82,15 @@ export function parseEds(f) {
       rn, drn, color: detByName.get(c[2])?.color ?? '#6a8590',
     });
   }
+  // QuantStudio 등: experiment.xml의 검출기 목록에는 일부(예: FAM)만 있고 결과·분석 설정에는 CY5·HEX·TEXASRED 등이 더 있는 파일이 있다.
+  // 결과에 나온 검출기는 모두 목록에 넣는다(리포터는 이름으로 대신 표시, 임계값은 분석 설정에서).
+  const EXTRA_COLORS = ['#e5484d', '#12a150', '#8e4ec6', '#f08c00', '#0090ff', '#c2255c'];
+  for (const nm of new Set(reads.map((r) => r.target).filter(Boolean))) {
+    if (detByName.has(nm)) continue;
+    const s = det.get(nm) ?? {}, d = { name: nm, reporter: nm, quencher: '', color: EXTRA_COLORS[detectors.length % EXTRA_COLORS.length], threshold: s.threshold ?? null, autoCt: s.autoCt ?? null, baseStart: s.baseStart ?? null, baseStop: s.baseStop ?? null, fromResults: true };
+    detectors.push(d); detByName.set(nm, d);
+  }
+  for (const r of reads) r.color = detByName.get(r.target)?.color ?? r.color;
   const cycles = reads.reduce((m, r) => Math.max(m, r.drn.length, r.rn.length), 0);
   for (const r of reads) if (!sampleColor.has(r.sample)) sampleColor.set(r.sample, '#9aa5ab');
 
@@ -186,6 +195,26 @@ export async function readEds(buffer, JSZipLib) {
   if (!txt.analysisResult.trim()) throw new Error('분석 결과(analysis_result.txt)가 없어요. 장비에서 분석을 마치고 저장한 파일인지 확인하세요.');
   const data = parseEds(txt);
   if (!data.reads.length) throw new Error('결과에서 웰 데이터를 찾지 못했어요.');
+  data.diag = makeDiag(data, txt, [...byName.keys()]);
   data.messages = byName.has('apldbio/sds/messages.log') ? await byName.get('apldbio/sds/messages.log').async('string') : '';
   return data;
+}
+
+// 파일 진단(개인정보 없음: 시료 이름·웰 값은 넣지 않는다): 검출기(염료)가 파일의 어느 단계에서 사라지는지 찾기 위한 요약.
+export function makeDiag(data, txt, entries) {
+  const count = (arr) => arr.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map());
+  const fmt = (m) => [...m].map(([k, v]) => `${k}=${v}`).join(', ') || '(없음)';
+  const plateDet = [];
+  for (const m of String(txt.plateSetup ?? '').matchAll(/<DetectorTask>([\s\S]*?)<\/DetectorTask>/g)) { const n = tag(/<Detector>[\s\S]*?<\/Detector>/.exec(m[1])?.[0] ?? '', 'Name'); if (n) plateDet.push(n); }
+  const rawTargets = [];
+  for (const line of String(txt.analysisResult ?? '').split(/\r?\n/)) { const c = line.split('\t'); if (/^\d+$/.test(c[0]) && c.length >= 3) rawTargets.push(c[2]); }
+  const hdr = String(txt.analysisResult ?? '').split(/\r?\n/).find((l) => /^Well\t/.test(l)) ?? '';
+  return [
+    `zip 항목 ${entries.length}개: ${entries.filter((e) => /apldbio\/sds\//.test(e)).map((e) => e.split('/').pop()).join(', ')}`,
+    `experiment.xml 검출기 ${data.detectors.length}개: ${data.detectors.map((d) => `${d.name}(${d.reporter || '-'}/${d.quencher || '-'})`).join(', ') || '(없음)'}`,
+    `plate_setup.xml에서 웰에 배정된 검출기(웰 수): ${fmt(count(plateDet))}`,
+    `analysis_result.txt 결과 줄의 검출기(줄 수): ${fmt(count(rawTargets))}`,
+    `analysis_result.txt 머리줄: ${hdr.replace(/\t/g, ' | ')}`,
+    `읽힌 결과: ${data.reads.length}줄, 사이클 ${data.cycles}`,
+  ].join('\n');
 }

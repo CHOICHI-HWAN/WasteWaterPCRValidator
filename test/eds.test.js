@@ -17,6 +17,13 @@ const f = {
 const d = parseEds(f);
 assert.equal(d.info.name, 't & run'); assert.equal(d.info.instrument, 'sds7500fast');
 assert.equal(d.detectors[0].threshold, 15000);
+// 결과에는 있는데 experiment.xml 검출기 목록에 없는 염료(QuantStudio 파일)도 검출기로 올라오는지
+{
+  const g = parseEds({ ...f, analysisResult: f.analysisResult + '18\tS1\tHEX\tTarget\t20.0\t\t\t\t\t\t\nRn values\t1\t1\t1\nDelta Rn values\t0\t0\t0\n' });
+  assert.deepEqual(g.detectors.map((x) => x.name), ['F3L', 'HEX']);
+  assert.equal(g.detectors[1].reporter, 'HEX');
+  assert.ok(summarize(g).some((x) => x.target === 'HEX'));
+}
 assert.equal(d.reads.length, 2); assert.equal(d.reads[0].well, 'B5'); assert.deepEqual(d.reads[0].drn, [0, 1, 5]);
 assert.equal(d.reads[0].detected, true); assert.equal(d.reads[1].detected, false); assert.equal(d.cycles, 3);
 const s = summarize(d)[0]; assert.equal(s.n, 2); assert.equal(s.pos, 1); assert.equal(s.mean, 16.5);

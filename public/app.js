@@ -813,7 +813,14 @@ $('mtLog').addEventListener('click', () => showMenu('logger'));
 $('mtQc').addEventListener('click', () => showMenu('qc'));
 $('mtProbit').addEventListener('click', () => { showMenu('probit'); recalcPb(); });
 // ---- 도구 선택 화면(검은 바탕 카드): 처음 들어올 때는 카드를 골라야 hero/탭이 보인다 ----
+// 접근 권한: window.__allowedTools(auth-gate.js)가 null/undefined면 전부 허용(아직 로그인 확인 전 포함 — 확인되면 applyToolAccess가 다시 걸러낸다).
+function toolAllowed(key) {
+  const t = window.__allowedTools;
+  if (!Array.isArray(t)) return true;
+  return key === 'eds' ? t.includes('eds') || t.includes('biorad') : t.includes(key);
+}
 function enterTool(key) {
+  if (!toolAllowed(key)) return;
   $('landing').hidden = true;
   document.querySelector('.hero').hidden = false;
   document.querySelector('.layout').hidden = false;
@@ -832,7 +839,7 @@ function showLanding() {
 }
 // 개별 버튼마다 리스너를 붙이는 대신 #landing 전체에 한 번만 걸어 둔다 — 카드 하나의 리스너가
 // 어떤 이유로든 안 붙어도(예: 일부 모바일 브라우저의 더블탭/제스처 처리) 클릭이 새지 않게.
-$('landing').addEventListener('click', (e) => { const btn = e.target.closest('.lp-card'); if (btn) { const k = btn.dataset.enter; if (k === 'biorad') { enterTool('eds'); eds.setKind('bio'); } else { enterTool(k); if (k === 'eds') eds.setKind('abi'); } } });
+$('landing').addEventListener('click', (e) => { const btn = e.target.closest('.lp-card'); if (btn) { const k = btn.dataset.enter; if (k === 'biorad' ? !toolAllowed('biorad') : !toolAllowed(k)) return; if (k === 'biorad') { enterTool('eds'); eds.setKind('bio'); } else { enterTool(k); if (k === 'eds') eds.setKind('abi'); } } });
 $('mbHome').addEventListener('click', showLanding);
 $('pbCi').addEventListener('change', recalc);
 $('pbConf').addEventListener('change', recalc);
@@ -1209,3 +1216,21 @@ if (LOCAL && location.protocol === 'http:') {
   ping(); setInterval(ping, 5000); document.addEventListener('visibilitychange', ping);
   window.addEventListener('pagehide', () => navigator.sendBeacon?.('/__bye?id=' + tabId));
 }
+
+// ---- 도구별 접근 권한(관리자가 정함): 허용되지 않은 카드·탭은 감춘다 ----
+function applyToolAccess() {
+  const t = window.__allowedTools;
+  const all = !Array.isArray(t);
+  const ok = (k) => all || t.includes(k);
+  document.querySelectorAll('#landing .lp-card').forEach((c) => { c.hidden = !ok(c.dataset.enter); });
+  let none = document.getElementById('lpNone');
+  if (!none) { none = document.createElement('p'); none.id = 'lpNone'; none.className = 'lp-sub'; none.textContent = '아직 사용할 수 있는 도구가 없어요. 관리자에게 권한을 요청해 주세요.'; document.querySelector('#landing .lp-grid').after(none); }
+  none.hidden = all || t.length > 0;
+  for (const [k, c] of Object.entries(MENUS)) { $(c.btn).hidden = !(k === 'eds' ? ok('eds') || ok('biorad') : ok(k)); }
+  document.querySelectorAll('#edsKind button').forEach((b) => { b.hidden = !ok(b.dataset.k === 'bio' ? 'biorad' : 'eds'); });
+  if (!$('landing').hidden) return;
+  if (!(currentTab === 'eds' ? ok('eds') || ok('biorad') : ok(currentTab))) { showLanding(); return; }
+  if (currentTab === 'eds' && !ok('eds') && ok('biorad')) eds.setKind('bio');
+}
+window.addEventListener('authtools', applyToolAccess);
+applyToolAccess();
