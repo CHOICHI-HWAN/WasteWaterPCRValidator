@@ -87,7 +87,7 @@ export function initEds({ $, saveBlob }) {
       `<button id="edsThrLockBtn" type="button" class="linkbtn">${S.locked ? '잠금 해제' : '다시 잠그기'}</button></p>` +
       '<table class="drt edsdet"><thead><tr>' + th('표시', '행을 누르면 증폭 곡선에서 숨기거나 보여요') + th('표적유전자', 'Target(Detector): 증폭하려는 유전자 · 프라이머/프로브 세트의 이름') + th('형광 다이', 'Reporter: 프로브 5′ 끝의 형광 물질 (FAM, JOE, CY5 …)') + th('소광체', 'Quencher: 프로브가 온전할 때 형광을 눌러 두는 물질 (None = 장비 설정에 지정하지 않음)') +
       th('장비 임계값', '장비 소프트웨어가 Ct 계산에 쓴 임계값 (ΔRn 기준)') + th('사용할 임계값 ✎', '직접 입력하면 이 값으로 Ct를 다시 계산해요. 비우면 장비 값으로 돌아가요. 🔒 잠겨 있으면 수정할 수 없어요.') + th('방식', 'Auto = 장비가 자동 계산, Manual = 사용자가 직접 지정') + th('베이스라인 ✎', 'Baseline: 증폭 전 배경 신호를 구하는 사이클 범위(시작–끝). 바꾸면 원시 Rn부터 ΔRn·Ct를 다시 계산해요. 비우면 장비 값으로 돌아가요. 🔒 잠겨 있으면 수정할 수 없어요.') + th('웰 수', '이 검출기의 결과 건수') + th('검출', 'Ct가 정해진 건수 (나머지는 Undetermined)') + '</tr></thead><tbody>' +
-      data.detectors.map((d) => { const [n, k] = cnt(d.name), u = S.user.has(d.name), bv = S.base[d.name]; return `<tr data-det="${esc(d.name)}" class="${S.hidden.has(d.name) ? 'off' : ''}"><td><input type="color" class="dyecolor" data-color="${esc(d.name)}" value="${col(d.name)}" title="이 형광(검출기)의 색을 고르세요 · 두 번 눌러 기본색으로" aria-label="${esc(d.name)} 색"> ${S.hidden.has(d.name) ? '숨김' : '표시'}</td><td style="font-weight:800">${esc(d.name)}</td><td>${esc(d.reporter)}</td><td>${esc(d.quencher)}</td><td>${fmtT(d.threshold)}</td><td><input class="flt thr${u ? ' user' : ''}" data-thr="${esc(d.name)}" inputmode="decimal" value="${S.thr[d.name] !== undefined ? S.thr[d.name] : ''}" placeholder="${fmtT(d.threshold)}" title="임계값을 직접 입력 (Enter 또는 칸 밖을 누르면 적용)"${S.locked ? ' disabled' : ''}>${u ? ' <span class="und">직접 지정</span>' : ''}</td><td>${d.autoCt === null ? '–' : d.autoCt ? 'Auto' : 'Manual'}</td><td><input class="flt base" data-base="${esc(d.name)}" inputmode="numeric" value="${bv ? `${bv[0]}-${bv[1]}` : ''}" placeholder="${d.baseStart === null ? '–' : `${d.baseStart}-${d.baseStop}`}" title="예: 3-15 (시작-끝 사이클). Enter 또는 칸 밖을 누르면 적용" style="width:70px"${S.locked ? ' disabled' : ''}></td><td>${n}</td><td>${k}</td></tr>`; }).join('') + '</tbody></table>' +
+      data.detectors.map((d) => { const [n, k] = cnt(d.name), u = S.user.has(d.name), bv = S.base[d.name]; return `<tr data-det="${esc(d.name)}" class="${S.hidden.has(d.name) ? 'off' : ''}"><td><button type="button" class="dyecolor" data-color="${esc(d.name)}" style="background:${col(d.name)}" title="이 형광(검출기)의 색 고르기" aria-label="${esc(d.name)} 색 고르기"></button> ${S.hidden.has(d.name) ? '숨김' : '표시'}</td><td style="font-weight:800">${esc(d.name)}</td><td>${esc(d.reporter)}</td><td>${esc(d.quencher)}</td><td>${fmtT(d.threshold)}</td><td><input class="flt thr${u ? ' user' : ''}" data-thr="${esc(d.name)}" inputmode="decimal" value="${S.thr[d.name] !== undefined ? S.thr[d.name] : ''}" placeholder="${fmtT(d.threshold)}" title="임계값을 직접 입력 (Enter 또는 칸 밖을 누르면 적용)"${S.locked ? ' disabled' : ''}>${u ? ' <span class="und">직접 지정</span>' : ''}</td><td>${d.autoCt === null ? '–' : d.autoCt ? 'Auto' : 'Manual'}</td><td><input class="flt base" data-base="${esc(d.name)}" inputmode="numeric" value="${bv ? `${bv[0]}-${bv[1]}` : ''}" placeholder="${d.baseStart === null ? '–' : `${d.baseStart}-${d.baseStop}`}" title="예: 3-15 (시작-끝 사이클). Enter 또는 칸 밖을 누르면 적용" style="width:70px"${S.locked ? ' disabled' : ''}></td><td>${n}</td><td>${k}</td></tr>`; }).join('') + '</tbody></table>' +
       (S.user.size ? `<p class="note" style="margin:6px 0 0">⚠ 직접 지정한 임계값·베이스라인으로 <b>이 화면에서 Ct를 다시 계산</b>했어요 (ΔRn을 로그 선형 보간). 장비 소프트웨어와 방법이 달라 같은 값이어도 0.1~0.5 사이클 정도 차이가 날 수 있어요. <button id="edsThrReset" type="button" class="linkbtn"${S.locked ? ' disabled' : ''}>모두 장비 값으로 되돌리기</button></p>` : '');
   }
 
@@ -341,12 +341,6 @@ export function initEds({ $, saveBlob }) {
   });
   $('edsTable').addEventListener('click', (e) => { if (e.target.closest('input,[data-sort]')) return; const tr = e.target.closest('[data-k]'); if (!tr) return; const ks = tr.dataset.k.split(';'), all = ks.every((k) => S.sel.has(k)); ks.forEach((k) => (all ? S.sel.delete(k) : S.sel.add(k))); refreshSel(); });
   $('edsDets').addEventListener('change', (e) => {
-    const cI = e.target.closest('input[data-color]');
-    if (cI) {
-      userColors[cI.dataset.color] = cI.value;
-      try { localStorage.setItem('wwpcr.edsColors', JSON.stringify(userColors)); } catch { /* 저장 불가 */ }
-      renderAll(); return;
-    }
     if (S.locked) return;
     const t = e.target.closest('input[data-thr]'), bI = e.target.closest('input[data-base]');
     if (t) {
@@ -366,12 +360,29 @@ export function initEds({ $, saveBlob }) {
     const i = e.target.closest('input[data-info]'); if (!i || !data) return;
     data.info[i.dataset.info] = i.value.trim();
   });
-  $('edsDets').addEventListener('dblclick', (e) => {
-    const cI = e.target.closest('input[data-color]'); if (!cI) return;
-    delete userColors[cI.dataset.color];
+  // 표준 색 선택 팝업(엑셀의 "표준 색"처럼 몇 가지 색 중에서 고르고, 필요하면 직접 선택/기본색)
+  const STD_COLORS = ['#c00000', '#ff0000', '#ffc000', '#ffff00', '#92d050', '#00b050', '#00b0f0', '#0070c0', '#002060', '#7030a0', '#ff66cc', '#000000'];
+  function setDyeColor(name, hex) {
+    if (hex) userColors[name] = hex; else delete userColors[name];
     try { localStorage.setItem('wwpcr.edsColors', JSON.stringify(userColors)); } catch { /* 저장 불가 */ }
     renderAll();
-  });
+  }
+  function closePalette() { document.getElementById('edsPal')?.remove(); }
+  function openPalette(btn) {
+    closePalette();
+    const name = btn.dataset.color, pal = document.createElement('div');
+    pal.id = 'edsPal'; pal.setAttribute('role', 'dialog'); pal.setAttribute('aria-label', `${name} 색 고르기`);
+    pal.innerHTML = `<div class="pal-t">${esc(name)} 색</div><div class="pal-g">${STD_COLORS.map((c) => `<button type="button" data-c="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join('')}</div>` +
+      `<div class="pal-f"><button type="button" data-c="">기본색</button><label>직접 선택 <input type="color" value="${col(name)}"></label></div>`;
+    document.body.appendChild(pal);
+    const r = btn.getBoundingClientRect();
+    pal.style.left = `${Math.max(8, Math.min(r.left, innerWidth - pal.offsetWidth - 8))}px`;
+    pal.style.top = `${Math.min(r.bottom + 6, innerHeight - pal.offsetHeight - 8)}px`;
+    pal.addEventListener('click', (e) => { const c = e.target.closest('button[data-c]'); if (!c) return; closePalette(); setDyeColor(name, c.dataset.c || null); });
+    pal.querySelector('input[type=color]').addEventListener('change', (e) => { closePalette(); setDyeColor(name, e.target.value); });
+  }
+  document.addEventListener('click', (e) => { if (!e.target.closest('#edsPal') && !e.target.closest('button.dyecolor')) closePalette(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePalette(); });
   $('edsDets').addEventListener('click', async (e) => {
     if (e.target.closest('#edsThrLockBtn')) {
       if (S.locked) {
@@ -382,6 +393,7 @@ export function initEds({ $, saveBlob }) {
       renderInfo(); return;
     }
     if (e.target.closest('#edsThrReset')) { if (S.locked) return; S.thr = {}; S.base = {}; rerender(); return; }
+    const dy = e.target.closest('button.dyecolor'); if (dy) { openPalette(dy); return; }
     if (e.target.closest('input')) return;
     const b = e.target.closest('tr[data-det]'); if (!b) return; const n = b.dataset.det; S.hidden.has(n) ? S.hidden.delete(n) : S.hidden.add(n); renderInfo(); renderPlot();
   });
