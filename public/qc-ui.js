@@ -5,6 +5,7 @@
 // 평가결과: 계획서(HWPX)를 첨부(참고용 — 내용을 다시 읽지는 않고 파일명만 남김)하고, 시약의 경우 .eds 파일을 올리면
 // 실제 증폭 결과 요약을 더해서 의견·판정과 함께 하나의 평가결과서로 만든다.
 // 임시저장(이 브라우저 + 로그인 시 서버 30일)과 영구저장(승인된 모두에게 공개, 되돌릴 수 없음)을 모두 지원한다.
+import { parseMasterPlanHwpx } from './qc-import.js';
 import { buildMasterPlanModel, MASTER_CATEGORIES, buildReagentModel, buildPersonnelModel, buildEquipmentModel, buildEvalModel, compareGroups, renderPages, buildHwpx } from './qc-report.js';
 import { readEds, summarize } from './eds.js';
 import { SOP_DISEASES } from './sop-data.js';
@@ -123,8 +124,20 @@ function wireStore($, kind, prefix, { collectData, applyData }) {
     host.innerHTML = list.map((rec) => `
       <div class="logrec-item${rec.id === activeId ? ' on' : ''}" data-open="${esc(rec.id)}" role="button" tabindex="0">
         <div class="lr-main"><div class="lr-title">${esc(rec.data.author || '(이름 없음)')} · ${esc(rec.data.date || '')}</div><div class="lr-sub">마지막 저장 ${fmtTime(rec.updatedAt)}</div></div>
+        <button type="button" class="lr-del" data-copy="${esc(rec.id)}" title="이 문서를 복사해서 새 문서로 고쳐 쓰기">📄 복사</button>
         <button type="button" class="lr-del" data-del="${esc(rec.id)}" title="목록에서 삭제">✕</button>
       </div>`).join('');
+  }
+  // 기존 문서를 복사해 새 임시저장으로 만들고 바로 열어 준다(원본은 그대로, 날짜가 있으면 오늘로).
+  async function copyDraft(id) {
+    const rec = loadDrafts().find((r) => r.id === id); if (!rec) return;
+    const data = JSON.parse(JSON.stringify(rec.data));
+    if ('date' in data) data.date = todayStr();
+    const now = new Date().toISOString(), nid = newId();
+    saveDrafts([...loadDrafts(), { id: nid, data, updatedAt: now }]);
+    activeId = nid; await applyData(data); renderDraftList();
+    if (qcCloudAvailable()) pushDraft(kind, nid, data);
+    const host = $(`${prefix}_draftList`); if (host) host.insertAdjacentHTML('afterbegin', '<p class="note" style="margin:0 0 8px">📄 복사본을 열었어요. 위 입력칸을 고쳐서 💾 임시저장을 눌러 주세요(원본은 그대로예요).</p>');
   }
   async function saveDraft() {
     const drafts = loadDrafts(); const now = new Date().toISOString(); const data = collectData();
@@ -189,6 +202,8 @@ function wireStore($, kind, prefix, { collectData, applyData }) {
   if ($(`${prefix}_saveDraft`)) $(`${prefix}_saveDraft`).addEventListener('click', saveDraft);
   if ($(`${prefix}_newDraft`)) $(`${prefix}_newDraft`).addEventListener('click', newDraft);
   if ($(`${prefix}_draftList`)) $(`${prefix}_draftList`).addEventListener('click', (e) => {
+    const cp = e.target.closest('[data-copy]');
+    if (cp) { e.stopPropagation(); copyDraft(cp.dataset.copy); return; }
     const del = e.target.closest('[data-del]');
     if (del) { e.stopPropagation(); if (confirm('이 임시저장을 지울까요? 되돌릴 수 없어요.')) removeDraft(del.dataset.del); return; }
     const open = e.target.closest('[data-open]');
@@ -201,10 +216,10 @@ function wireStore($, kind, prefix, { collectData, applyData }) {
       const open = e.target.closest('[data-sopen]'); if (!open) return;
       const list = await pullShared(kind);
       const rec = list.find((r) => r.id === open.dataset.sopen);
-      if (rec) await applyData(rec.data);
+      if (rec) { activeId = null; await applyData(rec.data); renderDraftList(); } // 공유 문서를 열면 복사본으로 시작(저장해도 다른 임시저장을 덮어쓰지 않음)
     });
   }
-  return { saveDraft, saveShared };
+  return { saveDraft, saveShared, newDraft };
 }
 
 // ---------- 시약: 간편 입력 + 스프레드시트(추출시약/증폭시약 × 기존/신규) — 시약명은 검색·선택 가능 ----------
@@ -321,7 +336,22 @@ function initMasterPlan({ $, saveBlob }) {
     const blob = await buildHwpx(model, {}, { JSZip });
     saveBlob(blob, `${safeName(nameOverride) || name()}.hwpx`);
   }
-  wireStore($, 'master-plan', 'qcMaster', { collectData, applyData });
+  const store = wireStore($, 'master-plan', 'qcMaster', { collectData, applyData });
+  // 이전에 내보낸(또는 한글에서 고쳐 저장한) 계획서 HWPX를 불러와 새 문서로 열고, 고쳐서 다시 저장·내보내기
+  $('qcMasterImportBtn').addEventListener('click', () => $('qcMasterImportFile').click());
+  $('qcMasterImportFile').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0]; e.target.value = '';
+    const msg = $('qcMasterExpMsg'); msg.textContent = '';
+    if (!file) return;
+    try {
+      if (typeof JSZip === 'undefined') throw new Error('JSZip 로드 실패 (네트워크 확인)');
+      if (!/\.hwpx$/i.test(file.name)) throw new Error('.hwpx 파일을 골라 주세요.');
+      const data = await parseMasterPlanHwpx(await file.arrayBuffer(), JSZip);
+      if (!confirm('지금 입력한 내용은 이 파일 내용으로 바뀌어요(새 문서로 열려요). 불러올까요?')) return;
+      await store.newDraft(); await applyData(data);
+      msg.textContent = `📂 ${file.name}을 불러왔어요. 고친 뒤 💾 임시저장이나 HWPX 내보내기를 눌러 주세요. (재개정일은 파일에 적힌 날짜 그대로예요)`;
+    } catch (err) { msg.textContent = '불러오지 못했어요: ' + err.message; }
+  });
   return { report, exportHwpx, name, collectData };
 }
 

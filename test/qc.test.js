@@ -45,3 +45,19 @@ assert.equal(compareGroups(wells('a', [20, 21]), { a0: 'a', a1: 'a' }, {}, 5).le
 // 미검출 웰은 제외
 const nd = [{ well: 'a0', targets: { G: { ct: 40, detected: false } } }, ...wells('b', [20, 20.1])]; res = compareGroups(nd, { a0: 'a', b0: 'b', b1: 'b' }, {}, 5); assert.equal(res.length, 0);
 console.log('qc tests passed');
+
+// 계획서 HWPX 불러오기(표 → 데이터)
+{
+  const { extractTables, masterPlanFromTables } = await import('../public/qc-import.js');
+  const cell = (t) => `<hp:tc><hp:subList><hp:p><hp:run><hp:t>${t}</hp:t></hp:run></hp:p></hp:subList></hp:tc>`;
+  const tbl = (rows) => `<hp:tbl>${rows.map((r) => `<hp:tr>${r.map(cell).join('')}</hp:tr>`).join('')}</hp:tbl>`;
+  const xml = tbl([['부서', 'A팀', '재개정일', '2026-12-01'], ['감염병명', '코로나 &amp; 독감', '검사방법', 'PCR']]) +
+    tbl([['관리대상', '관리시점', '평가물질', '평가방법', '결과 판정기준', '부적합시 조치사항'], ['검사인력', '신규', 'x', 'y', 'z', 'w'], ['', '연1회', '', '', '', ''], ['시약', 'Lot 변경', '', '', '', '']]) +
+    tbl([['항목', '값'], ['관련문서', '지침']]);
+  const d = masterPlanFromTables(extractTables(xml));
+  assert.equal(d.dept, 'A팀'); assert.equal(d.date, '2026-12-01'); assert.equal(d.disease, '코로나 & 독감'); assert.equal(d.testMethod, 'PCR'); assert.equal(d.relatedDocs, '지침');
+  assert.deepEqual(d.cats.personnel, [['신규', 'x', 'y', 'z', 'w'], ['연1회', '', '', '', '']]);
+  assert.deepEqual(d.cats.reagent, [['Lot 변경', '', '', '', '']]);
+  assert.equal(masterPlanFromTables(extractTables('<x/>')), null);
+  console.log('qc import tests passed');
+}
