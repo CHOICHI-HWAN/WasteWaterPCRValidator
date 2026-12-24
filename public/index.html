@@ -526,6 +526,7 @@
   /* ===== 로그인·승인 게이트 (wwpcr.web.app 웹 전용, Tauri 앱은 건너뜀) ===== */
   body:not(.auth-ok) .menubar, body:not(.auth-ok) .hero, body:not(.auth-ok) .betabox, body:not(.auth-ok) .layout, body:not(.auth-ok) #landing { display:none; }
   #landing .lp-card[hidden], #mainTabs button[hidden], #edsKind button[hidden] { display:none !important; }
+  input.dyecolor { width:26px; min-width:0; height:22px; padding:0; border:1px solid var(--line); border-radius:6px; background:none; cursor:pointer; vertical-align:middle; }
   .hero[hidden], .betabox[hidden], .layout[hidden] { display:none; }
   /* #landing도 같은 버그 — display:flex를 직접 지정해 둬서 [hidden]보다 우선 적용돼 카드를 눌러도 안 사라지던 것을 고침 */
   #landing[hidden] { display:none; }

@@ -24,7 +24,10 @@ export function initEds({ $, saveBlob }) {
   const S = { ymin: null, ymax: null, sel: new Set(), hidden: new Set(), sig: 'drn', log: false, only: false, q: '', tgt: '', view: 'wide', val: 'ct', flt: {}, sortCol: null, sortDir: 'asc', thr: {}, base: {}, user: new Set(), locked: true };
   const thrOf = (d) => (S.thr[d.name] ?? d.threshold);
   const fmtT = (v) => (v === null || v === undefined ? '–' : v < 100 ? String(+v.toPrecision(4)) : Math.round(v).toLocaleString('en-US'));
-  const col = (t) => PALETTE[Math.max(0, data.detectors.findIndex((d) => d.name === t)) % PALETTE.length];
+  // 검출기(형광) 색: 사용자가 고른 색(이 브라우저에 저장, 이름 기준)이 있으면 그걸, 없으면 기본 팔레트를 쓴다.
+  let userColors = {};
+  try { userColors = JSON.parse(localStorage.getItem('wwpcr.edsColors') || '{}'); } catch { /* 저장 불가 */ }
+  const col = (t) => (/^#[0-9a-f]{6}$/i.test(userColors[t] || '') ? userColors[t] : PALETTE[Math.max(0, data.detectors.findIndex((d) => d.name === t)) % PALETTE.length]);
 
   // ---------- 파일 읽기 ----------
   async function load(fileOrList) {
@@ -84,7 +87,7 @@ export function initEds({ $, saveBlob }) {
       `<button id="edsThrLockBtn" type="button" class="linkbtn">${S.locked ? '잠금 해제' : '다시 잠그기'}</button></p>` +
       '<table class="drt edsdet"><thead><tr>' + th('표시', '행을 누르면 증폭 곡선에서 숨기거나 보여요') + th('표적유전자', 'Target(Detector): 증폭하려는 유전자 · 프라이머/프로브 세트의 이름') + th('형광 다이', 'Reporter: 프로브 5′ 끝의 형광 물질 (FAM, JOE, CY5 …)') + th('소광체', 'Quencher: 프로브가 온전할 때 형광을 눌러 두는 물질 (None = 장비 설정에 지정하지 않음)') +
       th('장비 임계값', '장비 소프트웨어가 Ct 계산에 쓴 임계값 (ΔRn 기준)') + th('사용할 임계값 ✎', '직접 입력하면 이 값으로 Ct를 다시 계산해요. 비우면 장비 값으로 돌아가요. 🔒 잠겨 있으면 수정할 수 없어요.') + th('방식', 'Auto = 장비가 자동 계산, Manual = 사용자가 직접 지정') + th('베이스라인 ✎', 'Baseline: 증폭 전 배경 신호를 구하는 사이클 범위(시작–끝). 바꾸면 원시 Rn부터 ΔRn·Ct를 다시 계산해요. 비우면 장비 값으로 돌아가요. 🔒 잠겨 있으면 수정할 수 없어요.') + th('웰 수', '이 검출기의 결과 건수') + th('검출', 'Ct가 정해진 건수 (나머지는 Undetermined)') + '</tr></thead><tbody>' +
-      data.detectors.map((d) => { const [n, k] = cnt(d.name), u = S.user.has(d.name), bv = S.base[d.name]; return `<tr data-det="${esc(d.name)}" class="${S.hidden.has(d.name) ? 'off' : ''}"><td><i class="ld" style="background:${col(d.name)}"></i>${S.hidden.has(d.name) ? '숨김' : '표시'}</td><td style="font-weight:800">${esc(d.name)}</td><td>${esc(d.reporter)}</td><td>${esc(d.quencher)}</td><td>${fmtT(d.threshold)}</td><td><input class="flt thr${u ? ' user' : ''}" data-thr="${esc(d.name)}" inputmode="decimal" value="${S.thr[d.name] !== undefined ? S.thr[d.name] : ''}" placeholder="${fmtT(d.threshold)}" title="임계값을 직접 입력 (Enter 또는 칸 밖을 누르면 적용)"${S.locked ? ' disabled' : ''}>${u ? ' <span class="und">직접 지정</span>' : ''}</td><td>${d.autoCt === null ? '–' : d.autoCt ? 'Auto' : 'Manual'}</td><td><input class="flt base" data-base="${esc(d.name)}" inputmode="numeric" value="${bv ? `${bv[0]}-${bv[1]}` : ''}" placeholder="${d.baseStart === null ? '–' : `${d.baseStart}-${d.baseStop}`}" title="예: 3-15 (시작-끝 사이클). Enter 또는 칸 밖을 누르면 적용" style="width:70px"${S.locked ? ' disabled' : ''}></td><td>${n}</td><td>${k}</td></tr>`; }).join('') + '</tbody></table>' +
+      data.detectors.map((d) => { const [n, k] = cnt(d.name), u = S.user.has(d.name), bv = S.base[d.name]; return `<tr data-det="${esc(d.name)}" class="${S.hidden.has(d.name) ? 'off' : ''}"><td><input type="color" class="dyecolor" data-color="${esc(d.name)}" value="${col(d.name)}" title="이 형광(검출기)의 색을 고르세요 · 두 번 눌러 기본색으로" aria-label="${esc(d.name)} 색"> ${S.hidden.has(d.name) ? '숨김' : '표시'}</td><td style="font-weight:800">${esc(d.name)}</td><td>${esc(d.reporter)}</td><td>${esc(d.quencher)}</td><td>${fmtT(d.threshold)}</td><td><input class="flt thr${u ? ' user' : ''}" data-thr="${esc(d.name)}" inputmode="decimal" value="${S.thr[d.name] !== undefined ? S.thr[d.name] : ''}" placeholder="${fmtT(d.threshold)}" title="임계값을 직접 입력 (Enter 또는 칸 밖을 누르면 적용)"${S.locked ? ' disabled' : ''}>${u ? ' <span class="und">직접 지정</span>' : ''}</td><td>${d.autoCt === null ? '–' : d.autoCt ? 'Auto' : 'Manual'}</td><td><input class="flt base" data-base="${esc(d.name)}" inputmode="numeric" value="${bv ? `${bv[0]}-${bv[1]}` : ''}" placeholder="${d.baseStart === null ? '–' : `${d.baseStart}-${d.baseStop}`}" title="예: 3-15 (시작-끝 사이클). Enter 또는 칸 밖을 누르면 적용" style="width:70px"${S.locked ? ' disabled' : ''}></td><td>${n}</td><td>${k}</td></tr>`; }).join('') + '</tbody></table>' +
       (S.user.size ? `<p class="note" style="margin:6px 0 0">⚠ 직접 지정한 임계값·베이스라인으로 <b>이 화면에서 Ct를 다시 계산</b>했어요 (ΔRn을 로그 선형 보간). 장비 소프트웨어와 방법이 달라 같은 값이어도 0.1~0.5 사이클 정도 차이가 날 수 있어요. <button id="edsThrReset" type="button" class="linkbtn"${S.locked ? ' disabled' : ''}>모두 장비 값으로 되돌리기</button></p>` : '');
   }
 
@@ -338,6 +341,12 @@ export function initEds({ $, saveBlob }) {
   });
   $('edsTable').addEventListener('click', (e) => { if (e.target.closest('input,[data-sort]')) return; const tr = e.target.closest('[data-k]'); if (!tr) return; const ks = tr.dataset.k.split(';'), all = ks.every((k) => S.sel.has(k)); ks.forEach((k) => (all ? S.sel.delete(k) : S.sel.add(k))); refreshSel(); });
   $('edsDets').addEventListener('change', (e) => {
+    const cI = e.target.closest('input[data-color]');
+    if (cI) {
+      userColors[cI.dataset.color] = cI.value;
+      try { localStorage.setItem('wwpcr.edsColors', JSON.stringify(userColors)); } catch { /* 저장 불가 */ }
+      renderAll(); return;
+    }
     if (S.locked) return;
     const t = e.target.closest('input[data-thr]'), bI = e.target.closest('input[data-base]');
     if (t) {
@@ -356,6 +365,12 @@ export function initEds({ $, saveBlob }) {
   $('edsInfo').addEventListener('change', (e) => {
     const i = e.target.closest('input[data-info]'); if (!i || !data) return;
     data.info[i.dataset.info] = i.value.trim();
+  });
+  $('edsDets').addEventListener('dblclick', (e) => {
+    const cI = e.target.closest('input[data-color]'); if (!cI) return;
+    delete userColors[cI.dataset.color];
+    try { localStorage.setItem('wwpcr.edsColors', JSON.stringify(userColors)); } catch { /* 저장 불가 */ }
+    renderAll();
   });
   $('edsDets').addEventListener('click', async (e) => {
     if (e.target.closest('#edsThrLockBtn')) {
