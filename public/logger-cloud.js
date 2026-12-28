@@ -28,6 +28,7 @@ async function uid() {
   if (!available()) return null;
   try {
     const { auth } = await mods();
+    if (auth.authStateReady) await auth.authStateReady(); // 새로고침 직후 로그인 상태가 복원될 때까지 기다린다
     return auth.currentUser?.uid ?? null;
   } catch (e) { console.warn('LabLoger 클라우드 연결 실패(오프라인이면 정상 — 이 기기에는 그대로 저장됨):', e); return null; }
 }
@@ -39,6 +40,10 @@ async function collRef(uidv) {
   return { db, fs, ref: (id) => (teamId() ? fs.doc(db, 'teams', teamId(), 'labRecords', id) : fs.doc(db, 'users', uidv, 'labRecords', id)) };
 }
 
+// Firestore는 배열 안의 배열(표 데이터)을 저장하지 못해서 글자(JSON)로 바꿔 저장하고, 읽을 때 되돌린다(예전 객체 문서도 읽힘).
+const packData = (data) => JSON.stringify(data ?? {});
+const unpackData = (v) => { if (typeof v !== 'string') return v ?? {}; try { return JSON.parse(v); } catch { return {}; } };
+
 export async function pushRecord(rec) {
   const id = await uid();
   if (!id) return;
@@ -46,7 +51,7 @@ export async function pushRecord(rec) {
     const { fs, ref } = await collRef(id);
     const { auth } = await mods();
     await fs.setDoc(ref(rec.id), {
-      data: rec.data,
+      data: packData(rec.data),
       updatedAt: rec.updatedAt,
       ...(teamId() ? { ownerUid: id, ownerName: auth.currentUser?.displayName || auth.currentUser?.email || '' } : {}),
       expireAt: new Date(Date.parse(rec.updatedAt) + TTL_DAYS * 86400000),
@@ -79,7 +84,7 @@ export async function pullRecords() {
       const expMs = v.expireAt?.toMillis ? v.expireAt.toMillis() : Date.parse(v.expireAt);
       if (Number.isFinite(expMs) && expMs < now) { fs.deleteDoc(d.ref).catch(() => {}); return; }
       const prev = byId.get(d.id);
-      if (!prev || (v.updatedAt || '') > (prev.updatedAt || '')) byId.set(d.id, { id: d.id, data: v.data, updatedAt: v.updatedAt, owner: v.ownerName || '' });
+      if (!prev || (v.updatedAt || '') > (prev.updatedAt || '')) byId.set(d.id, { id: d.id, data: unpackData(v.data), updatedAt: v.updatedAt, owner: v.ownerName || '' });
     }));
     byId.forEach((r) => out.push(r));
     return out;

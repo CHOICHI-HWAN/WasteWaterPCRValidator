@@ -43,51 +43,6 @@ function wireDateField($, idText, idPick) {
   });
 }
 
-// ---------- 세부계획(시약/인력/장비)에서 앞서 만든 전체 계획서(📋 계획서 탭)를 골라 연결 ----------
-// 고르면 그 계획서의 작성자·작성일을 세부계획에 채워 주고(이미 입력한 값은 덮어쓰지 않음), 감염병명·검사법명을 참고용으로 보여 준다.
-function loadMasterPlanDrafts() {
-  try { const a = JSON.parse(localStorage.getItem('qc.master-plan.drafts.v1') || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
-}
-async function masterLinkOptions() {
-  const local = loadMasterPlanDrafts().map((rec) => ({ key: `draft:${rec.id}`, data: rec.data, tag: '💾', who: '' }));
-  let shared = [];
-  if (qcCloudAvailable()) {
-    try { shared = (await pullShared('master-plan')).map((rec) => ({ key: `shared:${rec.id}`, data: rec.data, tag: '🌐', who: rec.ownerName ? ` · ${rec.ownerName}` : '' })); } catch { /* 네트워크 실패 등은 무시 */ }
-  }
-  return [...local, ...shared];
-}
-function wireMasterLink($, prefix) {
-  const sel = $(`${prefix}MasterLink`); const info = $(`${prefix}MasterLinkInfo`);
-  if (!sel) return { applyLink: async () => {} };
-  let opts = [];
-  async function refresh() {
-    opts = await masterLinkOptions();
-    const cur = sel.value;
-    sel.innerHTML = '<option value="">선택 안 함</option>' + opts.map((o) =>
-      `<option value="${esc(o.key)}">${o.tag} ${esc(o.data.disease || '(감염병명 없음)')} · ${esc(o.data.date || '–')}${esc(o.who)}</option>`).join('');
-    sel.value = opts.some((o) => o.key === cur) ? cur : '';
-  }
-  function showInfo() {
-    const o = opts.find((x) => x.key === sel.value);
-    if (info) info.textContent = o ? `감염병명: ${o.data.disease || '–'} · 검사법명: ${o.data.testMethod || '–'} · 재개정일: ${o.data.date || '–'}` : '';
-  }
-  sel.addEventListener('change', () => {
-    showInfo();
-    const o = opts.find((x) => x.key === sel.value);
-    if (o) {
-      if (!$(`${prefix}Author`).value.trim()) $(`${prefix}Author`).value = o.data.author || '';
-      if (DATE_RE.test(o.data.date || '')) { $(`${prefix}Date`).value = o.data.date; $(`${prefix}DatePick`).value = o.data.date; }
-    }
-  });
-  refresh();
-  async function applyLink(key) {
-    await refresh();
-    sel.value = opts.some((o) => o.key === key) ? (key || '') : '';
-    showInfo();
-  }
-  return { applyLink };
-}
-
 // 계획(각 topic)의 "평가기준"(정성/정량/정성+정량)에 따라 정성 일치율·정량분석 방법별 판정기준치 칸을 보여 준다.
 // p는 'qcrPlan'/'qcpPlan'/'qcePlan' — index.html의 id가 모두 이 접두사를 쓴다.
 function wireCriteriaDetail($, p) {
@@ -245,8 +200,9 @@ const REAGENT_SHEETS = [
 // 각 대상(검사인력/장비/시약)을 반복해서 적지 않도록 따로따로 된 표로 입력받고, 각 표마다 행을 하나씩 추가할 수 있게 한다.
 // (관리대상 칸은 보고서를 만들 때만 앞에 붙여서 하나의 표로 합친다 — buildMasterPlanModel 참고)
 const MASTER_SHEET_COLUMNS = [
-  { title: '관리시점', width: 150 },
-  { title: '평가물질', width: 190 },
+  { title: '관리시점', width: 130 },
+  { title: '평가주기', width: 110 },
+  { title: '평가물질', width: 170 },
   { title: '평가방법', width: 300 },
   { title: '결과 판정기준', width: 220 },
   { title: '부적합시 조치사항', width: 220 },
@@ -267,7 +223,7 @@ function initMasterPlan({ $, saveBlob }) {
         columns: cols,
         minDimensions: [cols.length, 1],
         allowInsertRow: true, allowDeleteRow: true, allowInsertColumn: false, allowDeleteColumn: false,
-        allowRenameColumn: false, allowComments: false, columnSorting: false, columnDrag: false, rowDrag: false, search: false, tableOverflow: false, wordWrap: false,
+        allowRenameColumn: false, allowComments: false, columnSorting: false, columnDrag: false, rowDrag: false, search: false, tableOverflow: false, wordWrap: true,
       }],
       toolbar: false,
     });
@@ -296,6 +252,7 @@ function initMasterPlan({ $, saveBlob }) {
       disease: $('qcMasterDisease').value.trim(),
       testMethod: $('qcMasterTestMethod').value.trim(),
       cats,
+      notes: Object.fromEntries(MASTER_CATEGORIES.map((c) => [c.key, $(`qcMasterNote_${c.key}`).value.trim()])),
       relatedDocs: $('qcMasterRelatedDocs').value.trim(),
     };
   }
@@ -323,8 +280,10 @@ function initMasterPlan({ $, saveBlob }) {
     $('qcMasterTestMethod').value = data.testMethod || '';
     const cats = data.cats ?? migrateOldRows(data.rows);
     MASTER_CATEGORIES.forEach((cat) => {
-      const rows = cats?.[cat.key];
-      sheets.get(cat.key)?.setData(rows?.length ? rows : masterCatBlankRows());
+      // 평가주기 칸이 생기기 전에 저장된 문서(5칸)는 관리시점 뒤에 빈 평가주기 칸을 끼워 넣는다
+      const rows = (cats?.[cat.key] || []).map((r) => (r.length === 5 ? [r[0], '', ...r.slice(1)] : r));
+      sheets.get(cat.key)?.setData(rows.length ? rows : masterCatBlankRows());
+      $(`qcMasterNote_${cat.key}`).value = data.notes?.[cat.key] || '';
     });
     $('qcMasterRelatedDocs').value = data.relatedDocs || '';
   }
@@ -362,7 +321,6 @@ function initReagentPlan({ $, saveBlob }) {
   // jspreadsheet의 minDimensions가 getData()를 늘 1행 이상으로 돌려주기 때문에 행 수만으로는 구분이 안 돼 따로 표시해 둔다.
   const emptyForced = new Set();
   wireDateField($, 'qcrDate', 'qcrDatePick');
-  const masterLink = wireMasterLink($, 'qcr');
 
   const reagentNames = { ext: new Set(STARTER_REAGENT_NAMES.ext), amp: new Set(STARTER_REAGENT_NAMES.amp) };
   function refreshDatalist(kind) {
@@ -391,7 +349,7 @@ function initReagentPlan({ $, saveBlob }) {
         columns: cols,
         minDimensions: [cols.length, 1],
         allowInsertRow: true, allowDeleteRow: true, allowInsertColumn: false, allowDeleteColumn: false,
-        allowRenameColumn: false, allowComments: false, columnSorting: false, columnDrag: false, rowDrag: false, search: false, tableOverflow: false, wordWrap: false,
+        allowRenameColumn: false, allowComments: false, columnSorting: false, columnDrag: false, rowDrag: false, search: false, tableOverflow: false, wordWrap: true,
       }],
       toolbar: false,
     });
@@ -560,13 +518,11 @@ function initReagentPlan({ $, saveBlob }) {
       quantSd: $('qcrPlanQuantSd').value,
       quantConfidence: $('qcrPlanQuantConfidence').value,
       quantAlpha: $('qcrPlanQuantAlpha').value,
-      masterPlanLink: $('qcrMasterLink')?.value || '',
     };
     REAGENT_SHEETS.forEach((s) => { d[s.id] = sheets.get(s.id)?.getData() ?? []; });
     return d;
   }
   async function applyData(data) {
-    await masterLink.applyLink(data.masterPlanLink || '');
     $('qcrAuthor').value = data.author || '';
     $('qcrDate').value = data.date || todayStr();
     $('qcrDatePick').value = DATE_RE.test($('qcrDate').value) ? $('qcrDate').value : todayStr();
@@ -605,7 +561,6 @@ function initReagentPlan({ $, saveBlob }) {
 // ---------- 인력(계획): 인원수만 — 개인정보라 이름은 받지 않고 수기 작성 ----------
 function initPersonnelPlan({ $, saveBlob }) {
   wireDateField($, 'qcpDate', 'qcpDatePick');
-  const masterLink = wireMasterLink($, 'qcp');
   const CNT_IDS = { existingMain: 'qcpExMainCnt', existingSub: 'qcpExSubCnt', newMain: 'qcpNewMainCnt', newSub: 'qcpNewSubCnt' };
   const clamp = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(0, Math.min(99, n)) : 0; };
   const criteriaDetail = wireCriteriaDetail($, 'qcpPlan');
@@ -629,11 +584,9 @@ function initPersonnelPlan({ $, saveBlob }) {
       existingSub: clamp($(CNT_IDS.existingSub).value),
       newMain: clamp($(CNT_IDS.newMain).value),
       newSub: clamp($(CNT_IDS.newSub).value),
-      masterPlanLink: $('qcpMasterLink')?.value || '',
     };
   }
   async function applyData(data) {
-    await masterLink.applyLink(data.masterPlanLink || '');
     $('qcpAuthor').value = data.author || '';
     $('qcpDate').value = data.date || todayStr();
     $('qcpDatePick').value = DATE_RE.test($('qcpDate').value) ? $('qcpDate').value : todayStr();
@@ -669,7 +622,6 @@ function initPersonnelPlan({ $, saveBlob }) {
 // ---------- 장비(계획): 기존장비/신규장비 장비명 목록 ----------
 function initEquipmentPlan({ $, saveBlob }) {
   wireDateField($, 'qceDate', 'qceDatePick');
-  const masterLink = wireMasterLink($, 'qce');
   const lists = { existing: [''], new: [''] };
 
   function render(key, hostId) {
@@ -719,11 +671,9 @@ function initEquipmentPlan({ $, saveBlob }) {
       material: $('qcePlanMaterial').value.trim(),
       existing: lists.existing.slice(),
       new: lists.new.slice(),
-      masterPlanLink: $('qceMasterLink')?.value || '',
     };
   }
   async function applyData(data) {
-    await masterLink.applyLink(data.masterPlanLink || '');
     $('qceAuthor').value = data.author || '';
     $('qceDate').value = data.date || todayStr();
     $('qceDatePick').value = DATE_RE.test($('qceDate').value) ? $('qceDate').value : todayStr();
@@ -754,6 +704,17 @@ function initEquipmentPlan({ $, saveBlob }) {
   }
   wireStore($, 'equipment-plan', 'qce_plan', { collectData, applyData });
   return { report, exportHwpx, name, collectData };
+}
+
+// 평가결과에서 저장해 둔 세부계획(임시저장 + 영구저장)을 골라 내용을 채워 준다 — 계획과 평가가 따로 놀지 않게.
+async function planOptions(planKind) {
+  let local = [];
+  try { const a = JSON.parse(localStorage.getItem(`qc.${planKind}.drafts.v1`) || '[]'); local = (Array.isArray(a) ? a : []).map((r) => ({ key: `draft:${r.id}`, data: r.data, tag: '💾', who: '' })); } catch { /* 무시 */ }
+  let shared = [];
+  if (qcCloudAvailable()) {
+    try { shared = (await pullShared(planKind)).map((r) => ({ key: `shared:${r.id}`, data: r.data, tag: '🌐', who: r.ownerName ? ` · ${r.ownerName}` : '' })); } catch { /* 네트워크 실패 등은 무시 */ }
+  }
+  return [...local, ...shared];
 }
 
 // 웰 하나가 어떤 신규/기존 인력·시약·장비로 처리됐는지 지정하는 선택지(평가결과 eds 탭마다 다름)
@@ -975,6 +936,45 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
     $(`${prefix}_cvThreshold`).addEventListener('input', renderStats);
   }
 
+  // ---- 세부계획서 불러오기: 고르면 그 계획의 작성자·평가시점·방법·물질·기준 등을 채운다(평가결과에서 직접 고친 값은 그대로 덮어쓰니 고르기 전에 입력하세요) ----
+  const planSel = $(`${prefix}_planLink`);
+  let planOpts = [];
+  async function refreshPlanOptions(keepKey) {
+    if (!planSel) return;
+    planOpts = await planOptions(`${topicKey}-plan`);
+    planSel.innerHTML = '<option value="">선택 안 함</option>' + planOpts.map((o) =>
+      `<option value="${esc(o.key)}">${o.tag} ${esc(o.data.author || '(이름 없음)')} · ${esc(o.data.date || '–')} · ${esc(o.data.method || '방법 미입력')}${esc(o.who)}</option>`).join('');
+    planSel.value = planOpts.some((o) => o.key === keepKey) ? keepKey : '';
+  }
+  const setVal = (id, v) => { const el = $(id); if (el && v !== undefined && v !== null) el.value = v; };
+  function applyPlan(d) {
+    setVal(`${prefix}_author`, d.author || '');
+    setVal(`${prefix}_timing`, d.timing || '');
+    setVal(`${prefix}_method`, d.method || '');
+    if (topicKey === 'reagent') {
+      setVal(`${prefix}_materialType`, d.materialType || '');
+      setVal(`${prefix}_criteria`, d.criteria || '');
+      if (['CV', 'SD', 'ttest', 'ANOVA'].includes(d.quantMethod)) setVal(`${prefix}_quantMethod`, d.quantMethod);
+      const first = (rows) => (rows || []).map((r) => String(r?.[0] ?? '').trim()).filter(Boolean)[0] || '';
+      const pair = (o, n) => (o && n ? `${o} → ${n}` : (n || o));
+      setVal(`${prefix}_extReagent`, pair(first(d.qcrExtOld), first(d.qcrExtNew)));
+      setVal(`${prefix}_ampReagent`, pair(first(d.qcrAmpOld), first(d.qcrAmpNew)));
+      refreshCriteria();
+    } else {
+      setVal(`${prefix}_material`, d.material || '');
+    }
+    planFileName = `세부계획서(${d.author || '–'} · ${d.date || '–'})`; updateFileMsg();
+    renderStats();
+  }
+  if (planSel) {
+    refreshPlanOptions('');
+    planSel.addEventListener('focus', () => refreshPlanOptions(planSel.value)); // 방금 저장한 계획도 바로 목록에 나오게
+    planSel.addEventListener('change', () => {
+      const o = planOpts.find((x) => x.key === planSel.value);
+      if (o) applyPlan(o.data);
+    });
+  }
+
   function collectData() {
     const d = {
       author: $(`${prefix}_author`).value.trim(),
@@ -1072,7 +1072,38 @@ function initEval({ $, saveBlob }, topic, prefix, kind, { withEds = false } = {}
   return { report, exportHwpx, name, collectData };
 }
 
+
+// 입력칸 사이를 화살표 키로 옮겨 다닌다(↑↓: 이전/다음 칸, ←→: 글자 맨 앞·뒤에서 이전/다음 칸). 스프레드시트·목록 선택창 안에서는 원래 동작을 그대로 둔다.
+function wireArrowNav(root) {
+  const SEL = 'input:not([type=hidden]):not([type=file]):not([type=date]):not([type=checkbox]):not([type=radio]):not([disabled]), select:not([disabled]), textarea:not([disabled])';
+  root.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const el = e.target;
+    if (!el.matches || !el.matches(SEL) || el.closest('.jss_container, .jspreadsheet, .jss_content')) return;
+    if (el.list) return; // 검색 목록(datalist)이 있는 칸은 목록 고르기에 위·아래를 씀
+    if (el.tagName === 'SELECT') { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return; /* 위·아래는 고르기에 씀 */ if (!e.altKey) return; }
+    const vertical = e.key === 'ArrowUp' || e.key === 'ArrowDown';
+    const fwd = e.key === 'ArrowDown' || e.key === 'ArrowRight';
+    if (el.tagName === 'TEXTAREA') {
+      // 여러 줄 칸은 첫 줄/마지막 줄·글자 끝에서만 넘어간다
+      const v = el.value, a = el.selectionStart, b = el.selectionEnd;
+      if (a !== b) return;
+      if (vertical && (fwd ? v.indexOf('\n', a) !== -1 : v.lastIndexOf('\n', a - 1) !== -1)) return;
+      if (!vertical && (fwd ? a !== v.length : a !== 0)) return;
+    } else if (!vertical && el.type !== 'number' && el.type !== 'date') {
+      const a = el.selectionStart, b = el.selectionEnd;
+      if (a == null || a !== b || (fwd ? a !== el.value.length : a !== 0)) return;
+    }
+    const all = [...root.querySelectorAll(SEL)].filter((x) => x.offsetParent !== null && !x.closest('.jss_container, .jspreadsheet'));
+    const i = all.indexOf(el); if (i < 0) return;
+    const next = all[i + (fwd ? 1 : -1)]; if (!next) return;
+    e.preventDefault(); next.focus(); if (next.select && next.tagName !== 'SELECT') { try { next.select(); } catch { /* 무시 */ } }
+  });
+}
+
 export function initQc({ $, saveBlob }) {
+  const qcRoot = $('qcMasterSection')?.parentElement; if (qcRoot) wireArrowNav(qcRoot);
   const masterPlan = initMasterPlan({ $, saveBlob });
   const reagentPlan = initReagentPlan({ $, saveBlob });
   const personnelPlan = initPersonnelPlan({ $, saveBlob });

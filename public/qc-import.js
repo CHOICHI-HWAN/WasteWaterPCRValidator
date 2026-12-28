@@ -27,16 +27,19 @@ const CATS = { 검사인력: 'personnel', 인력: 'personnel', 장비: 'equipmen
 
 // 표 목록 → 계획서 입력 데이터(collectData()와 같은 모양). 알아본 항목이 하나도 없으면 null.
 export function masterPlanFromTables(tables) {
-  const data = { cats: { personnel: [], equipment: [], reagent: [] } };
+  const data = { cats: { personnel: [], equipment: [], reagent: [] }, notes: {} };
   let found = 0;
   for (const rows of tables) {
     const head = rows[0] ?? [];
     if (head[0] === '관리대상') {
+      const hasCycle = head.includes('평가주기'); // 예전 파일(평가주기 없음)도 읽는다
       let cur = null;
       for (const r of rows.slice(1)) {
         if (CATS[r[0]]) cur = CATS[r[0]];
-        const vals = r.slice(1, 6);
-        while (vals.length < 5) vals.push('');
+        if (r[0] === '비고') { if (cur && r[1]) data.notes[cur] = r[1]; continue; }
+        const vals = r.slice(1, hasCycle ? 7 : 6);
+        while (vals.length < (hasCycle ? 6 : 5)) vals.push('');
+        if (!hasCycle) vals.splice(1, 0, '');
         if (cur && vals.some((v) => v)) { data.cats[cur].push(vals); found++; }
       }
       continue;

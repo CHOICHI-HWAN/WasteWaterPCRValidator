@@ -8,6 +8,11 @@ import { firebaseConfig } from './firebase-config.js';
 
 const TTL_DAYS = 30;
 
+// Firestore는 "배열 안의 배열"(스프레드시트 표 데이터)을 저장하지 못한다 → 문서 내용은 JSON 글자로 저장하고, 읽을 때 되돌린다.
+// (예전에 객체로 저장된 문서도 그대로 읽힌다.)
+const packData = (data) => JSON.stringify(data ?? {});
+const unpackData = (v) => { if (typeof v !== 'string') return v ?? {}; try { return JSON.parse(v); } catch { return {}; } };
+
 let modsPromise = null;
 function mods() {
   if (!modsPromise) {
@@ -27,7 +32,11 @@ export const available = () => !window.__TAURI__;
 
 async function uid() {
   if (!available()) return null;
-  try { const { auth } = await mods(); return auth.currentUser?.uid ?? null; }
+  try {
+    const { auth } = await mods();
+    if (auth.authStateReady) await auth.authStateReady(); // 새로고침 직후 로그인 상태가 복원될 때까지 기다린다(안 기다리면 서버 동기화가 건너뛰어짐)
+    return auth.currentUser?.uid ?? null;
+  }
   catch (e) { console.warn('내부정도관리 클라우드 연결 실패(오프라인이면 정상):', e); return null; }
 }
 
@@ -40,7 +49,7 @@ export async function pushDraft(kind, id, data) {
     const updatedAt = new Date().toISOString();
     const { auth } = await mods();
     const ref = teamId() ? fs.doc(db, 'teams', teamId(), 'qcDrafts', id) : fs.doc(db, 'users', u, 'qcDrafts', id);
-    await fs.setDoc(ref, { kind, data, updatedAt, expireAt: new Date(Date.now() + TTL_DAYS * 86400000), ...(teamId() ? { ownerUid: u, ownerName: auth.currentUser?.displayName || auth.currentUser?.email || '' } : {}) });
+    await fs.setDoc(ref, { kind, data: packData(data), updatedAt, expireAt: new Date(Date.now() + TTL_DAYS * 86400000), ...(teamId() ? { ownerUid: u, ownerName: auth.currentUser?.displayName || auth.currentUser?.email || '' } : {}) });
   } catch (e) { console.warn('내부정도관리 임시저장 백업 실패(이 기기에는 저장됨):', e); }
 }
 export async function deleteDraftRemote(id) {
@@ -64,7 +73,7 @@ export async function pullDrafts(kind) {
       const expMs = v.expireAt?.toMillis ? v.expireAt.toMillis() : Date.parse(v.expireAt);
       if (Number.isFinite(expMs) && expMs < now) { fs.deleteDoc(d.ref).catch(() => {}); return; }
       const prev = byId.get(d.id);
-      if (!prev || (v.updatedAt || '') > (prev.updatedAt || '')) byId.set(d.id, { id: d.id, data: v.data, updatedAt: v.updatedAt, owner: v.ownerName || '' });
+      if (!prev || (v.updatedAt || '') > (prev.updatedAt || '')) byId.set(d.id, { id: d.id, data: unpackData(v.data), updatedAt: v.updatedAt, owner: v.ownerName || '' });
     }));
     byId.forEach((r) => out.push(r));
     return out;
@@ -76,7 +85,7 @@ export async function pushShared(kind, data) {
   const u = await uid(); if (!u) throw new Error('로그인한 상태에서만 올릴 수 있어요');
   const { db, fs, auth } = await mods();
   const id = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-  await fs.setDoc(fs.doc(db, 'qcShared', id), { kind, data, ownerUid: u, ownerName: auth.currentUser?.displayName || auth.currentUser?.email || '', createdAt: new Date().toISOString() });
+  await fs.setDoc(fs.doc(db, 'qcShared', id), { kind, data: packData(data), ownerUid: u, ownerName: auth.currentUser?.displayName || auth.currentUser?.email || '', createdAt: new Date().toISOString() });
   return id;
 }
 export async function pullShared(kind) {
@@ -84,7 +93,7 @@ export async function pullShared(kind) {
   try {
     const { db, fs } = await mods();
     const snap = await fs.getDocs(fs.query(fs.collection(db, 'qcShared'), fs.where('kind', '==', kind)));
-    const out = []; snap.forEach((d) => out.push({ ...d.data(), id: d.id })); return out;
+    const out = []; snap.forEach((d) => { const v = d.data(); out.push({ ...v, data: unpackData(v.data), id: d.id }); }); return out;
   } catch (e) { console.warn('내부정도관리 공유 문서함 불러오기 실패:', e); return []; }
 }
 export async function deleteShared(id) {

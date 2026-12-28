@@ -294,6 +294,10 @@
   .qcdoc-mgmt { display:flex; flex-direction:column; border:1px solid #222; margin-bottom:22px; padding-bottom:6px; }
   .qcdoc-cat { display:flex; align-items:stretch; border-top:1px solid #222; }
   .qcdoc-cat:first-child { border-top:0; }
+  .qcdoc-note { display:flex; align-items:stretch; border-top:1px solid #222; }
+  .qcdoc-note > span { flex:0 0 56px; background:#f0f0f0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; border-right:1px solid #222; }
+  .qcdoc-note textarea { flex:1; border:0; border-radius:0; min-height:34px; resize:vertical; margin:0; }
+  .qcdoc-cat .jss_content td { white-space:normal !important; word-break:break-word; }
   .qcdoc-catlabel { flex:0 0 72px; background:#f0f0f0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:10px 4px; border-right:1px solid #222; font-weight:800; font-size:14px; text-align:center; }
   .qcdoc-catlabel .qcdoc-catbtns { display:flex; flex-direction:row; gap:4px; }
   .qcdoc-catlabel button { width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-size:12px; line-height:1; padding:0; border-radius:5px; background:#fff; border:1px solid #999; cursor:pointer; }
@@ -1009,15 +1013,15 @@
       <div id="qcMasterCats" class="qcdoc-mgmt">
         <div class="qcdoc-cat">
           <div class="qcdoc-catlabel">검사인력<div class="qcdoc-catbtns"><button type="button" data-madd="personnel" title="행 추가">＋</button><button type="button" data-mclear="personnel" title="지우기">🗑️</button></div></div>
-          <div class="qcdoc-sheet" id="qcMasterSheetHost_personnel"></div>
+          <div class="qcdoc-sheetcol"><div class="qcdoc-sheet" id="qcMasterSheetHost_personnel"></div><div class="qcdoc-note"><span>비고</span><textarea id="qcMasterNote_personnel" class="txt" rows="1" placeholder="비고"></textarea></div></div>
         </div>
         <div class="qcdoc-cat">
           <div class="qcdoc-catlabel">장비<div class="qcdoc-catbtns"><button type="button" data-madd="equipment" title="행 추가">＋</button><button type="button" data-mclear="equipment" title="지우기">🗑️</button></div></div>
-          <div class="qcdoc-sheet" id="qcMasterSheetHost_equipment"></div>
+          <div class="qcdoc-sheetcol"><div class="qcdoc-sheet" id="qcMasterSheetHost_equipment"></div><div class="qcdoc-note"><span>비고</span><textarea id="qcMasterNote_equipment" class="txt" rows="1" placeholder="비고"></textarea></div></div>
         </div>
         <div class="qcdoc-cat">
           <div class="qcdoc-catlabel">시약<div class="qcdoc-catbtns"><button type="button" data-madd="reagent" title="행 추가">＋</button><button type="button" data-mclear="reagent" title="지우기">🗑️</button></div></div>
-          <div class="qcdoc-sheet" id="qcMasterSheetHost_reagent"></div>
+          <div class="qcdoc-sheetcol"><div class="qcdoc-sheet" id="qcMasterSheetHost_reagent"></div><div class="qcdoc-note"><span>비고</span><textarea id="qcMasterNote_reagent" class="txt" rows="1" placeholder="비고"></textarea></div></div>
         </div>
       </div>
       <div class="qcdoc-related"><span>관련문서</span><textarea id="qcMasterRelatedDocs" class="txt" rows="2" placeholder="예) 코로나19 실험실 진단검사 내부정도관리 지침(질병관리청, 2021.8)"></textarea></div>
@@ -1054,14 +1058,7 @@
     <div id="qcrPlanPanel">
       <section class="card qcplan-doc">
         <div class="chead"><h2>🧪 내부정도관리(시약) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 시약 세부계획이에요. 간편 입력 또는 스프레드시트로 기존시약·신규시약을 입력해요. 시약명은 입력하면 검색되고, 목록에서 골라 쓸 수도 있어요.</span></div>
-        <div class="qclink">
-          <span class="qclink-ico">🔗</span>
-          <div class="qclink-body">
-            <label for="qcrMasterLink">연결 계획서</label>
-            <select id="qcrMasterLink" class="txt"><option value="">선택 안 함</option></select>
-            <p class="note" id="qcrMasterLinkInfo"></p>
-          </div>
-        </div>
+
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qcrAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcrDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcrDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
@@ -1136,6 +1133,9 @@
         <div class="row">
           <label style="flex:1 1 260px">기관명<input id="qcr_eval_institution" class="txt" type="text" placeholder="예) OO보건환경연구원"></label>
           <label style="flex:1 1 220px">담당자<input id="qcr_eval_manager" class="txt" type="text" placeholder="이름 (연락처)"></label>
+        </div>
+        <div class="row">
+          <label style="flex:1 1 360px">📋 세부계획서 불러오기 (저장해 둔 계획에서 내용을 채워요)<select id="qcr_eval_planLink" class="txt"><option value="">선택 안 함</option></select></label>
         </div>
         <div class="row">
           <label class="drop" style="cursor:pointer;flex:1"><span>📄 계획서(HWPX) 첨부<input id="qcr_eval_planFile" type="file" accept=".hwpx" hidden></span></label>
@@ -1215,14 +1215,7 @@
     <div id="qcpPlanPanel">
       <section class="card qcplan-doc">
         <div class="chead"><h2>👥 내부정도관리(인력) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 인력 세부계획이에요. 개인정보 보호를 위해 이름은 입력하지 않아요 — 인원수만 입력하고, 이름은 출력한 문서에 수기로 적어요.</span></div>
-        <div class="qclink">
-          <span class="qclink-ico">🔗</span>
-          <div class="qclink-body">
-            <label for="qcpMasterLink">연결 계획서</label>
-            <select id="qcpMasterLink" class="txt"><option value="">선택 안 함</option></select>
-            <p class="note" id="qcpMasterLinkInfo"></p>
-          </div>
-        </div>
+
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qcpAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qcpDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qcpDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
@@ -1293,6 +1286,9 @@
           <label style="flex:1 1 220px">담당자<input id="qcp_eval_manager" class="txt" type="text" placeholder="이름 (연락처)"></label>
         </div>
         <div class="row">
+          <label style="flex:1 1 360px">📋 세부계획서 불러오기 (저장해 둔 계획에서 내용을 채워요)<select id="qcp_eval_planLink" class="txt"><option value="">선택 안 함</option></select></label>
+        </div>
+        <div class="row">
           <label class="drop" style="cursor:pointer;flex:1"><span>📄 계획서(HWPX) 첨부<input id="qcp_eval_planFile" type="file" accept=".hwpx" hidden></span></label>
           <label class="drop" style="cursor:pointer;flex:1"><span>🧫 .eds 파일 업로드<input id="qcp_eval_edsFile" type="file" accept=".eds" hidden></span></label>
         </div>
@@ -1353,14 +1349,7 @@
     <div id="qcePlanPanel">
       <section class="card qcplan-doc">
         <div class="chead"><h2>🔧 내부정도관리(장비) — 세부계획</h2><span class="hint">전체 계획서(📋 계획서 탭) 아래에 딸린 장비 세부계획이에요. 기존장비·신규장비의 장비명을 입력해요. 행을 추가해 여러 대를 적을 수 있어요.</span></div>
-        <div class="qclink">
-          <span class="qclink-ico">🔗</span>
-          <div class="qclink-body">
-            <label for="qceMasterLink">연결 계획서</label>
-            <select id="qceMasterLink" class="txt"><option value="">선택 안 함</option></select>
-            <p class="note" id="qceMasterLinkInfo"></p>
-          </div>
-        </div>
+
         <div class="row">
           <label style="flex:0 0 220px">작성자<input id="qceAuthor" class="txt" type="text" placeholder="이름"></label>
           <label style="flex:0 0 190px">작성일<span class="dwrap"><input id="qceDate" type="text" class="txt" inputmode="numeric" placeholder="YYYY-MM-DD"><span class="calbtn" title="달력에서 선택">📅<input type="date" id="qceDatePick" tabindex="-1" aria-label="작성일 달력"></span></span></label>
@@ -1425,6 +1414,9 @@
         <div class="row">
           <label style="flex:1 1 260px">기관명<input id="qce_eval_institution" class="txt" type="text" placeholder="예) OO보건환경연구원"></label>
           <label style="flex:1 1 220px">담당자<input id="qce_eval_manager" class="txt" type="text" placeholder="이름 (연락처)"></label>
+        </div>
+        <div class="row">
+          <label style="flex:1 1 360px">📋 세부계획서 불러오기 (저장해 둔 계획에서 내용을 채워요)<select id="qce_eval_planLink" class="txt"><option value="">선택 안 함</option></select></label>
         </div>
         <div class="row">
           <label class="drop" style="cursor:pointer;flex:1"><span>📄 계획서(HWPX) 첨부<input id="qce_eval_planFile" type="file" accept=".hwpx" hidden></span></label>

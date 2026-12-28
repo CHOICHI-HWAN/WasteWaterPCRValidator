@@ -44,17 +44,22 @@ export const MASTER_CATEGORIES = [
   { key: 'equipment', label: '장비' },
   { key: 'reagent', label: '시약' },
 ];
-// data: { date, disease, testMethod, cats: { personnel/equipment/reagent: [[관리시점,평가물질,평가방법,결과 판정기준,부적합시 조치사항], ...] }, relatedDocs }
+// data: { date, disease, testMethod, cats: { personnel/equipment/reagent: [[관리시점,평가주기,평가물질,평가방법,결과 판정기준,부적합시 조치사항], ...] }, notes: { 같은 키: 비고 글 }, relatedDocs }
 export function buildMasterPlanModel(data) {
-  const head = ['관리대상', '관리시점', '평가물질', '평가방법', '결과 판정기준', '부적합시 조치사항'];
+  const head = ['관리대상', '관리시점', '평가주기', '평가물질', '평가방법', '결과 판정기준', '부적합시 조치사항'];
   // 관리대상(검사인력·장비·시약)은 종이 서식처럼 그룹의 첫 줄에만 적고 나머지는 비워 둔다(줄마다 반복해서 지저분해 보이지 않게).
-  const rows = MASTER_CATEGORIES.flatMap(({ key, label }) =>
-    filledRows(data.cats?.[key]).map((r, i) => [i === 0 ? label : '', ...r.slice(0, 5)]));
+  // 각 그룹 맨 아래에는 비고(내용이 있을 때만) 줄을 붙인다.
+  const rows = MASTER_CATEGORIES.flatMap(({ key, label }) => {
+    const r = filledRows(data.cats?.[key]).map((row, i) => [i === 0 ? label : '', ...row.slice(0, 6)]);
+    const note = String(data.notes?.[key] ?? '').trim();
+    if (note) r.push(['비고', note, '', '', '', '', '']);
+    return r;
+  });
   return [
     { t: 'title', text: '내부정도관리 계획서' },
     { t: 'approval', compact: true, roles: MASTER_APPROVAL_ROLES },
     { t: 'kv', rows: [['부서', data.dept || ''], ['재개정일', data.date || ''], ['감염병명', data.disease || ''], ['검사방법', data.testMethod || '']] },
-    { t: 'table', small: true, head, widths: [1.3, 1.5, 1.8, 3, 2.2, 2.2], rows: rows.length ? rows : [head.map(() => '')] },
+    { t: 'table', small: true, head, widths: [1.1, 1.4, 1.1, 1.6, 2.6, 2, 2], rows: rows.length ? rows : [head.map(() => '')] },
     { t: 'kv', rows: [['관련문서', data.relatedDocs || '']], wide: true },
   ];
 }

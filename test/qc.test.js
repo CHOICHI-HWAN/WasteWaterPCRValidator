@@ -27,6 +27,9 @@ assert.deepEqual(e.filter((b) => b.t === 'table').map((t) => t.rows), [[['7500']
 // 전체 계획서
 assert.equal(MASTER_CATEGORIES.length, 3);
 const mp = buildMasterPlanModel({ cats: {} });
+const mpt = buildMasterPlanModel({ cats: { personnel: [['신규', '연1회', 'x', 'y', 'z', 'w']] }, notes: { personnel: '메모' } }).find((b) => b.t === 'table');
+assert.equal(mpt.head[2], '평가주기');
+assert.deepEqual(mpt.rows, [['검사인력', '신규', '연1회', 'x', 'y', 'z', 'w'], ['비고', '메모', '', '', '', '', '']]);
 assert.ok(mp.some((b) => b.t === 'approval' && b.compact));
 assert.deepEqual(mp.find((b) => b.t === 'kv').rows.map((r) => r[0]), ['부서', '재개정일', '감염병명', '검사방법']);
 assert.ok(mp.every((b) => b.t !== 'p' || !/–/.test(b.text))); // 빈 값을 대시로 채우지 않음
@@ -52,12 +55,13 @@ console.log('qc tests passed');
   const cell = (t) => `<hp:tc><hp:subList><hp:p><hp:run><hp:t>${t}</hp:t></hp:run></hp:p></hp:subList></hp:tc>`;
   const tbl = (rows) => `<hp:tbl>${rows.map((r) => `<hp:tr>${r.map(cell).join('')}</hp:tr>`).join('')}</hp:tbl>`;
   const xml = tbl([['부서', 'A팀', '재개정일', '2026-12-01'], ['감염병명', '코로나 &amp; 독감', '검사방법', 'PCR']]) +
-    tbl([['관리대상', '관리시점', '평가물질', '평가방법', '결과 판정기준', '부적합시 조치사항'], ['검사인력', '신규', 'x', 'y', 'z', 'w'], ['', '연1회', '', '', '', ''], ['시약', 'Lot 변경', '', '', '', '']]) +
+    tbl([['관리대상', '관리시점', '평가주기', '평가물질', '평가방법', '결과 판정기준', '부적합시 조치사항'], ['검사인력', '신규', '연1회', 'x', 'y', 'z', 'w'], ['비고', '메모', '', '', '', '', ''], ['', '연1회', '', '', '', '', ''], ['시약', 'Lot 변경', '', '', '', '', '']]) +
     tbl([['항목', '값'], ['관련문서', '지침']]);
   const d = masterPlanFromTables(extractTables(xml));
   assert.equal(d.dept, 'A팀'); assert.equal(d.date, '2026-12-01'); assert.equal(d.disease, '코로나 & 독감'); assert.equal(d.testMethod, 'PCR'); assert.equal(d.relatedDocs, '지침');
-  assert.deepEqual(d.cats.personnel, [['신규', 'x', 'y', 'z', 'w'], ['연1회', '', '', '', '']]);
-  assert.deepEqual(d.cats.reagent, [['Lot 변경', '', '', '', '']]);
+  assert.deepEqual(d.cats.personnel, [['신규', '연1회', 'x', 'y', 'z', 'w'], ['연1회', '', '', '', '', '']]);
+  assert.equal(d.notes.personnel, '메모');
+  assert.deepEqual(d.cats.reagent, [['Lot 변경', '', '', '', '', '']]);
   assert.equal(masterPlanFromTables(extractTables('<x/>')), null);
   console.log('qc import tests passed');
 }
